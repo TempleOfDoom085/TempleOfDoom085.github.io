@@ -20,8 +20,24 @@ import { AudioSystem }    from './audio/AudioSystem.js';
 import { HUD }            from './hud/HUD.js';
 import { Minimap }        from './hud/Minimap.js';
 
+// ── Fatal error screen (WebGL unavailable / context lost) ──────
+function showFatal(msg) {
+  const overlay = document.getElementById('overlay');
+  overlay.style.display = 'flex'; overlay.style.opacity = '1';
+  const btn = document.getElementById('start-btn');
+  if (btn) btn.style.display = 'none';
+  let el = document.getElementById('fatal');
+  if (!el) { el = document.createElement('div'); el.id = 'fatal'; el.className = 'sub'; overlay.appendChild(el); }
+  el.textContent = msg;
+}
+
 // ── Globals ────────────────────────────────────────────────────
-const game      = new Game();
+let game;
+try { game = new Game(); }
+catch (err) {
+  showFatal('REALM needs WebGL, which is unavailable in this browser or on this device. Try enabling hardware acceleration or another browser.');
+  throw err;
+}
 const input     = new Input();
 const audio     = new AudioSystem();
 const particles = new Particles(game.scene);
@@ -96,7 +112,42 @@ window._powerSurge = () => {
 
 // ── Input bindings ─────────────────────────────────────────────
 let shopOpen = false;
-window._closeShop = () => { document.getElementById('shop').style.display='none'; shopOpen=false; input.lock(game.canvas); };
+let started = false, paused = false, contextLost = false, rafId = 0;
+const pauseEl = document.getElementById('pause');
+function setPaused(p) { paused = p; pauseEl.style.display = p ? 'flex' : 'none'; }
+function resume() { if (started && !shopOpen && !contextLost) input.lock(game.canvas); }
+game.canvas.addEventListener('click', resume);
+pauseEl.addEventListener('click', resume);
+document.addEventListener('pointerlockchange', () => {
+  if (!started) return;
+  if (document.pointerLockElement) setPaused(false);
+  else if (!shopOpen && !contextLost) setPaused(true);   // Esc or browser dropped the lock → "Click to resume"
+});
+document.addEventListener('pointerlockerror', () => { if (started && !shopOpen) setPaused(true); });
+
+// fromKey: Esc is not a user gesture, so pointer lock can't be re-acquired there; show the resume overlay instead
+window._closeShop = (fromKey) => {
+  document.getElementById('shop').style.display='none'; shopOpen=false;
+  if (fromKey === true) setPaused(true); else input.lock(game.canvas);
+};
+
+game.canvas.addEventListener('webglcontextlost', () => {
+  contextLost = true; setPaused(false); input.unlock();
+  showFatal('Graphics context lost. Reload the page to continue.');
+});
+
+// Stop the loop and silence audio while the tab is hidden
+document.addEventListener('visibilitychange', () => {
+  if (!started) return;
+  if (document.hidden) {
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+    if (audio.ctx) audio.ctx.suspend();
+  } else {
+    if (audio.ctx) audio.ctx.resume();
+    game.clock.getDelta();
+    if (!rafId && !contextLost) rafId = requestAnimationFrame(animate);
+  }
+});
 
 window.addEventListener('keydown', e => {
   if (e.key === ' ') { player.jump(audio); e.preventDefault(); }
@@ -110,6 +161,7 @@ window.addEventListener('keydown', e => {
       if (nearN.type === 'shopkeeper') { openShop(); return; }
       if (nearN.type === 'quest' && nearN.pendingQuest && !quests.active) {
         const ok = quests.assign(nearN);
+        if (ok && quests.active.type === 'kill') combat.respawnBandits(); // keep kill quests completable
         if (ok) { hud.notify(`📋 MISSION: ${quests.active?.title || ''}\n"${nearN.dialogue}"`); audio.quest(); return; }
       }
       hud.notify(`💬 "${nearN.dialogue}"`); audio.notif();
@@ -137,7 +189,7 @@ window.addEventListener('keydown', e => {
     }
   }
 
-  if (e.key === 'Escape') { if(shopOpen) window._closeShop(); }
+  if (e.key === 'Escape') { if(shopOpen) window._closeShop(true); }
 });
 
 window.addEventListener('mousedown', e => {
@@ -163,7 +215,7 @@ window.addEventListener('mousedown', e => {
 
 function openShop() {
   document.getElementById('shop').style.display='flex';
-  input.unlock(); shopOpen=true;
+  shopOpen=true; input.unlock();
 }
 
 window.buyItem = (item) => {
@@ -216,11 +268,15 @@ function getZone() {
 
 // ── Game loop ──────────────────────────────────────────────────
 function animate() {
-  requestAnimationFrame(animate);
+  if (document.hidden || contextLost) { rafId = 0; return; }
+  rafId = requestAnimationFrame(animate);
   const dt   = Math.min(game.clock.getDelta(), 0.05);
   const time = game.clock.elapsedTime;
 
   input.update();
+
+  // Paused (pointer lock lost) or shopping: freeze the simulation, keep the frame on screen
+  if (paused || shopOpen) { game.render(); return; }
 
   if (input.mouse.dx || input.mouse.dy) cam.applyMouse(input.mouse.dx, input.mouse.dy);
 
@@ -283,10 +339,12 @@ function animate() {
 
 // ── Start ──────────────────────────────────────────────────────
 document.getElementById('start-btn').addEventListener('click', () => {
+  if (started) return;
+  started = true;
   audio.init();
   const overlay = document.getElementById('overlay');
   overlay.style.opacity='0';
   setTimeout(()=>overlay.style.display='none', 900);
   input.lock(game.canvas);
-  animate();
+  rafId = requestAnimationFrame(animate);
 });

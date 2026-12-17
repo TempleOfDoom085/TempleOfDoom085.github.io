@@ -19,6 +19,8 @@ export class Lighting {
     su['mieDirectionalG'].value = 0.8;
     this._skyUni = su;
     this._sunVec = new THREE.Vector3();
+    this._fogDay   = new THREE.Color(0x99c4e8);
+    this._fogNight = new THREE.Color(0x05050f);
 
     // Directional sun with soft shadows
     this.sunLight = new THREE.DirectionalLight(0xfffbe8, 1.5);
@@ -50,7 +52,7 @@ export class Lighting {
 
   _updateSun() {
     // Sun orbits: rises at timeOfDay≈0.25, peaks at 0.5, sets at 0.75
-    const elevation = Math.sin(this.timeOfDay * Math.PI * 2) * 88;
+    const elevation = Math.sin((this.timeOfDay - 0.25) * Math.PI * 2) * 88;
     const azimuth   = 180 + this.timeOfDay * 360;
     const phi   = THREE.MathUtils.degToRad(90 - elevation);
     const theta = THREE.MathUtils.degToRad(azimuth);
@@ -61,18 +63,17 @@ export class Lighting {
 
   update(dt) {
     this.timeOfDay = (this.timeOfDay + dt * 0.006) % 1;
-    const d = Math.max(0, Math.sin(this.timeOfDay * Math.PI));
-
     this._updateSun();
 
-    this.sunLight.intensity  = 0.2 + d * 1.8;
+    // Daylight follows the sun's actual elevation: 1 when high, 0 once it is below the horizon
+    const d = THREE.MathUtils.clamp(this._sunVec.y * 1.5 + 0.1, 0, 1);
+
+    this.sunLight.intensity  = this._sunVec.y > 0 ? d * 2.0 : 0;
     this.moonLight.intensity = 0.05 + (1 - d) * 0.35;
     this.ambient.intensity   = 0.18 + d * 0.38;
 
     // Fog color: pale blue at noon → deep navy at midnight
-    const fogDay   = new THREE.Color(0x99c4e8);
-    const fogNight = new THREE.Color(0x05050f);
-    this.scene.fog.color.lerpColors(fogNight, fogDay, d);
+    this.scene.fog.color.lerpColors(this._fogNight, this._fogDay, d);
     this.scene.fog.density = 0.0013 + (1 - d) * 0.001;
 
     return d; // dayFrac consumed by Game.setDayFrac

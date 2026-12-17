@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import { getHeight } from '../world/Terrain.js';
 
+function disposeTree(o) {
+  o.traverse(c => { if (c.geometry) c.geometry.dispose(); if (c.material) c.material.dispose(); });
+}
+
 function buildPoliceMesh() {
   const g = new THREE.Group();
   const body = new THREE.Mesh(new THREE.BoxGeometry(0.62,0.95,0.42), new THREE.MeshLambertMaterial({color:0x1a2a6c}));
@@ -87,7 +91,7 @@ export class PoliceSystem {
       if (u.attackCd > 0) u.attackCd -= dt;
 
       if (wanted <= 0) {
-        this.scene.remove(u.mesh);
+        this.scene.remove(u.mesh); disposeTree(u.mesh);
         this.units.splice(i, 1);
         continue;
       }
@@ -140,7 +144,7 @@ export class PoliceSystem {
   }
 
   clear() {
-    this.units.forEach(u => this.scene.remove(u.mesh));
+    this.units.forEach(u => { this.scene.remove(u.mesh); disposeTree(u.mesh); });
     this.units = [];
     this._siren.intensity = 0;
     this._escapeCd = 0;

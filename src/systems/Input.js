@@ -33,6 +33,9 @@ export class Input {
 
   is(key) { return !!this.keys[key.toLowerCase()] || !!this.keys[key]; }
   pressed(key) { return !!this.keys[key.toLowerCase()]; }
-  lock(canvas) { canvas.requestPointerLock(); }
+  lock(canvas) {
+    // Newer Chrome returns a promise that rejects outside a user gesture; the caller handles 'pointerlockerror'
+    try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* ignore */ }
+  }
   unlock() { if (document.exitPointerLock) document.exitPointerLock(); }
 }
