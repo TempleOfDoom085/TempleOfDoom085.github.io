@@ -53,20 +53,6 @@
     } catch (e) { return 'n/a'; }
   }
 
-  /* ── collect local data immediately ── */
-  var ua = navigator.userAgent;
-  var localData = {
-    browser: parseUA(ua) + ' / ' + parseOS(ua),
-    screen: screen.width + '\u00D7' + screen.height + ' @ ' + (window.devicePixelRatio || 1) + 'x DPR',
-    tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
-    canvas: canvasHash(),
-    lang: navigator.language || 'Unknown',
-    net: (navigator.connection && navigator.connection.effectiveType)
-      ? navigator.connection.effectiveType.toUpperCase()
-      : 'UNKNOWN',
-    plugins: (navigator.plugins ? navigator.plugins.length : 0) + ' detected'
-  };
-
   /* ── DOM refs ── */
   var panel    = document.getElementById('visitorRecon');
   var rowsEl   = document.getElementById('vrRows');
@@ -93,25 +79,48 @@
     return { el: wrap, valEl: v };
   }
 
-  /* boot lines */
-  var boot1 = makeBoot('INITIALIZING VISITOR ANALYSIS...');
-  var boot2 = makeBoot('SCANNING BROWSER ENVIRONMENT...');
-  rowsEl.appendChild(boot1);
-  rowsEl.appendChild(boot2);
+  var boot1, boot2, rowIP, rowLoc, dataRows;
 
-  /* data rows — IP/location filled after fetch */
-  var rowIP    = makeRow('IP',       '\u2014', true);
-  var rowLoc   = makeRow('LOCATION', '\u2014', false);
-  var rowBrows = makeRow('BROWSER',  localData.browser,  false);
-  var rowScr   = makeRow('SCREEN',   localData.screen,   false);
-  var rowTZ    = makeRow('TZ',       localData.tz,       false);
-  var rowCvs   = makeRow('CANVAS',   localData.canvas,   false);
-  var rowNet   = makeRow('NETWORK',  localData.net,      false);
-  var rowLang  = makeRow('LANG',     localData.lang,     false);
-  var rowPlug  = makeRow('PLUGINS',  localData.plugins,  false);
+  /* ── collect local data — only once the visitor opens the panel ── */
+  function collectLocalData() {
+    var ua = navigator.userAgent;
+    return {
+      browser: parseUA(ua) + ' / ' + parseOS(ua),
+      screen: screen.width + '\u00D7' + screen.height + ' @ ' + (window.devicePixelRatio || 1) + 'x DPR',
+      tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      canvas: canvasHash(),
+      lang: navigator.language || 'Unknown',
+      net: (navigator.connection && navigator.connection.effectiveType)
+        ? navigator.connection.effectiveType.toUpperCase()
+        : 'UNKNOWN',
+      plugins: (navigator.plugins ? navigator.plugins.length : 0) + ' detected'
+    };
+  }
 
-  var dataRows = [rowIP, rowLoc, rowBrows, rowScr, rowTZ, rowCvs, rowNet, rowLang, rowPlug];
-  dataRows.forEach(function (r) { rowsEl.appendChild(r.el); });
+  /* Built on first open so nothing (canvas hash included) is computed on page load. */
+  function buildRows() {
+    var localData = collectLocalData();
+
+    /* boot lines */
+    boot1 = makeBoot('INITIALIZING VISITOR ANALYSIS...');
+    boot2 = makeBoot('SCANNING BROWSER ENVIRONMENT...');
+    rowsEl.appendChild(boot1);
+    rowsEl.appendChild(boot2);
+
+    /* data rows — IP/location filled after fetch */
+    rowIP    = makeRow('IP',       '\u2014', true);
+    rowLoc   = makeRow('LOCATION', '\u2014', false);
+    var rowBrows = makeRow('BROWSER',  localData.browser,  false);
+    var rowScr   = makeRow('SCREEN',   localData.screen,   false);
+    var rowTZ    = makeRow('TZ',       localData.tz,       false);
+    var rowCvs   = makeRow('CANVAS',   localData.canvas,   false);
+    var rowNet   = makeRow('NETWORK',  localData.net,      false);
+    var rowLang  = makeRow('LANG',     localData.lang,     false);
+    var rowPlug  = makeRow('PLUGINS',  localData.plugins,  false);
+
+    dataRows = [rowIP, rowLoc, rowBrows, rowScr, rowTZ, rowCvs, rowNet, rowLang, rowPlug];
+    dataRows.forEach(function (r) { rowsEl.appendChild(r.el); });
+  }
 
   /* ── stagger reveal ── */
   function revealItem(el, delay) {
@@ -126,24 +135,25 @@
     setTimeout(function () { footerEl.classList.add('vr-show'); }, t);
   }
 
-  /* ── close button ── */
+  /* ── close button ──
+     Hidden state is pure CSS (opacity 0 + visibility:hidden + pointer-events:none,
+     see site.css), so there's no transitionend bookkeeping that a quick
+     close-then-reopen could race against. */
+  var toggleBtn = document.getElementById('vrToggle');
   document.getElementById('vrClose').addEventListener('click', function () {
     panel.classList.remove('vr-visible');
-    panel.addEventListener('transitionend', function handler() {
-      panel.removeEventListener('transitionend', handler);
-      panel.classList.add('vr-hidden');
-    });
-    document.getElementById('vrToggle').classList.remove('vr-toggle-hidden');
+    toggleBtn.classList.remove('vr-toggle-hidden');
+    toggleBtn.focus();
   });
 
   /* ── toggle button ── */
-  document.getElementById('vrToggle').addEventListener('click', function () {
+  toggleBtn.addEventListener('click', function () {
     this.classList.add('vr-toggle-hidden');
     panel.classList.remove('vr-hidden');
-    // Small delay so display:none clears before transition
-    setTimeout(function () { panel.classList.add('vr-visible'); }, 20);
+    panel.classList.add('vr-visible');
     if (!loaded) {
       loaded = true;
+      buildRows();
       fetch('https://ipapi.co/json/')
         .then(function (r) { return r.json(); })
         .then(function (d) {

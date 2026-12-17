@@ -628,14 +628,7 @@
     if (active) { initCols(); }
   });
 
-  document.addEventListener('keydown', function (e) {
-    // Don't fire if typing in input/textarea
-    var tag = document.activeElement && document.activeElement.tagName;
-    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-    if (e.key === 'r' || e.key === 'R') {
-      window.toggleRain();
-    }
-  });
+  // The R hotkey is routed through the global dispatcher in main.js.
 })();
 
 // ── STEALTH MODE (Alt+S) ──
@@ -662,19 +655,17 @@
     }, 500);
   }
 
-  document.addEventListener('keydown', function (e) {
-    if (e.altKey && (e.key === 's' || e.key === 'S')) {
-      e.preventDefault();
-      stealth = !stealth;
-      if (stealth) {
-        document.documentElement.classList.add('stealth-mode');
-        document.title = STEALTH_TITLE;
-        showFlash('STEALTH MODE');
-      } else {
-        document.documentElement.classList.remove('stealth-mode');
-        document.title = ORIGINAL_TITLE;
-        showFlash('STEALTH OFF');
-      }
+  // Alt+S is routed through the global hotkey dispatcher in main.js.
+  (window.siteUI = window.siteUI || {}).toggleStealth = function () {
+    stealth = !stealth;
+    if (stealth) {
+      document.documentElement.classList.add('stealth-mode');
+      document.title = STEALTH_TITLE;
+      showFlash('STEALTH MODE');
+    } else {
+      document.documentElement.classList.remove('stealth-mode');
+      document.title = ORIGINAL_TITLE;
+      showFlash('STEALTH OFF');
     }
-  });
+  };
 })();
