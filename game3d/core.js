@@ -60,14 +60,19 @@
   }
 
   const cache = {};
-  function cached(key, make) { return cache[key] || (cache[key] = make()); }
+  // Cached textures and materials are reused by many rooms and actors; G3D.disposeTree skips them.
+  // (A WeakSet, not userData: clone() copies userData, and per-instance clones must still be freed.)
+  const shared = new WeakSet();
+  G3D.markShared = o => { if (o) shared.add(o); return o; };
+  G3D.isShared = o => shared.has(o);
+  function cached(key, make) { if (!cache[key]) { cache[key] = make(); if (cache[key] && cache[key].isTexture) shared.add(cache[key]); } return cache[key]; }
 
   // One GPU texture set per canvas set, shared by every material that uses it.
   // (r128 uploads each Texture object separately, so per-repeat clones would
   // duplicate megabytes of VRAM.) Tiling is applied per material in the shader.
   const setTex = new Map();
   function texSet(set) {
-    if (!setTex.has(set)) setTex.set(set, { map: toTex(set.color, true), normalMap: toTex(set.normal, false), roughnessMap: toTex(set.rough, false) });
+    if (!setTex.has(set)) { const t = { map: toTex(set.color, true), normalMap: toTex(set.normal, false), roughnessMap: toTex(set.rough, false) }; Object.values(t).forEach(x => shared.add(x)); setTex.set(set, t); }
     return setTex.get(set);
   }
 
@@ -374,7 +379,7 @@
 
   // ── Material factory (shared, cached) ──────────────────────────────────────
   const mats = {};
-  G3D.mat = function (key, make) { return mats[key] || (mats[key] = make()); };
+  G3D.mat = function (key, make) { return mats[key] || (mats[key] = G3D.markShared(make())); };
 
   G3D.stoneMat = (tint, repeat, key) => G3D.mat('stone' + tint + (key || repeat.join('x')), () => {
     const s = texSet(G3D.stoneWallSet(tint));

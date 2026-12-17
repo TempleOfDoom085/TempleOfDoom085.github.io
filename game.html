@@ -1122,6 +1122,15 @@ body {
     <div class="endscreen-stats" id="deathStats"></div>
     <button class="endscreen-restart" onclick="restartGame()">⚔ Rise Again</button>
   </div>
+  <div class="endscreen" id="resumeScreen" role="dialog" aria-modal="true" aria-labelledby="resumeTitle">
+    <div class="endscreen-title" id="resumeTitle" style="color:var(--gold);text-shadow:0 0 30px var(--gold-glow);">✝ Continue Your Journey? ✝</div>
+    <div class="endscreen-sub">Your last pilgrimage was saved automatically.</div>
+    <div class="endscreen-stats" id="resumeStats"></div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">
+      <button class="endscreen-restart" type="button" id="btnResume">▶ Continue</button>
+      <button class="endscreen-restart" type="button" id="btnNewGame">⚔ New Game</button>
+    </div>
+  </div>
   <div class="endscreen" id="winScreen">
     <div class="endscreen-title" style="color:var(--gold);text-shadow:0 0 30px var(--gold-glow);">✝ Victory ✝</div>
     <div class="endscreen-sub">The Necromancer is destroyed. The fortress is cleansed. The Order endures. Deus Vult.</div>
@@ -1275,8 +1284,9 @@ function noteBestiary(type, slain) {
 }
 
 // ─── v8.0 SAVE/LOAD SYSTEM ───
-function saveGame(slot) {
-  const saveData = {
+function saveKey(slot) { return slot === 'auto' ? 'kt_autosave' : 'kt_save_' + (slot || '1'); }
+function buildSaveData() {
+  return {
     version: '8.0',
     timestamp: Date.now(),
     state: {
@@ -1312,8 +1322,11 @@ function saveGame(slot) {
       Object.entries(scrollPlacements).map(([k,v]) => [k, v ? v.ref : null])
     )
   };
+}
+function saveGame(slot) {
+  const saveData = buildSaveData();
   try {
-    localStorage.setItem('kt_save_' + (slot || '1'), JSON.stringify(saveData));
+    localStorage.setItem(saveKey(slot), JSON.stringify(saveData));
     addLog('💾 Game saved successfully.', 'system');
     playSound('pickup');
     return true;
@@ -1323,13 +1336,23 @@ function saveGame(slot) {
   }
 }
 
+// Called before the page reloads itself (graphics toggle, settings): keep the run.
+window.ktSaveForReload = function () {
+  try {
+    localStorage.setItem('kt_autosave', JSON.stringify(buildSaveData()));
+    sessionStorage.setItem('kt_resume', '1');
+  } catch (e) {}
+};
+
 function loadGame(slot) {
   try {
-    const raw = localStorage.getItem('kt_save_' + (slot || '1'));
+    const raw = localStorage.getItem(saveKey(slot));
     if (!raw) { addLog('No save found in this slot.', 'system'); return false; }
     const data = JSON.parse(raw);
-    if (!data.version) { addLog('Incompatible save file.', 'system'); return false; }
+    if (!data.version || !data.state || !ROOMS[data.state.currentRoom]) { addLog('Incompatible save file.', 'system'); return false; }
 
+    // Start from the untouched world, then apply what the save records.
+    resetWorld();
     const s = data.state;
     STATE.currentRoom = s.currentRoom;
     STATE.hp = s.hp;
@@ -1378,6 +1401,11 @@ function loadGame(slot) {
           }
         }
       });
+    } else {
+      // Older autosaves don't record placements: keep this run's.
+      Object.entries(scrollPlacements).forEach(([roomKey, scroll]) => {
+        if (ROOMS[roomKey] && scroll && !STATE.scrollsFound.includes(scroll.ref)) ROOMS[roomKey].hasScroll = true;
+      });
     }
 
     // Re-clear defeated enemies from rooms
@@ -1404,8 +1432,6 @@ function loadGame(slot) {
     document.getElementById('portraitOverlay').classList.remove('active');
     document.getElementById('deathScreen').classList.remove('active');
     document.getElementById('winScreen').classList.remove('active');
-    preloadAllSpecial();
-    preloadRoomImages(STATE.currentRoom);
     updateStatsDisplay();
     updateQuestLog();
 
@@ -1421,11 +1447,11 @@ function loadGame(slot) {
 }
 
 function hasSave(slot) {
-  return !!localStorage.getItem('kt_save_' + (slot || '1'));
+  return !!localStorage.getItem(saveKey(slot));
 }
 
 function deleteSave(slot) {
-  localStorage.removeItem('kt_save_' + (slot || '1'));
+  localStorage.removeItem(saveKey(slot));
   addLog('🗑 Save deleted.', 'system');
 }
 
@@ -1651,6 +1677,12 @@ const ROOMS = {
     type: 'vault'
   }
 };
+// Pristine copy of the world, taken before play mutates it. loadGame restores rooms
+// from it before applying a save, so relics/foes/exits changed after the save come back.
+const ROOMS0 = JSON.parse(JSON.stringify(ROOMS));
+function resetWorld() {
+  Object.keys(ROOMS0).forEach(k => Object.assign(ROOMS[k], JSON.parse(JSON.stringify(ROOMS0[k]))));
+}
 
 // ─── v5.1 ROOM ATMOSPHERE DATA ───
 const ROOM_FX = {
@@ -1680,49 +1712,9 @@ const ROOM_FX = {
 };
 
 // ─── v6.0 PHOTOREALISTIC IMAGE SYSTEM ───
-// Place .webp images in an 'img/' folder next to game.html
-// Any room without an image falls back to procedural SVG art
-const IMG_PATH = 'img/';
-const ROOM_IMAGES = {
-  chapel:'chapel.webp', cloister:'cloister.webp', armory:'armory.webp',
-  scriptorium:'scriptorium.webp', barracks:'barracks.webp', infirmary:'infirmary.webp',
-  bellTower:'bellTower.webp', courtyard:'courtyard.webp', cryptEntrance:'cryptEntrance.webp',
-  catacombs:'catacombs.webp', necromancerLair:'necromancerLair.webp', grandHall:'grandHall.webp',
-  treasury:'treasury.webp', boneThrone:'boneThrone.webp', portraitGallery:'portraitGallery.webp',
-  dungeonDepths:'dungeonDepths.webp', watchtower:'watchtower.webp'
-};
-const ENEMY_IMAGES = {
-  risen:'enemy_risen.webp', peasant:'enemy_peasant.webp', necromancer:'enemy_necromancer.webp'
-};
-const SCENE_IMAGES = {
-  golden:'scene_golden.webp', death:'scene_death.webp', victory:'scene_victory.webp'
-};
-// Track which images actually loaded successfully
+// The optional per-room .webp art was never shipped, so nothing is preloaded
+// (it only produced 404s). Every scene uses the procedural SVG / 3D renderer.
 const loadedImages = {};
-
-function preloadImage(key, filename) {
-  if (loadedImages[key] !== undefined) return; // already tried
-  const img = new Image();
-  img.onload = () => { loadedImages[key] = IMG_PATH + filename; };
-  img.onerror = () => { loadedImages[key] = false; };
-  img.src = IMG_PATH + filename;
-}
-
-function preloadRoomImages(roomId) {
-  // Preload current room
-  if (ROOM_IMAGES[roomId]) preloadImage(roomId, ROOM_IMAGES[roomId]);
-  // Preload adjacent rooms for smooth transitions
-  const exits = ROOMS[roomId]?.exits || {};
-  Object.values(exits).forEach(adjId => {
-    if (ROOM_IMAGES[adjId]) preloadImage(adjId, ROOM_IMAGES[adjId]);
-  });
-}
-
-// Preload all enemy + special scene images on game start
-function preloadAllSpecial() {
-  Object.entries(ENEMY_IMAGES).forEach(([k, f]) => preloadImage('enemy_' + k, f));
-  Object.entries(SCENE_IMAGES).forEach(([k, f]) => preloadImage('scene_' + k, f));
-}
 function spawnParticles(type) {
   const layer = document.getElementById('particleLayer');
   if (!layer) return;
@@ -3113,10 +3105,6 @@ function initGame() {
   document.getElementById('questLogPanel').classList.remove('open');
   updateQuestLog();
 
-  // v6.0: Preload special scene images + starting room
-  preloadAllSpecial();
-  preloadRoomImages('chapel');
-
   updateStatsDisplay();
   enterRoom('chapel');
 }
@@ -3130,24 +3118,8 @@ function enterRoom(roomId) {
 
   // v8.0: Auto-save every 5 rooms
   if (STATE.roomMoves > 1 && STATE.roomMoves % 5 === 0) {
-    try { localStorage.setItem('kt_autosave', JSON.stringify({
-      version:'8.0', timestamp:Date.now(),
-      state:{ currentRoom:STATE.currentRoom, hp:STATE.hp, maxHp:STATE.maxHp,
-        inventory:[...STATE.inventory], scrollsFound:[...STATE.scrollsFound],
-        visited:[...STATE.visited], enemiesDefeated:[...STATE.enemiesDefeated],
-        battlesWon:STATE.battlesWon, npcsSpoken:[...STATE.npcsSpoken],
-        portraitsExamined:[...STATE.portraitsExamined], hasGoldenArmor:STATE.hasGoldenArmor,
-        necromancerDead:STATE.necromancerDead, achievements:[...STATE.achievements],
-        activeQuests:[...STATE.activeQuests], completedQuests:[...STATE.completedQuests],
-        questFlags:{...STATE.questFlags}, xp:STATE.xp, level:STATE.level,
-        difficulty:STATE.difficulty, comboCount:0, bestCombo:STATE.bestCombo,
-        totalDamageDealt:STATE.totalDamageDealt, revealedRooms:STATE.revealedRooms,
-        skills:[...STATE.skills], skillPoints:STATE.skillPoints, bestiary:STATE.bestiary, feats:STATE.feats }
-    })); } catch(e) {}
+    try { localStorage.setItem('kt_autosave', JSON.stringify(buildSaveData())); } catch(e) {}
   }
-
-  // v6.0: Preload this room's image + adjacent rooms
-  preloadRoomImages(roomId);
 
   // v5.1: Atmospheric effects
   roomTransition();
@@ -5437,6 +5409,30 @@ document.addEventListener('keydown', (e) => {
 
 // ═══ START ═══
 initGame();
+
+// Resume: after the game reloads itself (graphics/settings) pick the run straight back up;
+// otherwise, if an autosave exists, offer to continue it.
+(function offerResume() {
+  let raw = null, resume = false;
+  try {
+    raw = localStorage.getItem('kt_autosave');
+    resume = sessionStorage.getItem('kt_resume') === '1';
+    sessionStorage.removeItem('kt_resume');
+  } catch (e) {}
+  if (!raw) return;
+  if (resume && loadGame('auto')) return;
+  let st = null;
+  try { st = JSON.parse(raw).state; } catch (e) {}
+  if (!st || !ROOMS[st.currentRoom]) return;
+  const box = document.getElementById('resumeScreen');
+  document.getElementById('resumeStats').textContent =
+    ROOMS[st.currentRoom].name + ' · Level ' + (st.level || 1) + ' · Relics ' + (st.inventory || []).length + '/6 · Scrolls ' + (st.scrollsFound || []).length + '/8';
+  const close = () => box.classList.remove('active');
+  document.getElementById('btnResume').addEventListener('click', () => { close(); loadGame('auto'); });
+  document.getElementById('btnNewGame').addEventListener('click', close);
+  box.classList.add('active');
+  document.getElementById('btnResume').focus();
+})();
 </script>
 <!-- v10: real-time 3D scenes (falls back to the SVG art if WebGL is unavailable) -->
 <script src="/vendor/three/three.min.js"></script>

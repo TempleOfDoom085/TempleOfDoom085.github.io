@@ -181,7 +181,7 @@
     if (ph !== st.phase) {
       if (ph === 1) { spawnShields(STATE.bossShields || 3); st.shieldsSeen = STATE.bossShields || 3; card('Phase I', 'Shield of Bones'); }
       if (ph === 2) { clearShields(); card('Phase II', 'Shadow Split'); }
-      if (ph === 3) { clearShields(); clearClones(); card('Phase III', 'Berserk', 'red'); window.screenShake && window.screenShake(true); C.post.flash = 1.2; C.post.flashCol.set('#ff2a14'); }
+      if (ph === 3) { clearShields(); clearClones(); card('Phase III', 'Berserk', 'red'); window.screenShake && window.screenShake(true); if (!C.reducedMotion) { C.post.flash = 1.2; C.post.flashCol.set('#ff2a14'); } }   // full-screen red flash: skipped under reduced motion, like lightning
       st.phase = ph;
     }
     // A blow against the shields: swing, and one shatters.
