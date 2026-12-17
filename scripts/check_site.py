@@ -24,7 +24,7 @@ from urllib.parse import urlsplit, unquote
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = 'https://templeofdoom085.github.io'
 # Pages that exist on purpose but shouldn't be in the sitemap.
-SITEMAP_EXCLUDE = {'404.html'}
+SITEMAP_EXCLUDE = {'404.html', 'offline.html'}
 SKIP_DIRS = {'.git', 'node_modules', 'vendor', 'docs', 'scripts', '.github'}
 
 errors = []
