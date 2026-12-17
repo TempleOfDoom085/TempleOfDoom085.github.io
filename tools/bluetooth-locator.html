@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; worker-src 'self' blob:; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com; connect-src 'self' https:">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="Scan for nearby Bluetooth Low Energy devices and estimate range on a radar-style HUD. Runs entirely in your browser.">
 <link rel="canonical" href="https://templeofdoom085.github.io/tools/bluetooth-locator.html">
 <meta property="og:type" content="website">
@@ -471,6 +471,7 @@ footer a { color: var(--c); text-decoration: none; }
 
 <div id="toast-container"></div>
 
+<script src="../assets/js/escape.js"></script>
 <script>
 (function(){
 'use strict';
@@ -569,14 +570,13 @@ function shortId(id) {
   if (!id) return 'unknown-address';
   return id.length > 20 ? id.slice(0, 8) + '…' + id.slice(-6) : id;
 }
-function escHtml(s) {
-  return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-}
+const escHtml = window.esc; // shared helper (also escapes quotes)
 function setStatus(bannerEl, textEl, type, msg) {
   bannerEl.className = 'status-banner ' + type;
   const icon = { info: 'ℹ', good: '✓', warn: '⚠', bad: '✕' }[type] || 'ℹ';
   bannerEl.querySelector('span').textContent = icon;
-  (textEl || bannerEl.querySelector('span:last-child')).innerHTML = msg;
+  // Messages can contain broadcast device names: always plain text, never HTML.
+  (textEl || bannerEl.querySelector('span:last-child')).textContent = msg;
 }
 function showToast(msg, actionLabel, actionFn) {
   const container = el('toast-container');
@@ -729,7 +729,7 @@ function handleScanError(err, triedLescan) {
     el('scan-mode-badge').textContent = 'device picker';
     setStatus(scanStatusEl, null, 'warn', 'Passive scanning isn’t enabled in this browser. Switched to the device picker — tap "Start Scan" again.');
   } else {
-    setStatus(scanStatusEl, null, 'bad', `Couldn't start scanning: ${escHtml(err && err.message || 'unknown error')}.`);
+    setStatus(scanStatusEl, null, 'bad', `Couldn't start scanning: ${err && err.message || 'unknown error'}.`);
   }
 }
 

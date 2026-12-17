@@ -229,7 +229,7 @@ html { font-size: 18px; }
           <label class="check-item"><input type="checkbox" id="opt-lower" checked><span class="check-box"></span><span class="check-label">Lowercase (a-z)</span></label>
           <label class="check-item"><input type="checkbox" id="opt-nums" checked><span class="check-box"></span><span class="check-label">Numbers (0-9)</span></label>
           <label class="check-item"><input type="checkbox" id="opt-syms"><span class="check-box"></span><span class="check-label">Symbols (!@#...)</span></label>
-          <label class="check-item"><input type="checkbox" id="opt-nosim"><span class="check-box"></span><span class="check-label">Exclude Similar (il1Lo0O)</span></label>
+          <label class="check-item"><input type="checkbox" id="opt-nosim"><span class="check-box"></span><span class="check-label">Exclude Similar (iIl1L|oO0)</span></label>
         </div>
       </div>
 
@@ -247,9 +247,9 @@ html { font-size: 18px; }
       <div class="control-group">
         <div class="control-label">
           <span>Word Count</span>
-          <span class="control-value" id="wc-val">4</span>
+          <span class="control-value" id="wc-val">8</span>
         </div>
-        <input type="range" class="slider" id="pp-words" min="3" max="8" value="4" oninput="document.getElementById('wc-val').textContent=this.value">
+        <input type="range" class="slider" id="pp-words" min="5" max="10" value="8" oninput="document.getElementById('wc-val').textContent=this.value">
       </div>
 
       <div class="control-group">
@@ -294,7 +294,7 @@ html { font-size: 18px; }
 <footer>temple tools — password generator &nbsp;·&nbsp; crypto-random · client-side only &nbsp;·&nbsp; <a href="index.html" style="color:var(--c);text-decoration:none;">← all tools</a></footer>
 
 <script>
-const WORDS = [
+const WORDS = [...new Set([
   'abandon','ability','absence','accent','access','account','achieve','action','active','adapt',
   'adjust','advance','afford','agency','agent','agree','alarm','album','alert','alien',
   'align','allow','alpha','alter','ample','anchor','angel','angry','annual','answer',
@@ -307,7 +307,7 @@ const WORDS = [
   'charge','cipher','circle','citadel','claim','clarity','clash','clean','clever','climb',
   'close','cluster','cobalt','code','comet','commit','compact','compile','connect','control',
   'copy','coral','corner','could','council','counter','cover','craft','crash','create',
-  'credit','cross','crystal','custom','cycle','danger','dagger','dagger','debug','decide',
+  'credit','cross','crystal','custom','cycle','danger','dagger','decade','debug','decide',
   'decode','defend','define','delay','delete','deliver','delta','deploy','depth','design',
   'detect','device','digital','direct','domain','dragon','drive','durable','dynamic','edge',
   'elastic','emerge','enable','encode','enforce','engine','enhance','ensure','enter','equal',
@@ -327,7 +327,7 @@ const WORDS = [
   'source','stable','static','store','storm','stream','string','submit','surge','swift',
   'system','target','tensor','thread','token','trace','trail','trust','tunnel','turbo',
   'update','upload','valid','vector','verify','vertex','vision','vital','vault','wave'
-];
+])];
 
 let capOn = false;
 let currentMode = 'password';
@@ -347,8 +347,10 @@ function toggleCap() {
 }
 
 function randInt(max) {
+  // Uniform integer in [0, max) — rejection sampling removes modulo bias
   const arr = new Uint32Array(1);
-  crypto.getRandomValues(arr);
+  const limit = 0x100000000 - (0x100000000 % max);
+  do { crypto.getRandomValues(arr); } while (arr[0] >= limit);
   return arr[0] % max;
 }
 
@@ -357,7 +359,7 @@ function randChar(charset) {
 }
 
 function buildCharset() {
-  const SIMILAR = 'il1Lo0O';
+  const SIMILAR = 'iIl1L|oO0';
   let cs = '';
   const noSim = document.getElementById('opt-nosim').checked;
   const upper = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -478,7 +480,8 @@ function downloadAll() {
   a.href = URL.createObjectURL(blob);
   a.download = 'passwords.txt';
   a.click();
-  URL.revokeObjectURL(a.href);
+  // Revoking synchronously can cancel the download in Firefox/Safari
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 </script>
 <div id="cursor"></div>

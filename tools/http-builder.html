@@ -310,6 +310,7 @@ html { font-size: 18px; }
 
 <div class="toast" id="toast"></div>
 
+<script src="../assets/js/escape.js"></script>
 <script>
 let lastRequest = null;
 let lastResponse = null;
@@ -326,8 +327,6 @@ function addHeader(key='', val='') {
   `;
   tbody.appendChild(tr);
 }
-
-function esc(s) { return s.replace(/"/g,'&quot;'); }
 
 function addPreset() {
   const sel = document.getElementById('presetSelect');
@@ -370,6 +369,9 @@ async function sendRequest() {
   btn.disabled = true;
   btn.textContent = 'Sending...';
 
+  // Record the request before sending so cURL/fetch export works even if it fails (CORS etc.)
+  lastRequest = { url, method, headers, body };
+
   const t0 = Date.now();
   try {
     const opts = { method, headers };
@@ -379,7 +381,6 @@ async function sendRequest() {
     const ms = Date.now() - t0;
     const resText = await res.text();
 
-    lastRequest = { url, method, headers, body };
     lastResponse = { status: res.status, statusText: res.statusText, headers: [...res.headers.entries()], body: resText, ms };
 
     showResponse(lastResponse);
@@ -403,7 +404,7 @@ function showResponse(r) {
   document.getElementById('resMeta').textContent = `${r.ms}ms`;
 
   const hdrs = document.getElementById('resHeaders');
-  hdrs.innerHTML = r.headers.map(([k,v]) => `<span>${k}:</span> ${v}<br>`).join('');
+  hdrs.innerHTML = r.headers.map(([k,v]) => `<span>${esc(k)}:</span> ${esc(v)}<br>`).join('');
 
   let body = r.body;
   try { body = JSON.stringify(JSON.parse(body), null, 2); } catch {}
@@ -428,22 +429,36 @@ function copyResponse() {
 }
 
 // ---- CODE GENERATION ----
+// Build exports from the current form so they work before/without a successful response.
+function formRequest() {
+  const url = document.getElementById('url').value.trim();
+  const method = document.getElementById('method').value;
+  const body = ['POST','PUT','PATCH'].includes(method) ? document.getElementById('reqBody').value.trim() : undefined;
+  if (!url) return lastRequest;
+  return { url, method, headers: getHeaders(), body };
+}
+
+// POSIX single-quote: nothing inside '...' is expanded; embedded ' becomes '\''
+function shq(s) { return "'" + String(s).replace(/'/g, "'\\''") + "'"; }
+
 function buildCurl() {
-  if (!lastRequest) return '';
-  const { url, method, headers, body } = lastRequest;
-  let cmd = `curl -X ${method} "${url}"`;
-  Object.entries(headers).forEach(([k,v]) => { cmd += ` \\\n  -H "${k}: ${v}"`; });
-  if (body) cmd += ` \\\n  -d '${body.replace(/'/g,"'\\''")}'`;
+  const req = formRequest();
+  if (!req) return '';
+  const { url, method, headers, body } = req;
+  let cmd = `curl -X ${/^[A-Z]+$/.test(method) ? method : shq(method)} ${shq(url)}`;
+  Object.entries(headers).forEach(([k,v]) => { cmd += ` \\\n  -H ${shq(k + ': ' + v)}`; });
+  if (body) cmd += ` \\\n  -d ${shq(body)}`;
   return cmd;
 }
 
 function buildFetch() {
-  if (!lastRequest) return '';
-  const { url, method, headers, body } = lastRequest;
+  const req = formRequest();
+  if (!req) return '';
+  const { url, method, headers, body } = req;
   const opts = { method };
   if (Object.keys(headers).length) opts.headers = headers;
   if (body) opts.body = body;
-  return `const res = await fetch("${url}", ${JSON.stringify(opts, null, 2)});\nconst data = await res.json();\nconsole.log(data);`;
+  return `const res = await fetch(${JSON.stringify(url)}, ${JSON.stringify(opts, null, 2)});\nconst data = await res.json();\nconsole.log(data);`;
 }
 
 function showCode(mode) {
@@ -484,21 +499,26 @@ function renderHistory() {
   const hist = getHistory();
   const list = document.getElementById('historyList');
   if (!hist.length) { list.innerHTML = '<p style="font-family:var(--mono);font-size:0.75rem;color:var(--text-faint);">No history yet.</p>'; return; }
-  list.innerHTML = hist.map((h, i) => `
-    <div class="history-item" onclick="loadHistory(${i})">
-      <span class="history-method">${h.method}</span>
-      <span class="history-url">${h.url}</span>
-      <span class="history-status res-${h.status<300?'2xx':h.status<400?'3xx':h.status<500?'4xx':'5xx'}">${h.status}</span>
+  // Entries come from localStorage: escape everything so old/malicious entries render inert.
+  list.innerHTML = hist.map((h, i) => {
+    const st = Number(h.status) || 0;
+    return `
+    <div class="history-item" data-idx="${i}">
+      <span class="history-method">${esc(h.method)}</span>
+      <span class="history-url">${esc(h.url)}</span>
+      <span class="history-status res-${st<300?'2xx':st<400?'3xx':st<500?'4xx':'5xx'}">${st}</span>
     </div>
-  `).join('');
+  `;
+  }).join('');
+  list.querySelectorAll('.history-item').forEach(el => el.addEventListener('click', () => loadHistory(Number(el.dataset.idx))));
 }
 
 function loadHistory(i) {
   const hist = getHistory();
   const h = hist[i];
   if (!h) return;
-  document.getElementById('url').value = h.url;
-  document.getElementById('method').value = h.method;
+  document.getElementById('url').value = String(h.url ?? '');
+  document.getElementById('method').value = String(h.method ?? 'GET');
   onMethodChange();
   showToast('Loaded from history.');
 }

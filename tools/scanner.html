@@ -277,6 +277,7 @@ html { font-size: 18px; }
 
 <div class="toast" id="toast"></div>
 
+<script src="../assets/js/escape.js"></script>
 <script>
 // ── HERO CANVAS ───────────────────────────────────────────────
 (function(){
@@ -310,7 +311,7 @@ function parseTarget(raw) {
     return { type:'URL', ip:null, domain:host, url:raw };
   } catch(e) {}
   // Domain fallback
-  if (/^[a-zA-Z0-9][a-zA-Z0-9-]{0,61}[a-zA-Z0-9]?\.[a-zA-Z]{2,}/.test(raw))
+  if (/^([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}$/.test(raw))
     return { type:'Domain', ip:null, domain:raw, url:null };
   return null;
 }
@@ -337,6 +338,16 @@ async function urlhausHostLookup(host) {
   return null;
 }
 
+// URLhaus answer -> 'listed' | 'clean' | 'failed'. null (network/HTTP error, e.g. 401 without an
+// Auth-Key) or any unexpected query_status means we do NOT know, which must never read as "Clean".
+function urlhausState(res) {
+  if (!res) return 'failed';
+  const qs = res.query_status;
+  if (qs === 'no_results') return 'clean';
+  if (qs === 'ok' || qs === 'is_host' || qs === 'is_url') return 'listed';
+  return 'failed';
+}
+
 function showToast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2000); }
 
 // ── EXPORT ────────────────────────────────────────────────────
@@ -353,7 +364,7 @@ function buildScanReport() {
   if(d.target.domain) out+=`Domain: ${d.target.domain}\n\n`;
   out+=`RISK SCORE: ${d.riskScore}/100\nVerdict: ${d.verdict}\n\n`;
   if(d.geo) out+=`GEOLOCATION\nCountry: ${d.geo.country_name||'?'}\nCity: ${d.geo.city||'?'}\nASN: ${d.geo.asn||'?'}\nOrg: ${d.geo.org||'?'}\n\n`;
-  if(d.threat) out+=`THREAT INTEL\nURLhaus status: ${d.threat.query_status}\n${d.threat.urls_count?'Malicious URLs: '+d.threat.urls_count:''}\n\n`;
+  out+=`THREAT INTEL\nURLhaus: ${d.threatState==='failed'?'lookup failed / unknown':d.threatState}\n${d.threat&&d.threatCount?'Malicious URLs: '+d.threatCount:''}\n\n`;
   if(d.ports?.length) out+=`OPEN PORTS: ${d.ports.join(', ')}\n`;
   if(d.cves?.length) out+=`CVEs: ${d.cves.join(', ')}\n`;
   return out;
@@ -418,30 +429,40 @@ async function startScan() {
 
   // Step 5 — Threat
   setStep('threat','active');
-  let threat = null;
-  const threatTarget = target.url || target.domain || ip;
+  let threat = null, threatKind = null;
+  const lookupStates = [];
   const hostTarget = target.domain || ip;
   // Try URL lookup first, fall back to host
-  if (target.url) threat = await urlhausLookup(target.url);
-  if ((!threat || threat.query_status==='no_results') && hostTarget) {
-    const h = await urlhausHostLookup(hostTarget);
-    if (h && h.query_status !== 'no_results') threat = h;
+  if (target.url) {
+    const u = await urlhausLookup(target.url);
+    lookupStates.push(urlhausState(u));
+    if (urlhausState(u) === 'listed') { threat = u; threatKind = 'url'; }
   }
-  setStep('threat','done');
+  if (!threat && hostTarget) {
+    const h = await urlhausHostLookup(hostTarget);
+    lookupStates.push(urlhausState(h));
+    if (urlhausState(h) === 'listed') { threat = h; threatKind = 'host'; }
+  }
+  // "clean" only when every lookup actually answered; otherwise the status is unknown.
+  const threatState = threat ? 'listed' : (lookupStates.length && lookupStates.every(st => st === 'clean')) ? 'clean' : 'failed';
+  const threatCount = threat ? (Number(threat.url_count ?? threat.urls_count ?? (Array.isArray(threat.urls) ? threat.urls.length : 0)) || 0) : 0;
+  setStep('threat', threatState === 'failed' ? 'error' : 'done');
 
   // Step 6 — Verdict
   setStep('verdict','active');
   let riskScore = 0;
   let riskFactors = [];
 
-  if (threat && threat.query_status === 'is_host' && threat.urls_count > 0) {
-    riskScore += Math.min(60, 30 + threat.urls_count * 5);
-    riskFactors.push({ dot:'dot-danger', label:'Found in URLhaus malware database', val: threat.urls_count+' malicious URL(s)' });
-  } else if (threat && threat.query_status === 'is_url') {
+  if (threat && threatKind === 'host') {
+    riskScore += Math.min(60, 30 + threatCount * 5);
+    riskFactors.push({ dot:'dot-danger', label:'Found in URLhaus malware database', val: threatCount+' malicious URL(s)' });
+  } else if (threat && threatKind === 'url') {
     riskScore += 50;
     riskFactors.push({ dot:'dot-danger', label:'URL listed in URLhaus', val: threat.threat||'malware' });
-  } else {
+  } else if (threatState === 'clean') {
     riskFactors.push({ dot:'dot-clean', label:'Not found in URLhaus threat database', val:'Clean' });
+  } else {
+    riskFactors.push({ dot:'dot-warn', label:'URLhaus threat-intel lookup failed', val:'Unknown' });
   }
 
   const ports = shodan?.ports||[];
@@ -464,6 +485,10 @@ async function startScan() {
   else if (riskScore < 25)  { verdictClass='verdict-low';    verdictIcon='⚠️'; verdictTitle='Low Risk'; verdictSub='Minor indicators found. Proceed with caution.'; }
   else if (riskScore < 60)  { verdictClass='verdict-medium'; verdictIcon='🔶'; verdictTitle='Medium Risk'; verdictSub='Threat indicators present. Investigate before proceeding.'; }
   else                       { verdictClass='verdict-high';   verdictIcon='🚨'; verdictTitle='High Risk'; verdictSub='Active threat indicators. Avoid this target.'; }
+  if (threatState === 'failed') {
+    if (riskScore === 0) { verdictClass='verdict-low'; verdictIcon='❔'; verdictTitle='Unknown'; verdictSub='Threat-intel lookup failed — reputation unknown, not confirmed clean.'; }
+    else verdictSub += ' Threat-intel lookup failed — reputation unknown.';
+  }
 
   setStep('verdict','done');
 
@@ -474,16 +499,16 @@ async function startScan() {
   document.getElementById('verdictBanner').innerHTML=`
     <div class="verdict-banner ${verdictClass}">
       <div class="verdict-icon">${verdictIcon}</div>
-      <div class="verdict-body"><div class="verdict-title">${verdictTitle}</div><div class="verdict-sub">${verdictSub}</div></div>
+      <div class="verdict-body"><div class="verdict-title">${esc(verdictTitle)}</div><div class="verdict-sub">${esc(verdictSub)}</div></div>
       <div class="verdict-score" style="color:${riskScore<25?'var(--green)':riskScore<60?'var(--orange)':'var(--red)'}">${riskScore}</div>
     </div>`;
 
   // Target info
   document.getElementById('targetInfo').innerHTML=`
     <div class="stat-grid">
-      <div class="stat-card"><div class="stat-label">Type</div><div class="stat-val">${target.type}</div></div>
-      <div class="stat-card"><div class="stat-label">IP</div><div class="stat-val">${ip||'N/A'}</div></div>
-      ${target.domain?`<div class="stat-card"><div class="stat-label">Domain</div><div class="stat-val">${target.domain}</div></div>`:''}
+      <div class="stat-card"><div class="stat-label">Type</div><div class="stat-val">${esc(target.type)}</div></div>
+      <div class="stat-card"><div class="stat-label">IP</div><div class="stat-val">${esc(ip||'N/A')}</div></div>
+      ${target.domain?`<div class="stat-card"><div class="stat-label">Domain</div><div class="stat-val">${esc(target.domain)}</div></div>`:''}
       <div class="stat-card"><div class="stat-label">Open Ports</div><div class="stat-val">${ports.length}</div></div>
       <div class="stat-card"><div class="stat-label">CVEs</div><div class="stat-val" style="color:${cves.length?'var(--red)':'var(--text)'}">${cves.length}</div></div>
     </div>`;
@@ -492,7 +517,7 @@ async function startScan() {
   if (geo && !geo.error) {
     document.getElementById('geoInfo').innerHTML=`
       <div class="stat-grid">
-        ${[['Country',geo.country_name||'?'],['City',geo.city||'?'],['Region',geo.region||'?'],['ASN',geo.asn||'?'],['Org',geo.org||'?'],['Timezone',geo.timezone||'?']].map(([l,v])=>`<div class="stat-card"><div class="stat-label">${l}</div><div class="stat-val">${v}</div></div>`).join('')}
+        ${[['Country',geo.country_name||'?'],['City',geo.city||'?'],['Region',geo.region||'?'],['ASN',geo.asn||'?'],['Org',geo.org||'?'],['Timezone',geo.timezone||'?']].map(([l,v])=>`<div class="stat-card"><div class="stat-label">${esc(l)}</div><div class="stat-val">${esc(v)}</div></div>`).join('')}
       </div>`;
   } else {
     document.getElementById('geoInfo').innerHTML='<div class="faint">Geolocation unavailable for this target.</div>';
@@ -502,15 +527,15 @@ async function startScan() {
   document.getElementById('threatInfo').innerHTML = riskFactors.map(f=>`
     <div class="threat-row">
       <div class="threat-dot ${f.dot}"></div>
-      <div class="threat-label">${f.label}</div>
-      <div class="threat-val">${f.val}</div>
+      <div class="threat-label">${esc(f.label)}</div>
+      <div class="threat-val">${esc(f.val)}</div>
     </div>`).join('');
 
   // Ports
   const portsEl=document.getElementById('portsInfo');
   if (ports.length) {
-    portsEl.innerHTML=`<div class="port-grid">${ports.map(p=>`<div class="port-badge">${p}<span class="port-svc">${PORT_SVC[p]||''}</span></div>`).join('')}</div>`;
-    if (cves.length) portsEl.innerHTML+=`<div style="margin-top:1rem">${cves.map(v=>`<span class="cve-badge">${v}</span>`).join('')}</div>`;
+    portsEl.innerHTML=`<div class="port-grid">${ports.map(p=>`<div class="port-badge">${esc(p)}<span class="port-svc">${esc(PORT_SVC[p]||'')}</span></div>`).join('')}</div>`;
+    if (cves.length) portsEl.innerHTML+=`<div style="margin-top:1rem">${cves.map(v=>`<span class="cve-badge">${esc(v)}</span>`).join('')}</div>`;
   } else {
     portsEl.innerHTML='<div class="faint">No port data indexed for this IP.</div>';
   }
@@ -521,8 +546,8 @@ async function startScan() {
   if (dnsEntries.length) {
     dnsEl.innerHTML=dnsEntries.map(([type,recs])=>`
       <div class="dns-block">
-        <div class="dns-type">${type}</div>
-        ${recs.map(r=>`<div class="dns-rec">${r.data}</div>`).join('')}
+        <div class="dns-type">${esc(type)}</div>
+        ${recs.map(r=>`<div class="dns-rec">${esc(r.data)}</div>`).join('')}
       </div>`).join('');
   } else if (target.ip) {
     dnsEl.innerHTML='<div class="faint">DNS lookup not applicable for bare IP targets.</div>';
@@ -536,7 +561,7 @@ async function startScan() {
   }
 
   // Store for export
-  lastScan = { raw, target, ip, geo, threat, ports, cves:cves, dnsData, riskScore, verdict: verdictTitle, scanned_at: new Date().toISOString() };
+  lastScan = { raw, target, ip, geo, threat, threatState, threatCount, ports, cves:cves, dnsData, riskScore, verdict: verdictTitle, scanned_at: new Date().toISOString() };
 }
 </script>
 <div id="cursor"></div>

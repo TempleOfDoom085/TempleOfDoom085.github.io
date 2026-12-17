@@ -128,7 +128,7 @@ html { font-size: 18px; }
 <div class="hero">
   <div class="hero-label">// temple tools — schedule parser</div>
   <div class="hero-title">CRON PARSER</div>
-  <div class="hero-sub">decode schedules · next run times · plain english · 5 or 6 fields</div>
+  <div class="hero-sub">decode schedules · next run times · plain english · standard 5 fields</div>
 </div>
 
 <div class="main">
@@ -171,6 +171,7 @@ html { font-size: 18px; }
 
 <footer>temple tools — cron parser &nbsp;·&nbsp; client-side only &nbsp;·&nbsp; <a href="index.html" style="color:var(--c);text-decoration:none;">← all tools</a></footer>
 
+<script src="../assets/js/escape.js"></script>
 <script>
 const QUICK = [
   { label: 'Every minute',        expr: '* * * * *',       desc: 'Runs every minute' },
@@ -189,13 +190,18 @@ const QUICK = [
   { label: 'Weekdays 9–5, hourly',expr: '0 9-17 * * 1-5',  desc: 'Business hours' },
 ];
 
-document.getElementById('quick-grid').innerHTML = QUICK.map(q =>
-  `<div class="quick-item" onclick="setExpr('${q.expr}')">
+const quickGrid = document.getElementById('quick-grid');
+quickGrid.innerHTML = QUICK.map(q =>
+  html`<div class="quick-item" data-expr="${q.expr}">
     <div class="qi-label">${q.label}</div>
     <div class="qi-expr">${q.expr}</div>
     <div class="qi-desc">${q.desc}</div>
   </div>`
 ).join('');
+quickGrid.addEventListener('click', e => {
+  const item = e.target.closest('.quick-item');
+  if (item) setExpr(item.dataset.expr);
+});
 
 function setExpr(e) {
   document.getElementById('cron-input').value = e;
@@ -205,42 +211,70 @@ function setExpr(e) {
 const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const DAYS   = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 
-function expandField(field, min, max, names) {
-  if (field === '*') return null; // all
-  const result = new Set();
-  for (const part of field.split(',')) {
-    if (part.includes('/')) {
-      const [range, step] = part.split('/');
-      const s = parseInt(step);
-      if (isNaN(s) || s <= 0) return null;
-      let lo = min, hi = max;
-      if (range !== '*') {
-        const [a, b] = range.split('-').map(Number);
-        lo = a; hi = b !== undefined ? b : a;
-      }
-      for (let i = lo; i <= hi; i += s) result.add(i);
-    } else if (part.includes('-')) {
-      const [a, b] = part.split('-').map(v => names ? names.indexOf(v.slice(0,3)) !== -1 ? names.indexOf(v.slice(0,3)) + min : parseInt(v) : parseInt(v));
-      if (isNaN(a) || isNaN(b)) return null;
-      for (let i = a; i <= b; i++) result.add(i);
-    } else {
-      const v = names ? (names.indexOf(part.slice(0,3)) !== -1 ? names.indexOf(part.slice(0,3)) + min : parseInt(part)) : parseInt(part);
-      if (isNaN(v)) return null;
-      result.add(v);
-    }
+// Standard 5-field cron. Names are case-insensitive; day-of-week 7 = Sunday.
+const FIELDS = [
+  { name: 'minute',       min: 0, max: 59 },
+  { name: 'hour',         min: 0, max: 23 },
+  { name: 'day of month', min: 1, max: 31 },
+  { name: 'month',        min: 1, max: 12, names: MONTHS, base: 1 },
+  { name: 'day of week',  min: 0, max: 7,  names: DAYS,   base: 0 },
+];
+const MACROS = {
+  '@yearly': '0 0 1 1 *', '@annually': '0 0 1 1 *', '@monthly': '0 0 1 * *',
+  '@weekly': '0 0 * * 0', '@daily': '0 0 * * *', '@midnight': '0 0 * * *', '@hourly': '0 * * * *',
+};
+
+function parseValue(tok, spec) {
+  if (spec.names) {
+    const i = spec.names.findIndex(n => n.toLowerCase() === tok.toLowerCase());
+    if (i !== -1) return i + spec.base;
   }
-  return [...result].filter(v => v >= min && v <= max).sort((a,b) => a-b);
+  if (!/^\d+$/.test(tok)) throw new Error(`Invalid ${spec.name} value "${tok}"`);
+  const v = parseInt(tok, 10);
+  if (v < spec.min || v > spec.max) throw new Error(`${spec.name} value ${v} is out of range (${spec.min}–${spec.max})`);
+  return v;
 }
 
-function describeField(field, unit, min, max, names) {
+// Returns the sorted list of allowed values; throws a readable Error on bad input.
+function expandField(field, spec) {
+  const isDow = spec === FIELDS[4];
+  const result = new Set();
+  for (const part of field.split(',')) {
+    const pieces = part.split('/');
+    if (!part || pieces.length > 2) throw new Error(`Invalid ${spec.name} field "${field}"`);
+    const [range, stepStr] = pieces;
+    let step = 1;
+    if (stepStr !== undefined) {
+      if (!/^\d+$/.test(stepStr) || +stepStr === 0) throw new Error(`Invalid step "/${stepStr}" in ${spec.name} field`);
+      step = parseInt(stepStr, 10);
+    }
+    let lo, hi;
+    if (range === '*') { lo = spec.min; hi = isDow ? 6 : spec.max; }
+    else if (range.includes('-')) {
+      const ends = range.split('-');
+      if (ends.length !== 2) throw new Error(`Invalid range "${range}" in ${spec.name} field`);
+      lo = parseValue(ends[0], spec); hi = parseValue(ends[1], spec);
+      if (lo > hi) throw new Error(`Range "${range}" in ${spec.name} field runs backwards`);
+    } else {
+      lo = parseValue(range, spec);
+      hi = stepStr !== undefined ? spec.max : lo; // "5/15" = from 5 to max, every 15
+    }
+    for (let i = lo; i <= hi; i += step) result.add(isDow && i === 7 ? 0 : i);
+  }
+  return [...result].sort((a, b) => a - b);
+}
+
+function labelFor(v, spec) {
+  return spec.names ? spec.names[v - spec.base] : v;
+}
+
+function describeField(field, unit, spec) {
   if (field === '*') return `every ${unit}`;
   if (field.startsWith('*/')) {
-    const n = parseInt(field.slice(2));
+    const n = parseInt(field.slice(2), 10);
     return `every ${n} ${unit}${n > 1 ? 's' : ''}`;
   }
-  const vals = expandField(field, min, max, names);
-  if (!vals) return field;
-  const labeled = vals.map(v => names ? names[v - min] || v : v);
+  const labeled = expandField(field, spec).map(v => labelFor(v, spec));
   if (labeled.length === 1) return `${unit} ${labeled[0]}`;
   if (labeled.length === 2) return `${unit}s ${labeled[0]} and ${labeled[1]}`;
   return `${unit}s ${labeled.slice(0,-1).join(', ')} and ${labeled[labeled.length-1]}`;
@@ -252,60 +286,55 @@ function buildDescription(parts) {
 
   // Time
   if (min === '*' && hour === '*') desc += 'every minute';
-  else if (min.startsWith('*/') && hour === '*') desc += `every ${min.slice(2)} minutes`;
-  else if (hour === '*') desc += `at ${describeField(min,'minute',0,59)} of every hour`;
-  else if (min === '0' && hour === '*') desc += 'at the start of every hour';
+  else if (min.startsWith('*/') && hour === '*') desc += `every ${parseInt(min.slice(2), 10)} minutes`;
+  else if (hour === '*') desc += `at ${describeField(min,'minute',FIELDS[0])} of every hour`;
   else {
-    const minVals = expandField(min, 0, 59, null);
-    const hourVals = expandField(hour, 0, 23, null);
-    if (minVals && hourVals && minVals.length === 1 && hourVals.length === 1) {
+    const minVals = expandField(min, FIELDS[0]);
+    const hourVals = expandField(hour, FIELDS[1]);
+    if (minVals.length === 1 && hourVals.length === 1) {
       const h = hourVals[0], m = minVals[0];
       const ampm = h >= 12 ? 'PM' : 'AM';
       const h12 = h % 12 || 12;
       desc += `at ${h12}:${String(m).padStart(2,'0')} ${ampm}`;
     } else {
-      desc += `at ${describeField(min,'minute',0,59,null)} past ${describeField(hour,'hour',0,23,null)}`;
+      desc += `at ${describeField(min,'minute',FIELDS[0])} past ${describeField(hour,'hour',FIELDS[1])}`;
     }
   }
 
   // Day of month
-  if (dom !== '*') desc += `, on day ${describeField(dom,'day',1,31,null)} of the month`;
+  if (dom !== '*') desc += `, on ${describeField(dom,'day',FIELDS[2])} of the month`;
 
   // Month
-  if (mon !== '*') desc += `, in ${describeField(mon,'month',1,12,MONTHS)}`;
+  if (mon !== '*') desc += `, in ${expandField(mon, FIELDS[3]).map(v => labelFor(v, FIELDS[3])).join(', ')}`;
 
   // Day of week
   if (dow !== '*') {
-    const dowMap = { '0':'Sunday','1':'Monday','2':'Tuesday','3':'Wednesday','4':'Thursday','5':'Friday','6':'Saturday','7':'Sunday' };
-    if (dow.includes('-')) {
-      const [a,b] = dow.split('-').map(v => parseInt(v));
+    const ds = FIELDS[4];
+    if (/^[^,\/*-]+-[^,\/-]+$/.test(dow)) {
+      const [a, b] = dow.split('-').map(t => parseValue(t, ds) % 7);
       desc += `, on ${DAYS[a]} through ${DAYS[b]}`;
-    } else if (dow.includes(',')) {
-      const days = dow.split(',').map(v => DAYS[parseInt(v)] || v);
-      desc += `, on ${days.join(', ')}`;
     } else {
-      desc += `, on ${DAYS[parseInt(dow)] || dow}`;
+      desc += `, on ${expandField(dow, ds).map(v => DAYS[v]).join(', ')}`;
     }
   }
 
   return desc;
 }
 
-function getNextRuns(parts, count) {
+function getNextRuns(parts, count, from) {
   const [minF, hourF, domF, monF, dowF] = parts;
-  const now = new Date();
   const runs = [];
-  const dt = new Date(now);
+  const dt = new Date(from || Date.now());
   dt.setSeconds(0); dt.setMilliseconds(0);
   dt.setMinutes(dt.getMinutes() + 1); // start from next minute
 
-  const minVals  = minF  === '*' ? [...Array(60).keys()] : expandField(minF, 0, 59, null);
-  const hourVals = hourF === '*' ? [...Array(24).keys()] : expandField(hourF, 0, 23, null);
-  const monVals  = monF  === '*' ? [...Array(12).keys()].map(v=>v+1) : expandField(monF, 1, 12, MONTHS);
-  const domVals  = domF  === '*' ? null : expandField(domF, 1, 31, null);
-  const dowVals  = dowF  === '*' ? null : expandField(dowF, 0, 6, DAYS);
-
-  if (!minVals || !hourVals || !monVals) return [];
+  const minVals  = expandField(minF,  FIELDS[0]);
+  const hourVals = expandField(hourF, FIELDS[1]);
+  const domVals  = expandField(domF,  FIELDS[2]);
+  const monVals  = expandField(monF,  FIELDS[3]);
+  const dowVals  = expandField(dowF,  FIELDS[4]);
+  // Vixie cron: if both day fields are restricted (not starting with *), a day matches either one.
+  const either = !domF.startsWith('*') && !dowF.startsWith('*');
 
   let tries = 0;
   while (runs.length < count && tries < 100000) {
@@ -314,11 +343,12 @@ function getNextRuns(parts, count) {
     const h = dt.getHours(), mi = dt.getMinutes();
     const dow = dt.getDay();
 
-    if (!monVals.includes(m)) { dt.setMonth(dt.getMonth() + 1); dt.setDate(1); dt.setHours(0); dt.setMinutes(0); continue; }
-    const domOk = !domVals || domVals.includes(d);
-    const dowOk = !dowVals || dowVals.includes(dow);
-    if (domF !== '*' && dowF !== '*' ? !(domOk || dowOk) : !(domOk && dowOk)) { dt.setDate(dt.getDate() + 1); dt.setHours(0); dt.setMinutes(0); continue; }
-    if (!hourVals.includes(h)) { dt.setHours(dt.getHours() + 1); dt.setMinutes(0); continue; }
+    // Go to the 1st BEFORE changing month, or Jan 31 + 1 month overflows into March.
+    if (!monVals.includes(m)) { dt.setDate(1); dt.setMonth(dt.getMonth() + 1); dt.setHours(0, 0, 0, 0); continue; }
+    const domOk = domVals.includes(d);
+    const dowOk = dowVals.includes(dow);
+    if (either ? !(domOk || dowOk) : !(domOk && dowOk)) { dt.setDate(dt.getDate() + 1); dt.setHours(0, 0, 0, 0); continue; }
+    if (!hourVals.includes(h)) { dt.setHours(dt.getHours() + 1, 0, 0, 0); continue; }
     if (!minVals.includes(mi)) { dt.setMinutes(dt.getMinutes() + 1); continue; }
 
     runs.push(new Date(dt));
@@ -343,9 +373,12 @@ function parse() {
 
   if (!raw) { errEl.textContent = ''; descEl.textContent = 'Enter a cron expression above...'; runsEl.innerHTML = ''; return; }
 
-  const parts = raw.split(/\s+/);
-  if (parts.length < 5 || parts.length > 6) {
-    errEl.textContent = '✕ Cron requires 5 fields: minute hour day month weekday';
+  const expanded = MACROS[raw.toLowerCase()] || raw;
+  const parts = expanded.split(/\s+/);
+  if (parts.length !== 5) {
+    errEl.textContent = parts.length === 6
+      ? '✕ 6-field (seconds / Quartz) expressions are not supported. Use standard 5-field cron: minute hour day month weekday'
+      : '✕ Cron requires 5 fields: minute hour day month weekday';
     descEl.textContent = '';
     runsEl.innerHTML = '';
     return;
@@ -362,9 +395,10 @@ function parse() {
 
   try {
     const desc = buildDescription([min, hour, dom, mon, dow]);
-    descEl.innerHTML = desc.replace(/(\d+:\d+ [AP]M)/g, '<span>$1</span>').replace(/(every \d+ minutes?)/g, '<span>$1</span>').replace(/(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\w*/g, '<span>$&</span>');
+    descEl.innerHTML = esc(desc).replace(/(\d+:\d+ [AP]M)/g, '<span>$1</span>').replace(/(every \d+ minutes?)/g, '<span>$1</span>').replace(/(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\w*/g, '<span>$&</span>');
 
     const runs = getNextRuns([min, hour, dom, mon, dow], 8);
+    if (!runs.length) { runsEl.innerHTML = '<div class="next-run-item"><span class="run-time">No upcoming runs: this schedule never matches a real date.</span></div>'; return; }
     runsEl.innerHTML = runs.map((r, i) => {
       const opts = { weekday:'short', year:'numeric', month:'short', day:'numeric', hour:'2-digit', minute:'2-digit', second:'2-digit' };
       return `<div class="next-run-item">
@@ -375,6 +409,8 @@ function parse() {
     }).join('');
   } catch(e) {
     errEl.textContent = '✕ ' + e.message;
+    descEl.textContent = '';
+    runsEl.innerHTML = '';
   }
 }
 

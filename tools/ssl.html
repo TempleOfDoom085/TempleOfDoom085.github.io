@@ -119,6 +119,7 @@ nav {
 .proto-supported { background: rgba(0,255,136,0.08); border-color: rgba(0,255,136,0.3); color: var(--green); }
 .proto-unsupported { background: rgba(255,77,77,0.06); border-color: rgba(255,77,77,0.2); color: var(--red); opacity: 0.6; }
 .proto-legacy { background: rgba(255,119,34,0.08); border-color: rgba(255,119,34,0.3); color: var(--orange); }
+.proto-insecure { background: rgba(255,77,77,0.15); border-color: var(--red); color: var(--red); font-weight: 700; }
 
 .vuln-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 0.5rem; }
 .vuln-item { display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.6rem; background: var(--bg3); border: 1px solid var(--border); }
@@ -166,7 +167,7 @@ html { font-size: 18px; }
     <div class="panel-title">Domain Analysis</div>
     <div class="input-row">
       <input class="domain-input" id="domain-input" type="text" placeholder="example.com (no https://)" spellcheck="false"
-        onkeydown="if(event.key==='Enter')analyze()">
+        onkeydown="if(event.key==='Enter' && !document.getElementById('analyze-btn').disabled)analyze()">
       <button class="btn" id="analyze-btn" onclick="analyze()">Analyze</button>
     </div>
     <div class="error-msg" id="error-msg" style="display:none;"></div>
@@ -214,9 +215,11 @@ html { font-size: 18px; }
 
 <footer>temple tools — ssl checker &nbsp;·&nbsp; powered by SSL Labs API &nbsp;·&nbsp; <a href="index.html" style="color:var(--c);text-decoration:none;">← all tools</a></footer>
 
+<script src="../assets/js/escape.js"></script>
 <script>
 let pollTimer = null;
 let progressPct = 0;
+let runToken = 0;
 
 function stripDomain(raw) {
   return raw.trim().replace(/^https?:\/\//i, '').replace(/\/.*$/, '').toLowerCase();
@@ -262,35 +265,48 @@ function analyze() {
   if (!domain) { showError('✕ Enter a domain name.'); return; }
   if (!/^[a-z0-9._-]+\.[a-z]{2,}$/i.test(domain)) { showError('✕ Invalid domain format.'); return; }
 
-  if (pollTimer) clearInterval(pollTimer);
+  if (pollTimer) clearTimeout(pollTimer);
+  const token = ++runToken;
   document.getElementById('progress-log').innerHTML = '';
   document.getElementById('progress-wrap').style.display = 'block';
   document.getElementById('analyze-btn').disabled = true;
   setProgress(5, 'Submitting to SSL Labs...');
   addLog('Starting analysis for: ' + domain);
 
-  const url = `https://api.ssllabs.com/api/v3/analyze?host=${encodeURIComponent(domain)}&startNew=on&all=done`;
-  fetchAndPoll(domain, url, true);
+  // Use SSL Labs' cache (startNew=on forced a fresh third-party scan on every click)
+  const url = `https://api.ssllabs.com/api/v3/analyze?host=${encodeURIComponent(domain)}&fromCache=on&maxAge=24&all=done`;
+  fetchAndPoll(domain, url, true, token);
 }
 
-function fetchAndPoll(domain, initUrl, isFirst) {
+function apiFailMessage(err) {
+  const st = err && err.status;
+  if (st === 429) return 'SSL Labs is rate-limiting requests (HTTP 429). Wait a minute and try again.';
+  if (st === 503 || st === 529) return 'SSL Labs is unavailable or overloaded (HTTP ' + st + '). Try again later.';
+  if (st) return 'SSL Labs API returned HTTP ' + st + '.';
+  if (err instanceof SyntaxError) return 'SSL Labs API returned an unreadable (non-JSON) response.';
+  return 'Could not reach the SSL Labs API (network error, blocked request or service down).';
+}
+
+function fetchAndPoll(domain, initUrl, isFirst, token) {
   const url = isFirst ? initUrl : `https://api.ssllabs.com/api/v3/analyze?host=${encodeURIComponent(domain)}&all=done`;
   fetch(url)
     .then(r => {
-      if (!r.ok) throw new Error('HTTP ' + r.status);
+      if (!r.ok) { const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
       return r.json();
     })
     .then(data => {
-      handleApiResponse(domain, data);
+      if (token !== runToken) return; // a newer analysis superseded this one
+      handleApiResponse(domain, data, token);
     })
     .catch(err => {
+      if (token !== runToken) return;
       document.getElementById('progress-wrap').style.display = 'none';
       document.getElementById('analyze-btn').disabled = false;
-      showError('✕ API error: ' + err.message + '. Check domain or try again.');
+      showError('✕ Scan failed — no results. ' + apiFailMessage(err));
     });
 }
 
-function handleApiResponse(domain, data) {
+function handleApiResponse(domain, data, token) {
   const status = data.status;
   addLog('Status: ' + status + (data.statusMessage ? ' — ' + data.statusMessage : ''));
 
@@ -303,7 +319,7 @@ function handleApiResponse(domain, data) {
 
   if (status === 'READY') {
     setProgress(100, 'Analysis complete.');
-    clearInterval(pollTimer);
+    clearTimeout(pollTimer);
     setTimeout(() => {
       document.getElementById('progress-wrap').style.display = 'none';
       document.getElementById('analyze-btn').disabled = false;
@@ -317,7 +333,7 @@ function handleApiResponse(domain, data) {
   const msg = status === 'IN_PROGRESS' ? 'Analyzing endpoints...' : 'Waiting for SSL Labs...';
   setProgress(pct, msg);
 
-  pollTimer = setTimeout(() => fetchAndPoll(domain, '', false), 10000);
+  pollTimer = setTimeout(() => fetchAndPoll(domain, '', false, token), 10000);
 }
 
 function renderResults(data) {
@@ -330,17 +346,27 @@ function renderResults(data) {
     const g = ep.grade || ep.gradeTrustIgnored || 'N/A';
     gradesHtml += `
       <div class="grade-block">
-        <div class="grade-letter" style="color:${gradeColor(g)};">${g}</div>
+        <div class="grade-letter" style="color:${gradeColor(g)};">${escHtml(g)}</div>
         <div class="grade-meta">
-          <div class="grade-domain">${ep.ipAddress || ''}</div>
-          <div class="grade-ip">${ep.statusMessage || ''}</div>
+          <div class="grade-domain">${escHtml(ep.ipAddress || '')}</div>
+          <div class="grade-ip">${escHtml(ep.statusMessage || '')}</div>
         </div>
       </div>`;
   });
+  if (!endpoints.length) gradesHtml = '<div class="grade-ip">SSL Labs returned no endpoints for this host.</div>';
   document.getElementById('grades-content').innerHTML = gradesHtml;
 
-  // Certificate — use first endpoint details
-  const det = (endpoints[0] && endpoints[0].details) || {};
+  // Certificate — use the first endpoint that actually has assessment details
+  const detEp = endpoints.find(ep => ep.details);
+  const hasDetails = !!detEp;
+  ['cert-panel', 'proto-panel', 'vuln-panel'].forEach(id => { document.getElementById(id).style.display = hasDetails ? '' : 'none'; });
+  if (!hasDetails) {
+    const why = endpoints.map(ep => ep.statusMessage).filter(Boolean).join('; ');
+    showError('✕ SSL Labs finished without assessment data' + (why ? ' (' + why + ')' : '') + '. No certificate, protocol or vulnerability results are available — this is not a pass.');
+    document.getElementById('results-area').scrollIntoView({ behavior: 'smooth' });
+    return;
+  }
+  const det = detEp.details;
   const cert = (det.cert) || {};
   const chain = (det.chain && det.chain.certs && det.chain.certs[0]) || {};
 
@@ -365,7 +391,7 @@ function renderResults(data) {
     <div class="info-card"><div class="info-label">Issued</div><div class="info-value">${notBefore ? new Date(notBefore).toISOString().slice(0,10) : 'N/A'}</div></div>
     <div class="info-card"><div class="info-label">Expires</div><div class="info-value">${expiryHtml}</div></div>
     <div class="info-card"><div class="info-label">Serial Number</div><div class="info-value" style="font-size:0.7rem;">${escHtml(serial)}</div></div>
-    <div class="info-card"><div class="info-label">Key Strength</div><div class="info-value">${cert.keyStrength ? cert.keyStrength + ' bit' : 'N/A'}</div></div>
+    <div class="info-card"><div class="info-label">Key Strength</div><div class="info-value">${cert.keyStrength ? escHtml(cert.keyStrength) + ' bit' : 'N/A'}</div></div>
   `;
 
   // SANs
@@ -373,43 +399,52 @@ function renderResults(data) {
   if (altNames.length) {
     document.getElementById('sans-wrap').style.display = 'block';
     document.getElementById('sans-list').innerHTML = altNames.map(n => `<span style="margin-right:1rem;">${escHtml(n)}</span>`).join('');
+  } else {
+    document.getElementById('sans-wrap').style.display = 'none';
   }
 
-  // Protocols
-  const protos = det.protocols || [];
-  const protoNames = { 'TLS 1.0': null, 'TLS 1.1': null, 'TLS 1.2': null, 'TLS 1.3': null };
-  protos.forEach(p => {
+  // Protocols (SSL 2.0/3.0 are broken and must be reported when offered)
+  const protos = Array.isArray(det.protocols) ? det.protocols : null;
+  const protoNames = { 'SSL 2.0': false, 'SSL 3.0': false, 'TLS 1.0': false, 'TLS 1.1': false, 'TLS 1.2': false, 'TLS 1.3': false };
+  const INSECURE = ['SSL 2.0', 'SSL 3.0'], LEGACY = ['TLS 1.0', 'TLS 1.1'];
+  (protos || []).forEach(p => {
     const key = p.name + ' ' + p.version;
     if (protoNames.hasOwnProperty(key)) protoNames[key] = true;
   });
-  document.getElementById('proto-row').innerHTML = Object.entries(protoNames).map(([name, supported]) => {
-    const cls = supported === true ? (name === 'TLS 1.0' || name === 'TLS 1.1' ? 'proto-legacy' : 'proto-supported') : 'proto-unsupported';
-    const icon = supported === true ? '✓' : '✗';
-    return `<span class="proto-badge ${cls}">${icon} ${name}</span>`;
-  }).join('');
+  document.getElementById('proto-row').innerHTML = !protos
+    ? '<span class="proto-badge proto-unsupported">? Protocol data not returned by SSL Labs</span>'
+    : Object.entries(protoNames)
+        // Only list SSL 2/3 when supported (an insecure finding); TLS versions always
+        .filter(([name, supported]) => supported || !INSECURE.includes(name))
+        .map(([name, supported]) => {
+          const cls = supported ? (INSECURE.includes(name) ? 'proto-insecure' : LEGACY.includes(name) ? 'proto-legacy' : 'proto-supported') : 'proto-unsupported';
+          const icon = supported ? (INSECURE.includes(name) ? '⚠' : '✓') : '✗';
+          return `<span class="proto-badge ${cls}">${icon} ${name}${supported && INSECURE.includes(name) ? ' — insecure' : ''}</span>`;
+        }).join('');
 
-  // Vulnerabilities
+  // Vulnerabilities — tri-state: true = vulnerable, false = not vulnerable, undefined = unknown
   const vulns = [
+    { name: 'SSLv3 / SSLv2 enabled', val: protos ? (protoNames['SSL 3.0'] || protoNames['SSL 2.0']) : undefined },
     { name: 'Heartbleed',  val: det.heartbleed },
     { name: 'POODLE',      val: det.poodle },
     { name: 'BEAST',       val: det.vulnBeast },
-    { name: 'CRIME',       val: det.compressionMethods !== 0 },
+    // compressionMethods is a bitmask; 0x01 = DEFLATE (CRIME). Missing field = unknown, not vulnerable.
+    { name: 'CRIME',       val: typeof det.compressionMethods === 'number' ? (det.compressionMethods & 1) !== 0 : undefined },
     { name: 'FREAK',       val: det.freak },
     { name: 'Logjam',      val: det.logjam },
     { name: 'DROWN',       val: det.drownVulnerable },
   ];
   document.getElementById('vuln-list').innerHTML = vulns.map(v => {
-    const vulnerable = v.val === true;
-    const icon  = vulnerable ? '<span style="color:var(--red);">✗</span>' : '<span style="color:var(--green);">✓</span>';
+    const icon = v.val === true ? '<span style="color:var(--red);" title="Vulnerable">✗</span>'
+      : v.val === false ? '<span style="color:var(--green);" title="Not vulnerable">✓</span>'
+      : '<span style="color:var(--text-dim);" title="Unknown — not reported by SSL Labs">?</span>';
     return `<div class="vuln-item"><span class="vuln-icon">${icon}</span><span class="vuln-name">${v.name}</span></div>`;
   }).join('');
 
   document.getElementById('results-area').scrollIntoView({ behavior: 'smooth' });
 }
 
-function escHtml(s) {
-  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-}
+const escHtml = esc;
 </script>
 <div id="cursor"></div>
 <script src="tools.js"></script>

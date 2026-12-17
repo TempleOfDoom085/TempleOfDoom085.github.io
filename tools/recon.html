@@ -282,6 +282,7 @@ html { font-size: 18px; }
 
 <div class="toast" id="toast"></div>
 
+<script src="../assets/js/escape.js"></script>
 <script>
 // ── HERO CANVAS ───────────────────────────────────────────────
 (function(){
@@ -619,7 +620,7 @@ async function startRecon(){
     { label:'Org', val: geo?.org||'N/A' },
     { label:'Open Ports', val: shodan?.ports?.length||'0' },
     { label:'CVEs', val: shodan?.vulns?.length||'0' },
-  ].map(s=>`<div class="stat-card"><div class="stat-label">${s.label}</div><div class="stat-val">${s.val}</div></div>`).join('');
+  ].map(s=>`<div class="stat-card"><div class="stat-label">${esc(s.label)}</div><div class="stat-val">${esc(s.val)}</div></div>`).join('');
 
   // DNS records
   const dnsEl = document.getElementById('dnsRecords');
@@ -627,8 +628,8 @@ async function startRecon(){
     const recs = dnsResults[t];
     if(!recs.length) return '';
     return `<div class="dns-section">
-      <div class="dns-type-label">${t}</div>
-      ${recs.map(r=>`<div class="dns-record">${r.data}<span class="dns-ttl">TTL ${r.TTL}s</span></div>`).join('')}
+      <div class="dns-type-label">${esc(t)}</div>
+      ${recs.map(r=>`<div class="dns-record">${esc(r.data)}<span class="dns-ttl">TTL ${esc(r.TTL)}s</span></div>`).join('')}
     </div>`;
   }).join('') || '<div class="dns-empty">No records resolved.</div>';
 
@@ -648,7 +649,7 @@ async function startRecon(){
       { k:'Timezone', v: geo.timezone||'?' },
       { k:'Latitude', v: geo.latitude||'?' },
       { k:'Longitude', v: geo.longitude||'?' },
-    ].map(i=>`<div class="geo-item"><div class="geo-key">${i.k}</div><div class="geo-val">${i.v}</div></div>`).join('');
+    ].map(i=>`<div class="geo-item"><div class="geo-key">${esc(i.k)}</div><div class="geo-val">${esc(i.v)}</div></div>`).join('');
   } else {
     drawRadar(null, null);
     geoEl.innerHTML = '<div class="geo-item" style="grid-column:1/-1"><div class="geo-key">Status</div><div class="geo-val" style="color:var(--text-dim)">Geolocation unavailable</div></div>';
@@ -658,13 +659,13 @@ async function startRecon(){
   const portsEl = document.getElementById('portsWrap');
   if(shodan && shodan.ports && shodan.ports.length){
     portsEl.innerHTML = `<div class="ports-grid">${shodan.ports.map(p=>`
-      <div class="port-badge">${p}<span class="port-svc">${PORT_SERVICES[p]||'unknown'}</span></div>`).join('')}</div>`;
+      <div class="port-badge">${esc(p)}<span class="port-svc">${esc(PORT_SERVICES[p]||'unknown')}</span></div>`).join('')}</div>`;
     if(shodan.vulns && shodan.vulns.length){
       portsEl.innerHTML += `<div style="margin-top:1rem"><div class="dns-type-label" style="margin-bottom:0.5rem">CVEs Detected</div>
-        ${shodan.vulns.map(v=>`<div class="dns-record" style="border-color:rgba(255,77,77,0.3);color:#ff8888">${v}</div>`).join('')}</div>`;
+        ${shodan.vulns.map(v=>`<div class="dns-record" style="border-color:rgba(255,77,77,0.3);color:#ff8888">${esc(v)}</div>`).join('')}</div>`;
     }
     if(shodan.tags && shodan.tags.length){
-      portsEl.innerHTML += `<div style="margin-top:0.75rem;font-family:var(--mono);font-size:0.65rem;color:var(--text-faint)">${shodan.tags.join(' · ')}</div>`;
+      portsEl.innerHTML += `<div style="margin-top:0.75rem;font-family:var(--mono);font-size:0.65rem;color:var(--text-faint)">${esc(shodan.tags.join(' · '))}</div>`;
     }
   } else if(shodan && !shodan.ports){
     portsEl.innerHTML = '<div class="ports-none">No data from Shodan InternetDB for this IP.</div>';

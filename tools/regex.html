@@ -77,7 +77,7 @@ nav {
   padding: 0.7rem 1rem; outline: none; transition: border-color 0.2s;
 }
 .input-row input:focus { border-color: var(--c); }
-.flags-wrap { display: flex; gap: 0.5rem; align-items: center; }
+.flags-wrap { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 .flag-btn {
   font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.1em;
   padding: 0.5rem 0.85rem; background: var(--bg3); border: 1px solid var(--border);
@@ -168,16 +168,16 @@ html { font-size: 18px; }
     <div class="quick-patterns" id="quick-patterns">
       <button class="qp-btn" data-pattern="^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$" data-flags="i">Email</button>
       <button class="qp-btn" data-pattern="https?:\/\/(www\.)?[-a-zA-Z0-9@:%._+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_+.~#?&\/=]*)" data-flags="gi">URL</button>
-      <button class="qp-btn" data-pattern="\b(?:\d{1,3}\.){3}\d{1,3}\b" data-flags="g">IPv4</button>
+      <button class="qp-btn" data-pattern="\b(?:25[0-5]|2[0-4]\d|[01]?\d\d?)(?:\.(?:25[0-5]|2[0-4]\d|[01]?\d\d?)){3}\b" data-flags="g">IPv4</button>
       <button class="qp-btn" data-pattern="^([0-9a-fA-F]{2}[:\-]){5}[0-9a-fA-F]{2}$" data-flags="">MAC Address</button>
       <button class="qp-btn" data-pattern="\b[A-Z0-9._%+\-]+@[A-Z0-9.\-]+\.[A-Z]{2,}\b" data-flags="gi">Email (loose)</button>
       <button class="qp-btn" data-pattern="^\+?1?\s?\(?[2-9]\d{2}\)?[\s.\-]?\d{3}[\s.\-]?\d{4}$" data-flags="">US Phone</button>
       <button class="qp-btn" data-pattern="^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{8,}$" data-flags="">Strong Password</button>
-      <button class="qp-btn" data-pattern="([a-fA-F0-9]{32}|[a-fA-F0-9]{40}|[a-fA-F0-9]{64})" data-flags="gi">Hash (MD5/SHA)</button>
+      <button class="qp-btn" data-pattern="\b(?:[a-f0-9]{64}|[a-f0-9]{40}|[a-f0-9]{32})\b" data-flags="gi">Hash (MD5/SHA)</button>
       <button class="qp-btn" data-pattern="^eyJ[a-zA-Z0-9\-_]+\.eyJ[a-zA-Z0-9\-_]+\.[a-zA-Z0-9\-_]+$" data-flags="">JWT Token</button>
       <button class="qp-btn" data-pattern="\b(?:25[0-5]|2[0-4]\d|[01]?\d\d?)(?:\.(?:25[0-5]|2[0-4]\d|[01]?\d\d?)){3}\/(?:[12]?\d|3[0-2])\b" data-flags="g">CIDR</button>
-      <button class="qp-btn" data-pattern="^[A-Z]{1,4}\d{1,4}$" data-flags="i">API Key (short)</button>
-      <button class="qp-btn" data-pattern="(?:^|\s)(SELECT|INSERT|UPDATE|DELETE|DROP|UNION|FROM|WHERE|EXEC|SCRIPT)(?:\s|$)" data-flags="gi">SQL Injection</button>
+      <button class="qp-btn" data-pattern="\b(?:sk-(?:ant-|proj-)?[A-Za-z0-9_\-]{20,}|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{36})\b" data-flags="g">API Keys (sk-/AKIA/ghp_)</button>
+      <button class="qp-btn" data-pattern="(?:^|\s)(SELECT|INSERT|UPDATE|DELETE|DROP|UNION|FROM|WHERE|EXEC|SCRIPT)(?:\s|$)" data-flags="gi">SQL Keywords</button>
     </div>
   </div>
 
@@ -191,6 +191,10 @@ html { font-size: 18px; }
         <button class="flag-btn active" id="flag-i" onclick="toggleFlag('i')">i</button>
         <button class="flag-btn" id="flag-m" onclick="toggleFlag('m')">m</button>
         <button class="flag-btn" id="flag-s" onclick="toggleFlag('s')">s</button>
+        <button class="flag-btn" id="flag-u" onclick="toggleFlag('u')" title="unicode (\p{…}, code points)">u</button>
+        <button class="flag-btn" id="flag-v" onclick="toggleFlag('v')" title="unicodeSets (v-mode classes)">v</button>
+        <button class="flag-btn" id="flag-y" onclick="toggleFlag('y')" title="sticky">y</button>
+        <button class="flag-btn" id="flag-d" onclick="toggleFlag('d')" title="hasIndices (group start/end)">d</button>
       </div>
     </div>
     <div id="regex-status" class="status-error" style="min-height:1.2rem;margin-bottom:0.5rem;"></div>
@@ -232,21 +236,109 @@ html { font-size: 18px; }
 
 <footer>temple tools — regex tester &nbsp;·&nbsp; client-side only &nbsp;·&nbsp; <a href="index.html" style="color:var(--c);text-decoration:none;">← all tools</a></footer>
 
+<script src="../assets/js/escape.js"></script>
 <script>
-let flags = { g: true, i: true, m: false, s: false };
+let flags = { g: true, i: true, m: false, s: false, u: false, v: false, y: false, d: false };
+const FLAG_KEYS = ['d','g','i','m','s','u','v','y'];
 
 function toggleFlag(f) {
   flags[f] = !flags[f];
-  document.getElementById('flag-' + f).classList.toggle('active', flags[f]);
+  // u and v are mutually exclusive
+  if (f === 'u' && flags.u) flags.v = false;
+  if (f === 'v' && flags.v) flags.u = false;
+  syncFlagButtons();
   runMatch();
 }
 
-function getFlags() {
-  return Object.entries(flags).filter(([,v]) => v).map(([k]) => k).join('');
+function syncFlagButtons() {
+  FLAG_KEYS.forEach(k => {
+    const b = document.getElementById('flag-' + k);
+    if (b) { b.classList.toggle('active', !!flags[k]); b.setAttribute('aria-pressed', flags[k] ? 'true' : 'false'); }
+  });
 }
 
-function escapeHtml(s) {
-  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function getFlags() {
+  return FLAG_KEYS.filter(k => flags[k]).join('');
+}
+
+const escapeHtml = esc;
+
+// ── Matching runs in a Web Worker so a catastrophic-backtracking (ReDoS)
+// pattern can be killed instead of freezing the tab.
+const MATCH_TIMEOUT_MS = 1500;
+const MAX_MATCHES = 5000;
+
+function regexWorkerMain() {
+  // Ordered capture-group names (null = unnamed), parsed from the pattern source.
+  function captureNames(p, vMode) {
+    const names = [];
+    let depth = 0;
+    for (let i = 0; i < p.length; i++) {
+      const c = p[i];
+      if (c === '\\') { i++; continue; }
+      if (depth) {
+        if (c === ']') depth--;
+        else if (c === '[' && vMode) depth++;
+        continue;
+      }
+      if (c === '[') { depth = 1; continue; }
+      if (c !== '(') continue;
+      if (p[i + 1] !== '?') { names.push(null); continue; }
+      if (p[i + 2] === '<' && p[i + 3] !== '=' && p[i + 3] !== '!') {
+        const m = /^\(\?<([^>]+)>/.exec(p.slice(i));
+        names.push(m ? m[1] : null);
+      }
+    }
+    return names;
+  }
+  self.onmessage = function (e) {
+    const { id, pat, flags, text, max } = e.data;
+    try {
+      const re = new RegExp(pat, flags);
+      const global = re.global, unicode = re.unicode || re.unicodeSets;
+      const out = [];
+      let truncated = false, m;
+      while ((m = re.exec(text)) !== null) {
+        out.push({
+          index: m.index,
+          end: m.index + m[0].length,
+          full: m[0],
+          groups: m.slice(1),
+          named: m.groups ? Object.assign({}, m.groups) : null,
+          indices: m.indices ? Array.from(m.indices, x => x ? [x[0], x[1]] : null) : null,
+        });
+        if (!global) break;
+        if (out.length >= max) { truncated = true; break; }
+        if (m[0].length === 0) {
+          // advance past an empty match (by a full code point in u/v mode)
+          const cp = unicode ? text.codePointAt(re.lastIndex) : 0;
+          re.lastIndex += (cp > 0xFFFF) ? 2 : 1;
+        }
+      }
+      let names = captureNames(pat, flags.includes('v'));
+      if (out.length && names.length !== out[0].groups.length) names = null;
+      self.postMessage({ id, matches: out, truncated, names });
+    } catch (err) {
+      self.postMessage({ id, error: String(err && err.message || err) });
+    }
+  };
+}
+
+let regexWorker = null, workerUrl = null, pendingRun = null, pendingTimer = null, runSeq = 0;
+
+function getWorker() {
+  if (!regexWorker) {
+    if (!workerUrl) workerUrl = URL.createObjectURL(new Blob(['(' + regexWorkerMain.toString() + ')();'], { type: 'text/javascript' }));
+    regexWorker = new Worker(workerUrl);
+    regexWorker.onmessage = onWorkerResult;
+  }
+  return regexWorker;
+}
+
+function killWorker() {
+  clearTimeout(pendingTimer);
+  if (regexWorker) { regexWorker.terminate(); regexWorker = null; }
+  pendingRun = null;
 }
 
 function runMatch() {
@@ -257,9 +349,11 @@ function runMatch() {
   const matchCountEl = document.getElementById('match-count');
   const groupCountEl = document.getElementById('group-count');
   const groupsContainer = document.getElementById('groups-container');
-  const groupsBody = document.getElementById('groups-body');
 
   document.getElementById('input-len').textContent = testStr.length;
+
+  // A newer input supersedes any run still in progress (a busy worker can't be interrupted, only killed)
+  if (pendingRun) killWorker();
 
   if (!patStr) {
     statusEl.textContent = '';
@@ -270,9 +364,8 @@ function runMatch() {
     return;
   }
 
-  let regex;
   try {
-    regex = new RegExp(patStr, getFlags());
+    new RegExp(patStr, getFlags()); // syntax check only (cheap); matching happens in the worker
     statusEl.textContent = '';
     document.getElementById('pattern-input').style.borderColor = '';
   } catch (e) {
@@ -286,50 +379,91 @@ function runMatch() {
 
   document.getElementById('pattern-input').style.borderColor = 'var(--c)';
 
-  // Find all matches
-  const matches = [];
-  let m;
-  const workRegex = flags.g ? regex : new RegExp(patStr, getFlags().replace('g','') + (flags.g ? '' : ''));
+  let w;
+  try { w = getWorker(); }
+  catch (e) {
+    statusEl.textContent = '✕ Could not start the matching worker: ' + e.message;
+    return;
+  }
+  const id = ++runSeq;
+  pendingRun = { id, testStr };
+  pendingTimer = setTimeout(() => {
+    killWorker();
+    statusEl.textContent = '⚠ Matching stopped after ' + (MATCH_TIMEOUT_MS / 1000) + ' s — this pattern causes catastrophic backtracking (ReDoS) on this input. Look for nested quantifiers such as (a+)+ or overlapping alternations.';
+    document.getElementById('pattern-input').style.borderColor = 'var(--red)';
+    highlightEl.innerHTML = escapeHtml(testStr);
+    matchCountEl.textContent = 'timeout';
+    groupCountEl.textContent = '—';
+    groupsContainer.style.display = 'none';
+  }, MATCH_TIMEOUT_MS);
+  w.postMessage({ id, pat: patStr, flags: getFlags(), text: testStr, max: MAX_MATCHES });
+}
 
-  if (flags.g) {
-    let r = new RegExp(patStr, getFlags());
-    while ((m = r.exec(testStr)) !== null) {
-      matches.push({ match: m, index: m.index, end: m.index + m[0].length });
-      if (!flags.g) break;
-      if (m[0].length === 0) r.lastIndex++;
-    }
-  } else {
-    const r = new RegExp(patStr, getFlags());
-    m = r.exec(testStr);
-    if (m) matches.push({ match: m, index: m.index, end: m.index + m[0].length });
+function onWorkerResult(e) {
+  const res = e.data;
+  if (!pendingRun || res.id !== pendingRun.id) return;
+  clearTimeout(pendingTimer);
+  const testStr = pendingRun.testStr;
+  pendingRun = null;
+  renderMatches(testStr, res);
+}
+
+function renderMatches(testStr, res) {
+  const statusEl = document.getElementById('regex-status');
+  const highlightEl = document.getElementById('highlight-output');
+  const matchCountEl = document.getElementById('match-count');
+  const groupCountEl = document.getElementById('group-count');
+  const groupsContainer = document.getElementById('groups-container');
+  const groupsBody = document.getElementById('groups-body');
+
+  if (res.error) {
+    statusEl.textContent = '✕ ' + res.error;
+    highlightEl.innerHTML = escapeHtml(testStr);
+    matchCountEl.textContent = 'error';
+    groupsContainer.style.display = 'none';
+    return;
   }
 
-  matchCountEl.textContent = matches.length;
-  const totalGroups = matches.reduce((a, m) => a + (m.match.length - 1), 0);
+  const matches = res.matches;
+  statusEl.textContent = res.truncated ? '⚠ Showing the first ' + MAX_MATCHES + ' matches only.' : '';
+  matchCountEl.textContent = matches.length + (res.truncated ? '+' : '');
+  const totalGroups = matches.reduce((a, m) => a + m.groups.length, 0);
   groupCountEl.textContent = totalGroups;
 
   // Build highlighted HTML
-  let html = '';
+  let out = '';
   let cursor = 0;
-  for (const { match, index, end } of matches) {
-    html += escapeHtml(testStr.slice(cursor, index));
-    html += `<mark class="match-hl" title="Match: ${escapeHtml(match[0])}">${escapeHtml(testStr.slice(index, end))}</mark>`;
+  for (const { full, index, end } of matches) {
+    out += escapeHtml(testStr.slice(cursor, index));
+    out += `<mark class="match-hl" title="Match: ${escapeHtml(full)}">${escapeHtml(testStr.slice(index, end))}</mark>`;
     cursor = end;
   }
-  html += escapeHtml(testStr.slice(cursor));
-  highlightEl.innerHTML = html || '<span style="opacity:0.3">No matches found.</span>';
+  out += escapeHtml(testStr.slice(cursor));
+  highlightEl.innerHTML = out || '<span style="opacity:0.3">No matches found.</span>';
 
   // Build match details table
   if (matches.length > 0) {
     groupsContainer.style.display = 'block';
-    groupsBody.innerHTML = matches.map(({ match, index, end }, i) => {
-      const groups = match.slice(1);
-      const groupsStr = groups.length > 0
-        ? groups.map((g, gi) => `<span class="group-val" title="Group ${gi+1}">${escapeHtml(g ?? 'undefined')}</span>`).join(' ')
-        : '<span style="opacity:0.35">—</span>';
+    const names = res.names;
+    groupsBody.innerHTML = matches.map(({ full, index, end, groups, named, indices }, i) => {
+      let groupsStr;
+      if (groups.length > 0) {
+        groupsStr = groups.map((g, gi) => {
+          const name = names ? names[gi] : null;
+          const span = indices && indices[gi + 1] ? ` [${indices[gi + 1][0]}–${indices[gi + 1][1]}]` : '';
+          const label = name ? `${name}: ` : '';
+          return `<span class="group-val" title="Group ${gi+1}${name ? ' (' + escapeHtml(name) + ')' : ''}${span}">${escapeHtml(label)}${escapeHtml(g === undefined ? 'undefined' : g)}${span ? `<span style="opacity:0.45">${span}</span>` : ''}</span>`;
+        }).join(' ');
+        // Named groups we couldn't map to a position (e.g. duplicate names): list them by name
+        if (!names && named) {
+          groupsStr += ' ' + Object.keys(named).map(k => `<span class="group-val" title="Named group">${escapeHtml(k)}: ${escapeHtml(named[k] === undefined ? 'undefined' : named[k])}</span>`).join(' ');
+        }
+      } else {
+        groupsStr = '<span style="opacity:0.35">—</span>';
+      }
       return `<tr>
         <td class="match-num">${i+1}</td>
-        <td><span class="group-val">${escapeHtml(match[0])}</span></td>
+        <td><span class="group-val">${escapeHtml(full)}</span></td>
         <td><span style="color:var(--text-dim)">${index}–${end}</span></td>
         <td>${groupsStr}</td>
       </tr>`;
@@ -344,15 +478,13 @@ document.querySelectorAll('.qp-btn').forEach(btn => {
   btn.addEventListener('click', () => {
     document.getElementById('pattern-input').value = btn.dataset.pattern;
     const f = btn.dataset.flags || '';
-    flags.g = f.includes('g');
-    flags.i = f.includes('i');
-    flags.m = f.includes('m');
-    flags.s = f.includes('s');
-    ['g','i','m','s'].forEach(k => document.getElementById('flag-'+k).classList.toggle('active', flags[k]));
+    FLAG_KEYS.forEach(k => { flags[k] = f.includes(k); });
+    syncFlagButtons();
     runMatch();
   });
 });
 
+syncFlagButtons();
 // Init
 runMatch();
 </script>

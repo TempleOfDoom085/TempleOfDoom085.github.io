@@ -242,6 +242,7 @@ html { font-size: 18px; }
 
 <footer>temple tools — cve intelligence &nbsp;·&nbsp; data from NVD / NIST &nbsp;·&nbsp; <a href="index.html" style="color:var(--c);text-decoration:none;">← all tools</a></footer>
 
+<script src="../assets/js/escape.js"></script>
 <script>
 let currentData = [];
 let currentPage = 0;
@@ -290,7 +291,7 @@ function search(start) {
     .then(data => {
       document.getElementById('loading-wrap').style.display = 'none';
       document.getElementById('search-btn').disabled = false;
-      totalResults = data.totalResults || 0;
+      totalResults = Number(data.totalResults) || 0;
       currentData  = (data.vulnerabilities || []).map(v => v.cve);
       renderResults();
     })
@@ -358,11 +359,12 @@ function renderResults() {
 
   list.innerHTML = currentData.map((cve, i) => {
     const cvss    = getCvss(cve);
-    const scoreStr = cvss.score !== null ? cvss.score.toFixed(1) : 'N/A';
+    const scoreNum = (cvss.score === null || cvss.score === undefined) ? NaN : Number(cvss.score);
+    const scoreStr = Number.isFinite(scoreNum) ? scoreNum.toFixed(1) : 'N/A';
     const sevCls  = cvssColor(cvss.score);
     const desc    = (cve.descriptions && cve.descriptions.find(d => d.lang === 'en')?.value) || 'No description.';
     const shortDesc = desc.length > 200 ? desc.slice(0, 200) + '...' : desc;
-    const pubDate = cve.published ? cve.published.slice(0,10) : 'N/A';
+    const pubDate = cve.published ? String(cve.published).slice(0,10) : 'N/A';
     const refs    = (cve.references || []).slice(0, 5);
     const nvdLink = `https://nvd.nist.gov/vuln/detail/${encodeURIComponent(cve.id)}`;
 
@@ -370,10 +372,10 @@ function renderResults() {
       <div class="cve-card">
         <div class="cve-card-header" onclick="toggleCard(${i})">
           <a class="cve-id" href="${nvdLink}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">${escHtml(cve.id)}</a>
-          <div class="cve-score-badge ${sevCls}">${scoreStr}<br><span style="font-size:0.55rem;">${cvss.severity||'N/A'}</span></div>
+          <div class="cve-score-badge ${sevCls}">${scoreStr}<br><span style="font-size:0.55rem;">${escHtml(cvss.severity||'N/A')}</span></div>
           <div class="cve-meta">
             <div class="cve-desc-short">${escHtml(shortDesc)}</div>
-            <div class="cve-date">Published: ${pubDate}</div>
+            <div class="cve-date">Published: ${escHtml(pubDate)}</div>
           </div>
           <div class="expand-icon" id="expand-icon-${i}">▸</div>
         </div>
@@ -416,9 +418,7 @@ function toggleCard(i) {
   icon.textContent = open ? '▾' : '▸';
 }
 
-function escHtml(s) {
-  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-}
+const escHtml = window.esc; // shared helper from escape.js
 
 // Only http/https survive. Reference URLs come from the NVD API, so a
 // javascript: or data: URL must never reach an href attribute.

@@ -90,7 +90,7 @@ nav {
 .result-value { font-family: var(--mono); font-size: 1.05rem; color: var(--c); letter-spacing: 0.05em; word-break: break-all; }
 .result-value.big { font-size: 1.4rem; color: #fff; }
 
-.bit-row { display: flex; gap: 0; margin-top: 1rem; font-family: var(--mono); font-size: 0.7rem; }
+.bit-row { display: flex; flex-wrap: wrap; gap: 0; row-gap: 6px; margin-top: 1rem; font-family: var(--mono); font-size: 0.7rem; max-width: 100%; }
 .bit-octet { display: flex; gap: 0; }
 .bit-octet + .bit-octet { margin-left: 6px; }
 .bit { width: 14px; height: 20px; display: flex; align-items: center; justify-content: center; transition: background 0.2s; }
@@ -113,6 +113,14 @@ nav {
 .subnet-table th { color: var(--c); opacity: 0.7; font-size: 0.62rem; letter-spacing: 0.15em; text-transform: uppercase; }
 .subnet-table tr:hover td { background: var(--c-dim); }
 .prefix-col { color: var(--c); }
+.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
+@media (max-width: 600px) {
+  .main { padding-left: 0.75rem; padding-right: 0.75rem; }
+  .panel { padding: 1.1rem; }
+  .subnet-table th, .subnet-table td { padding: 0.4rem 0.25rem; font-size: 0.58rem; }
+  .subnet-table th { font-size: 0.5rem; letter-spacing: 0.06em; }
+  .bit { width: 12px; }
+}
 
 footer { text-align: center; padding: 1.5rem; font-family: var(--mono); font-size: 0.62rem; color: var(--text-faint); letter-spacing: 0.12em; border-top: 1px solid var(--border); }
 
@@ -181,12 +189,12 @@ html { font-size: 18px; }
   <!-- Subnet reference -->
   <div class="panel">
     <div class="panel-title">Subnet Reference Table</div>
-    <table class="subnet-table">
+    <div class="table-wrap"><table class="subnet-table">
       <thead>
         <tr><th>Prefix</th><th>Subnet Mask</th><th>Hosts</th><th>Subnets of /8</th></tr>
       </thead>
       <tbody id="subnet-ref"></tbody>
-    </table>
+    </table></div>
   </div>
 
 </div>
@@ -212,10 +220,8 @@ function intToBin(n) {
 }
 
 function formatNum(n) {
-  if (n >= 1e9) return (n/1e9).toFixed(2) + 'B';
-  if (n >= 1e6) return (n/1e6).toFixed(2) + 'M';
-  if (n >= 1e3) return (n/1e3).toFixed(1) + 'K';
-  return n.toLocaleString();
+  // Exact integer with thousands separators (an IP calculator must not round)
+  return n.toLocaleString('en-US');
 }
 
 function calculate() {
@@ -302,8 +308,8 @@ function calculate() {
     rows += `<tr>
       <td class="prefix-col">/${p}</td>
       <td>${intToIp(maskInt)}</td>
-      <td>${hosts >= 1e6 ? (hosts/1e6).toFixed(1)+'M' : hosts >= 1e3 ? (hosts/1e3).toFixed(1)+'K' : hosts.toLocaleString()}</td>
-      <td>${subnets >= 1e6 ? (subnets/1e6).toFixed(0)+'M' : subnets.toLocaleString()}</td>
+      <td>${hosts.toLocaleString('en-US')}</td>
+      <td>${subnets.toLocaleString('en-US')}</td>
     </tr>`;
   }
   function intToIp(n) { return [(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255].join('.'); }

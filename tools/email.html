@@ -272,6 +272,7 @@ html { font-size: 18px; }
 
 <div class="toast" id="toast"></div>
 
+<script src="../assets/js/escape.js"></script>
 <script>
 // ── HERO CANVAS ─────────────────────────────────────────────────
 (function(){
@@ -374,9 +375,9 @@ async function runScan() {
 
   document.getElementById('valGrid').innerHTML = cards.map(c => `
     <div class="val-card ${c.cls}">
-      <div class="val-label">${c.label}</div>
-      <div class="val-val">${c.val}</div>
-      ${c.note ? `<div style="font-family:var(--mono);font-size:0.58rem;color:var(--orange);margin-top:0.2rem">${c.note}</div>` : ''}
+      <div class="val-label">${esc(c.label)}</div>
+      <div class="val-val">${esc(c.val)}</div>
+      ${c.note ? `<div style="font-family:var(--mono);font-size:0.58rem;color:var(--orange);margin-top:0.2rem">${esc(c.note)}</div>` : ''}
     </div>`).join('');
 
   // ── 2: DOMAIN INTEL ───────────────────────────────────────────
@@ -393,10 +394,18 @@ async function runScan() {
 
   document.getElementById('dnsSpinner').style.display = 'none';
 
+  // A lookup that errored (network/HTTP failure or SERVFAIL etc.) is "unknown", not "record absent".
+  // NXDOMAIN (Status 3) is a real negative answer.
+  const lookupFailed = d => !d || (d.Status !== 0 && d.Status !== 3);
+  const mxFailed = lookupFailed(mxData), aFailed = lookupFailed(aData);
+  const txtFailed = lookupFailed(txtData), dmarcFailed = lookupFailed(dmarcData);
+  lastResult.dns.lookupFailed = [mxFailed && 'MX', aFailed && 'A', txtFailed && 'SPF', dmarcFailed && 'DMARC'].filter(Boolean);
+  const failHtml = what => `<div class="dns-missing" style="color:var(--orange);background:rgba(255,136,0,0.05);border-color:rgba(255,136,0,0.25)">⚠ ${what} lookup failed — could not query DNS. Result unknown (not scored).</div>`;
+
   // Process MX
   const mxRecords = mxData?.Answer?.filter(r => r.type === 15) || [];
   lastResult.dns.mx = mxRecords.map(r => r.data);
-  if (mxRecords.length === 0) lastResult.riskFactors.push({ text: 'No MX records', pts: 10 });
+  if (!mxFailed && mxRecords.length === 0) lastResult.riskFactors.push({ text: 'No MX records', pts: 10 });
 
   // Process A
   const aRecords = aData?.Answer?.filter(r => r.type === 1) || [];
@@ -406,20 +415,22 @@ async function runScan() {
   const txtRecords = txtData?.Answer?.filter(r => r.type === 16) || [];
   const spfRecord = txtRecords.find(r => r.data.includes('v=spf1'));
   lastResult.dns.spf = spfRecord ? spfRecord.data : null;
-  if (!spfRecord) lastResult.riskFactors.push({ text: 'No SPF record', pts: 15 });
+  if (!txtFailed && !spfRecord) lastResult.riskFactors.push({ text: 'No SPF record', pts: 15 });
 
   // Process DMARC
   const dmarcRecords = dmarcData?.Answer?.filter(r => r.type === 16) || [];
   const dmarcRecord = dmarcRecords.find(r => r.data.includes('v=DMARC1'));
   lastResult.dns.dmarc = dmarcRecord ? dmarcRecord.data : null;
-  if (!dmarcRecord) lastResult.riskFactors.push({ text: 'No DMARC record', pts: 15 });
+  if (!dmarcFailed && !dmarcRecord) lastResult.riskFactors.push({ text: 'No DMARC record', pts: 15 });
 
   // Render DNS
   let dnsHtml = '';
 
   dnsHtml += `<div class="dns-section"><div class="dns-type-label">MX Records (Mail Servers)</div>`;
   if (mxRecords.length > 0) {
-    dnsHtml += mxRecords.map(r => `<div class="dns-rec">${r.data}</div>`).join('');
+    dnsHtml += mxRecords.map(r => `<div class="dns-rec">${esc(r.data)}</div>`).join('');
+  } else if (mxFailed) {
+    dnsHtml += failHtml('MX');
   } else {
     dnsHtml += `<div class="dns-missing">⚠ No MX records — this domain may not accept email</div>`;
   }
@@ -427,7 +438,9 @@ async function runScan() {
 
   dnsHtml += `<div class="dns-section"><div class="dns-type-label">SPF Record (Sender Policy)</div>`;
   if (spfRecord) {
-    dnsHtml += `<div class="dns-rec" style="color:var(--green)">${spfRecord.data.replace(/"/g,'')}</div>`;
+    dnsHtml += `<div class="dns-rec" style="color:var(--green)">${esc(spfRecord.data.replace(/"/g,''))}</div>`;
+  } else if (txtFailed) {
+    dnsHtml += failHtml('SPF (TXT)');
   } else {
     dnsHtml += `<div class="dns-missing">⚠ No SPF record — domain has no sender policy. Risk of spoofing.</div>`;
   }
@@ -435,7 +448,9 @@ async function runScan() {
 
   dnsHtml += `<div class="dns-section"><div class="dns-type-label">DMARC Record</div>`;
   if (dmarcRecord) {
-    dnsHtml += `<div class="dns-rec" style="color:var(--green)">${dmarcRecord.data.replace(/"/g,'')}</div>`;
+    dnsHtml += `<div class="dns-rec" style="color:var(--green)">${esc(dmarcRecord.data.replace(/"/g,''))}</div>`;
+  } else if (dmarcFailed) {
+    dnsHtml += failHtml('DMARC');
   } else {
     dnsHtml += `<div class="dns-missing">⚠ No DMARC record — domain has no email authentication policy.</div>`;
   }
@@ -443,7 +458,9 @@ async function runScan() {
 
   dnsHtml += `<div class="dns-section"><div class="dns-type-label">A Record (Primary IP)</div>`;
   if (aRecords.length > 0) {
-    dnsHtml += aRecords.map(r => `<div class="dns-rec">${r.data}</div>`).join('');
+    dnsHtml += aRecords.map(r => `<div class="dns-rec">${esc(r.data)}</div>`).join('');
+  } else if (aFailed) {
+    dnsHtml += failHtml('A record');
   } else {
     dnsHtml += `<div class="dns-rec" style="color:var(--text-faint)">No A record found</div>`;
   }
@@ -462,7 +479,7 @@ async function runScan() {
         <div class="disp-icon">🚨</div>
         <div class="disp-body">
           <div class="disp-title">Disposable / Throwaway Email Domain</div>
-          <div class="disp-sub">${domain} is a known temporary email service. These addresses are commonly used for fraud, abuse, and bypassing verification.</div>
+          <div class="disp-sub">${esc(domain)} is a known temporary email service. These addresses are commonly used for fraud, abuse, and bypassing verification.</div>
         </div>
       </div>`;
   } else {
@@ -471,7 +488,7 @@ async function runScan() {
         <div class="disp-icon">✅</div>
         <div class="disp-body">
           <div class="disp-title">Not a Known Disposable Domain</div>
-          <div class="disp-sub">${domain} is not in the known disposable email domain database.</div>
+          <div class="disp-sub">${esc(domain)} is not in the known disposable email domain database.</div>
         </div>
       </div>`;
   }
@@ -488,7 +505,7 @@ async function runScan() {
   ];
 
   document.getElementById('invGrid').innerHTML = links.map(l => `
-    <a class="inv-card" href="${l.url}" target="_blank" rel="noopener noreferrer">
+    <a class="inv-card" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">
       <div class="inv-card-label">${l.label}</div>
       <div class="inv-card-name">${l.icon} ${l.name}</div>
       <div class="inv-card-arrow">Open →</div>
@@ -501,18 +518,21 @@ async function runScan() {
   lastResult.riskScore = riskScore;
 
   const riskColor = riskScore >= 50 ? '#ff4d4d' : riskScore >= 25 ? '#ff8800' : riskScore >= 10 ? '#ffcc00' : '#00ff88';
-  const riskLabel = riskScore >= 60 ? 'HIGH RISK' : riskScore >= 35 ? 'MEDIUM RISK' : riskScore >= 15 ? 'LOW RISK' : 'CLEAN';
+  const dnsFailed = lastResult.dns.lookupFailed;
+  let riskLabel = riskScore >= 60 ? 'HIGH RISK' : riskScore >= 35 ? 'MEDIUM RISK' : riskScore >= 15 ? 'LOW RISK' : 'CLEAN';
+  if (dnsFailed.length && riskLabel === 'CLEAN') riskLabel = 'INCOMPLETE';
 
   document.getElementById('riskScore').textContent = riskScore;
   document.getElementById('riskScore').style.color = riskColor;
   document.getElementById('riskBar').style.width = riskScore + '%';
   document.getElementById('riskBar').style.background = riskColor;
   document.getElementById('riskVerdict').textContent = riskLabel;
-  document.getElementById('riskVerdict').style.color = riskColor;
+  document.getElementById('riskVerdict').style.color = riskLabel === 'INCOMPLETE' ? '#ff8800' : riskColor;
 
-  if (lastResult.riskFactors.length > 0) {
-    document.getElementById('riskFactors').innerHTML = lastResult.riskFactors.map(f =>
-      `+${f.pts} pts — ${f.text}`).join('<br>');
+  const factorLines = lastResult.riskFactors.map(f => esc(`+${f.pts} pts — ${f.text}`));
+  if (dnsFailed.length) factorLines.push(esc(`⚠ DNS lookup failed (${dnsFailed.join(', ')}) — not scored, result incomplete`));
+  if (factorLines.length > 0) {
+    document.getElementById('riskFactors').innerHTML = factorLines.join('<br>');
   } else {
     document.getElementById('riskFactors').textContent = 'No risk factors detected';
   }
@@ -543,10 +563,10 @@ function exportTXT() {
     `Plus Tag: ${r.parsed.hasPlus ? '+' + r.parsed.plusTag : 'None'}`,
     '',
     'DNS',
-    `MX: ${r.dns.mx?.join(', ') || 'None'}`,
-    `SPF: ${r.dns.spf || 'Not found'}`,
-    `DMARC: ${r.dns.dmarc || 'Not found'}`,
-    `A Records: ${r.dns.a?.join(', ') || 'None'}`,
+    `MX: ${r.dns.mx?.join(', ') || (r.dns.lookupFailed?.includes('MX') ? 'Lookup failed' : 'None')}`,
+    `SPF: ${r.dns.spf || (r.dns.lookupFailed?.includes('SPF') ? 'Lookup failed' : 'Not found')}`,
+    `DMARC: ${r.dns.dmarc || (r.dns.lookupFailed?.includes('DMARC') ? 'Lookup failed' : 'Not found')}`,
+    `A Records: ${r.dns.a?.join(', ') || (r.dns.lookupFailed?.includes('A') ? 'Lookup failed' : 'None')}`,
     '',
     `Disposable: ${r.disposable ? 'YES' : 'No'}`,
     `Risk Score: ${r.riskScore}/100`,

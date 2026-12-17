@@ -252,18 +252,8 @@ const ops = {
     catch(e) { throw new Error('Invalid URL-encoded string — malformed percent-encoding'); }
   },
   hexenc(s) {
-    let out = '';
-    for (const char of s) {
-      const cp = char.codePointAt(0);
-      if (cp > 0xFFFF) {
-        out += cp.toString(16).padStart(8,'0') + ' ';
-      } else {
-        const bytes = new TextEncoder().encode(char);
-        bytes.forEach(b => out += b.toString(16).padStart(2,'0'));
-        out += ' ';
-      }
-    }
-    return out.trim();
+    // UTF-8 bytes, space-separated, so Hex Decode round-trips exactly (incl. emoji)
+    return Array.from(new TextEncoder().encode(s), b => b.toString(16).padStart(2,'0')).join(' ');
   },
   hexdec(s) {
     s = s.replace(/\s+/g,'');
