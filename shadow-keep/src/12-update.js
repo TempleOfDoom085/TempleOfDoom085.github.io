@@ -458,7 +458,7 @@ function updateTransform() {
   }
   if (t > 210) {
     S.mode = "play";
-    announce("CRANIUM MODE", "Press C (or SCAN) for an AgentSensor scan. It recharges as you fight.");
+    announce("CRANIUM MODE", "Press " + keyC() + " for an AgentSensor scan. It recharges as you fight.");
     announce("THE ARENA IS OPEN", "All " + NASSET + " shadow AI inventoried. The gate is north of the High CISO.");
   }
 }
@@ -541,7 +541,7 @@ function talk(R) {
           },
           {
             who,
-            t: "Take Detect AI, our shadow-AI lantern. It reveals the AI no one inventoried. Strike with A, spin with B.",
+            t: "Take Detect AI, our shadow-AI lantern. It reveals the AI no one inventoried. Strike with " + keyA() + ", spin with " + keyB() + ".",
           },
           {
             who,
@@ -596,14 +596,14 @@ function talk(R) {
           { who, t: "Trust, but verify. Third-party AI is still your risk." },
           {
             who,
-            t: "Take this Arena Shield. It upgrades your B spin: now it also reflects attacks back at their source.",
+            t: "Take this Arena Shield. It upgrades your " + keyB() + " spin: now it also reflects attacks back at their source.",
           },
         ],
         () => {
           S.talked.vendor = true;
           S.gear.shield = true;
           jingle([392, 523, 659, 784], 0.08);
-          announce("ARENA SHIELD", "Your B spin now reflects bolts back at whoever fired them.");
+          announce("ARENA SHIELD", "Your " + keyB() + " spin now reflects bolts back at whoever fired them.");
         },
       );
     else
@@ -652,11 +652,11 @@ function openChest(R) {
     [
       {
         who: "ARENA BLADE",
-        t: "Named for Cranium Arena, which red teams AI using MITRE ATLAS and OWASP attacks. Hold A to charge, release to spin.",
+        t: "Named for Cranium Arena, which red teams AI using MITRE ATLAS and OWASP attacks. Hold " + keyA() + " to charge, release to spin.",
       },
     ],
     () => {
-      announce("ARENA BLADE", "Hold A to charge, release for a double-damage spin.");
+      announce("ARENA BLADE", "Hold " + keyA() + " to charge, release for a double-damage spin.");
       jingle([523, 784, 1047]);
     },
   );

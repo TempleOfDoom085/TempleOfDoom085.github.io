@@ -5,9 +5,24 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' https://ckrtnunhbdtirftwwozw.supabase.co">
 <meta name="description" content="Shadow Keep: a 16-bit style AI security quest by Brian Temple. Find the shadow AI, validate the supply chain, red team the Rogue Model.">
+<link rel="canonical" href="https://templeofdoom085.github.io/shadow-keep/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Brian Temple Portfolio">
+<meta property="og:url" content="https://templeofdoom085.github.io/shadow-keep/">
+<meta property="og:title" content="Shadow Keep">
+<meta property="og:description" content="Shadow Keep: a 16-bit style AI security quest by Brian Temple. Find the shadow AI, validate the supply chain, red team the Rogue Model.">
+<meta property="og:image" content="https://templeofdoom085.github.io/shadow-keep/screenshots/title.webp">
+<meta property="og:image:type" content="image/webp">
+<meta property="og:image:width" content="954">
+<meta property="og:image:height" content="716">
+<meta property="og:image:alt" content="Shadow Keep title screen: a pixel-art castle at night with a knight at the gate">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Shadow Keep">
+<meta name="twitter:description" content="Shadow Keep: a 16-bit style AI security quest by Brian Temple. Find the shadow AI, validate the supply chain, red team the Rogue Model.">
+<meta name="twitter:image" content="https://templeofdoom085.github.io/shadow-keep/screenshots/title.webp">
+<meta name="twitter:image:alt" content="Shadow Keep title screen: a pixel-art castle at night with a knight at the gate">
+
 <style>:root{color-scheme:dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
-</head>
-<body>
 <title>Shadow Keep</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -536,6 +551,8 @@ input[type="email"] {
   white-space: normal;
 }
 </style>
+</head>
+<body>
 
 
 <div class="wrap">
@@ -1310,15 +1327,22 @@ setInterval(() => {
 }, 40);
 const sndBtn = document.getElementById("snd"),
   crtBtn = document.getElementById("crt");
+// A mouse/touch click on a toggle hands focus back to the game, so Space and Z
+// don't land on the button. Keyboard activation (detail 0) keeps focus there.
+const refocus = (e) => {
+  if (e.detail && e.currentTarget.blur) e.currentTarget.blur();
+};
 let crtOn = true;
-sndBtn.addEventListener("click", () => {
+sndBtn.addEventListener("click", (e) => {
   muted = !muted;
   sndBtn.setAttribute("aria-pressed", String(!muted));
   audio();
+  refocus(e);
 });
-crtBtn.addEventListener("click", () => {
+crtBtn.addEventListener("click", (e) => {
   crtOn = !crtOn;
   crtBtn.setAttribute("aria-pressed", String(crtOn));
+  refocus(e);
 });
 let calm = false;
 try {
@@ -1326,17 +1350,26 @@ try {
   calm = v === null ? matchMedia("(prefers-reduced-motion: reduce)").matches : v === "1";
 } catch (e) {}
 const fxBtn = document.getElementById("fx");
+// Hidden tab: stop the music clock and sound; pick up again on return if sound is on.
+document.addEventListener("visibilitychange", () => {
+  if (!ac) return;
+  try {
+    const p = document.hidden ? ac.suspend() : muted ? null : ac.resume();
+    if (p && p.catch) p.catch(() => {});
+  } catch (e) {}
+});
 function syncFx() {
   fxBtn.textContent = "EFFECTS: " + (calm ? "REDUCED" : "FULL");
   fxBtn.setAttribute("aria-pressed", String(!calm));
 }
 syncFx();
-fxBtn.addEventListener("click", () => {
+fxBtn.addEventListener("click", (e) => {
   calm = !calm;
   syncFx();
   try {
     localStorage.setItem("shadowkeep-calm", calm ? "1" : "0");
-  } catch (e) {}
+  } catch (_) {}
+  refocus(e);
 });
 
 // ---- 04-world.js ----
@@ -1787,8 +1820,21 @@ const KM = {
 };
 const AK = new Set(["KeyZ", "KeyJ", "Enter"]),
   BK = new Set(["KeyX", "KeyK", "ShiftLeft", "ShiftRight"]),
-  MK = new Set(["KeyI", "Escape", "Tab", "KeyP"]);
-const typing = (e) => e.target && e.target.closest && e.target.closest("input,textarea,select,button,a");
+  MK = new Set(["KeyI", "Escape", "KeyP"]);
+// On-screen button names follow the input in use: touch shows the pad's A/B/SCAN,
+// keyboard shows the key that does it (the A key itself walks left).
+const isTouch = () => document.body.classList.contains("touch");
+const keyA = (long) => (isTouch() ? "A" : long ? "Z / ENTER" : "Z");
+const keyB = () => (isTouch() ? "B" : "X");
+const keyC = () => (isTouch() ? "SCAN" : "SPACE");
+// Text fields keep every key; a focused button or link only keeps the keys that
+// activate it, so the game still hears arrows, Z, X and the rest.
+const typing = (e) => {
+  const t = e.target && e.target.closest ? e.target : null;
+  if (!t) return false;
+  if (t.closest("input,textarea,select,[contenteditable]")) return true;
+  return !!t.closest("button,a") && (e.code === "Space" || e.code === "Enter" || e.code === "NumpadEnter");
+};
 addEventListener("keydown", (e) => {
   if (typing(e)) return;
   audio();
@@ -2072,7 +2118,7 @@ function pressA(x, y) {
   rect(c, x, y + 11, 62, 1);
   rect(c, x, y, 1, 12);
   rect(c, x + 61, y, 1, 12);
-  txt("PRESS A", x + 31, y + 9, "#f2c14e", F8, "center");
+  txt("PRESS " + keyA(), x + 31, y + 9, "#f2c14e", F8, "center");
 }
 
 // ---- 08-player.js ----
@@ -2513,7 +2559,7 @@ function attackHit(box, dmg, set) {
       if (S.shieldMsg <= 0) {
         toast(
           "ITS SHIELD IS UP",
-          "Dodge, or reflect its bolts with your B spin. Strike when it glows red.",
+          "Dodge, or reflect its bolts with your " + keyB() + " spin. Strike when it glows red.",
           300,
           true,
         );
@@ -3071,7 +3117,7 @@ function updateTransform() {
   }
   if (t > 210) {
     S.mode = "play";
-    announce("CRANIUM MODE", "Press C (or SCAN) for an AgentSensor scan. It recharges as you fight.");
+    announce("CRANIUM MODE", "Press " + keyC() + " for an AgentSensor scan. It recharges as you fight.");
     announce("THE ARENA IS OPEN", "All " + NASSET + " shadow AI inventoried. The gate is north of the High CISO.");
   }
 }
@@ -3154,7 +3200,7 @@ function talk(R) {
           },
           {
             who,
-            t: "Take Detect AI, our shadow-AI lantern. It reveals the AI no one inventoried. Strike with A, spin with B.",
+            t: "Take Detect AI, our shadow-AI lantern. It reveals the AI no one inventoried. Strike with " + keyA() + ", spin with " + keyB() + ".",
           },
           {
             who,
@@ -3209,14 +3255,14 @@ function talk(R) {
           { who, t: "Trust, but verify. Third-party AI is still your risk." },
           {
             who,
-            t: "Take this Arena Shield. It upgrades your B spin: now it also reflects attacks back at their source.",
+            t: "Take this Arena Shield. It upgrades your " + keyB() + " spin: now it also reflects attacks back at their source.",
           },
         ],
         () => {
           S.talked.vendor = true;
           S.gear.shield = true;
           jingle([392, 523, 659, 784], 0.08);
-          announce("ARENA SHIELD", "Your B spin now reflects bolts back at whoever fired them.");
+          announce("ARENA SHIELD", "Your " + keyB() + " spin now reflects bolts back at whoever fired them.");
         },
       );
     else
@@ -3265,11 +3311,11 @@ function openChest(R) {
     [
       {
         who: "ARENA BLADE",
-        t: "Named for Cranium Arena, which red teams AI using MITRE ATLAS and OWASP attacks. Hold A to charge, release to spin.",
+        t: "Named for Cranium Arena, which red teams AI using MITRE ATLAS and OWASP attacks. Hold " + keyA() + " to charge, release to spin.",
       },
     ],
     () => {
-      announce("ARENA BLADE", "Hold A to charge, release for a double-damage spin.");
+      announce("ARENA BLADE", "Hold " + keyA() + " to charge, release for a double-damage spin.");
       jingle([523, 784, 1047]);
     },
   );
@@ -4373,7 +4419,7 @@ function drawOver() {
       F8,
       "center",
     );
-  if (t > 40 && (f >> 5) % 2) txt("PRESS A TO RESPAWN", 128, 182, "#ffffff", F8, "center");
+  if (t > 40 && (f >> 5) % 2) txt("PRESS " + keyA(1) + " TO RESPAWN", 128, 182, "#ffffff", F8, "center");
 }
 function drawCard() {
   const c = S.card,
@@ -5353,7 +5399,7 @@ function drawInventory() {
   if (S.cranium) txt("CRANIUM MODE", 150, 156, "#b07cff");
   txt("VENDORS " + S.vendorBest + "/8" + (S.vendorSeal ? " SEAL" : ""), 14, 166, "#ece8f7");
   txt("KO " + S.threats, 242, 166, "#ece8f7", F8, "right");
-  if ((S.frame >> 5) % 2) txt("PRESS A TO RESUME", 128, 182, "#f2c14e", F8, "center");
+  if ((S.frame >> 5) % 2) txt("PRESS " + keyA(1) + " TO RESUME", 128, 182, "#f2c14e", F8, "center");
 }
 function drawVendor() {
   const v = S.vg,
@@ -5387,7 +5433,7 @@ function drawVendor() {
     wrap("Third-party AI is your risk too. Validate what vendors ship, not what they claim.", 220).forEach(
       (l, i) => txt(l, 128, 128 + i * 11, "#9d96bb", F8, "center"),
     );
-    if (v.t > 40 && (f >> 5) % 2) txt("PRESS A TO CONTINUE", 128, 180, "#f2c14e", F8, "center");
+    if (v.t > 40 && (f >> 5) % 2) txt("PRESS " + keyA(1) + " TO CONTINUE", 128, 180, "#f2c14e", F8, "center");
     return;
   }
   // gate posts
@@ -5604,8 +5650,8 @@ function drawTitle() {
   }
   g.drawImage(PS.knight.down[(f >> 4) % 2 ? 1 : 3], 120, 138);
   if (PLAYER.tag) txt("PLAYER  " + PLAYER.tag, 128, 160, "#c9a8ff", F8, "center");
-  txt("B · HARD MODE: " + (S.hard ? "ON" : "OFF"), 128, 174, S.hard ? "#ff4d6d" : "#9d96bb", F8, "center");
-  if ((f >> 5) % 2) txt("PRESS A TO START", 128, 188, "#ffffff", F8, "center");
+  txt(keyB() + " · HARD MODE: " + (S.hard ? "ON" : "OFF"), 128, 174, S.hard ? "#ff4d6d" : "#9d96bb", F8, "center");
+  if ((f >> 5) % 2) txt("PRESS " + keyA(1) + " TO START", 128, 188, "#ffffff", F8, "center");
 }
 const SCENES = [
   "THE KINGDOM OF ENTERPRISE EMBRACED AI. EVERY TEAM WANTED IN.",
@@ -5642,7 +5688,7 @@ function drawControls() {
   wrap("GOAL: find all 6 shadow AI hidden in the kingdom, then face what waits in the Arena.", 228).forEach(
     (l, i) => txt(l, 128, 148 + i * 11, "#c9a8ff", F8, "center"),
   );
-  if (S.ctT > 20 && (f >> 4) % 2) txt("PRESS A TO BEGIN", 128, 186, "#f2c14e", F8, "center");
+  if (S.ctT > 20 && (f >> 4) % 2) txt("PRESS " + keyA(1) + " TO BEGIN", 128, 186, "#f2c14e", F8, "center");
 }
 function drawIntro() {
   const f = S.frame,
@@ -5703,7 +5749,7 @@ function drawIntro() {
     txt(l.slice(0, Math.max(0, shown.length - used)), 10, H - 28 + i * 11, "#ece8f7");
     return used + l.length + 1;
   }, 0);
-  if ((S.frame >> 4) % 2 || S.intro.t > 60) txt("PRESS A ▶", 248, H - 6, "#f2c14e", F8, "right");
+  if ((S.frame >> 4) % 2 || S.intro.t > 60) txt("PRESS " + keyA(1) + " ▶", 248, H - 6, "#f2c14e", F8, "right");
 }
 function drawReport() {
   const f = S.frame,
@@ -5749,7 +5795,7 @@ function drawReport() {
   }
   txt("DISCOVER · RED TEAM · GOVERN", 128, 176, "#b07cff", F8, "center");
   if (S.winT > 90)
-    txt((f >> 5) % 2 ? "CLAIM YOUR REPORT BELOW ▼" : "A: PLAY AGAIN", 128, 189, "#ece8f7", F8, "center");
+    txt((f >> 5) % 2 ? "CLAIM YOUR REPORT BELOW ▼" : keyA(1) + ": PLAY AGAIN", 128, 189, "#ece8f7", F8, "center");
 }
 const crt = document.createElement("canvas");
 crt.width = W;
@@ -5784,6 +5830,8 @@ let db = null,
   topList = [],
   boardLive = false,
   saved = false,
+  savedLocal = false,
+  boardOffline = false,
   LOCAL = false,
   REMOTE = false;
 const SUPA = CONFIG.supabase;
@@ -5886,10 +5934,7 @@ function renderBoard(docs) {
       uid = await user.id();
     } catch (e) {}
   }
-  if (downloads) {
-    $("saveCard").hidden = false;
-    $("leadsSave").hidden = false;
-  }
+  if (downloads) $("saveCard").hidden = false;
   if (!db) {
     localMode();
     return;
@@ -5937,8 +5982,10 @@ async function fetchRemote() {
     if (!r.ok) throw 0;
     const rows = await r.json();
     renderBoard((Array.isArray(rows) ? rows : []).map((o) => ({ data: () => o })));
+    boardOffline = false;
     boardNote.textContent = "Live · updates every minute";
   } catch (e) {
+    boardOffline = true;
     boardNote.textContent = "Leaderboard offline. Scores still save on this device.";
     renderLocal();
   }
@@ -5983,6 +6030,7 @@ const form = $("claimForm"),
   fMsg = $("fMsg");
 function showClaim(F) {
   saved = false;
+  savedLocal = false;
   $("claim").hidden = false;
   $("fTag").value = PLAYER.tag;
   $("fCompany").value = PLAYER.co;
@@ -6077,7 +6125,7 @@ async function postScore(withLead) {
         fetchRemote();
         buildShare(F, tag);
       } catch (e) {
-        fail("Couldn't reach the leaderboard. Try again in a moment.");
+        fail("Couldn't reach the leaderboard. Saved on this device; try again in a moment.");
       }
     }
     if (lead) {
@@ -6105,11 +6153,16 @@ async function postScore(withLead) {
         fail("Couldn't send your details. Try again in a moment.");
       }
     }
-    try {
-      const a = loadLocal();
-      a.push({ tag, company, score: F.score, grade: F.grade, time: F.time, hard: F.hard, at: Date.now() });
-      localStorage.setItem(LKEY, JSON.stringify(a.sort((x, y) => y.score - x.score).slice(0, 25)));
-    } catch (e) {}
+    // Keep one device copy per run, however many times the post is retried.
+    if (!savedLocal) {
+      try {
+        const a = loadLocal();
+        a.push({ tag, company, score: F.score, grade: F.grade, time: F.time, hard: F.hard, at: Date.now() });
+        localStorage.setItem(LKEY, JSON.stringify(a.sort((x, y) => y.score - x.score).slice(0, 25)));
+        savedLocal = true;
+      } catch (e) {}
+    }
+    if (boardOffline) renderLocal();
     return;
   }
   if (LOCAL) {
@@ -6428,6 +6481,5 @@ if (globalThis.__SK_TEST__) {
 
 })();
 </script>
-
 </body>
 </html>

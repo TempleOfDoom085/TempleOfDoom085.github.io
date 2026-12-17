@@ -75,5 +75,5 @@ function pressA(x, y) {
   rect(c, x, y + 11, 62, 1);
   rect(c, x, y, 1, 12);
   rect(c, x + 61, y, 1, 12);
-  txt("PRESS A", x + 31, y + 9, "#f2c14e", F8, "center");
+  txt("PRESS " + keyA(), x + 31, y + 9, "#f2c14e", F8, "center");
 }

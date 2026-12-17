@@ -9,6 +9,8 @@ let db = null,
   topList = [],
   boardLive = false,
   saved = false,
+  savedLocal = false,
+  boardOffline = false,
   LOCAL = false,
   REMOTE = false;
 const SUPA = CONFIG.supabase;
@@ -111,10 +113,7 @@ function renderBoard(docs) {
       uid = await user.id();
     } catch (e) {}
   }
-  if (downloads) {
-    $("saveCard").hidden = false;
-    $("leadsSave").hidden = false;
-  }
+  if (downloads) $("saveCard").hidden = false;
   if (!db) {
     localMode();
     return;
@@ -162,8 +161,10 @@ async function fetchRemote() {
     if (!r.ok) throw 0;
     const rows = await r.json();
     renderBoard((Array.isArray(rows) ? rows : []).map((o) => ({ data: () => o })));
+    boardOffline = false;
     boardNote.textContent = "Live · updates every minute";
   } catch (e) {
+    boardOffline = true;
     boardNote.textContent = "Leaderboard offline. Scores still save on this device.";
     renderLocal();
   }
@@ -208,6 +209,7 @@ const form = $("claimForm"),
   fMsg = $("fMsg");
 function showClaim(F) {
   saved = false;
+  savedLocal = false;
   $("claim").hidden = false;
   $("fTag").value = PLAYER.tag;
   $("fCompany").value = PLAYER.co;
@@ -302,7 +304,7 @@ async function postScore(withLead) {
         fetchRemote();
         buildShare(F, tag);
       } catch (e) {
-        fail("Couldn't reach the leaderboard. Try again in a moment.");
+        fail("Couldn't reach the leaderboard. Saved on this device; try again in a moment.");
       }
     }
     if (lead) {
@@ -330,11 +332,16 @@ async function postScore(withLead) {
         fail("Couldn't send your details. Try again in a moment.");
       }
     }
-    try {
-      const a = loadLocal();
-      a.push({ tag, company, score: F.score, grade: F.grade, time: F.time, hard: F.hard, at: Date.now() });
-      localStorage.setItem(LKEY, JSON.stringify(a.sort((x, y) => y.score - x.score).slice(0, 25)));
-    } catch (e) {}
+    // Keep one device copy per run, however many times the post is retried.
+    if (!savedLocal) {
+      try {
+        const a = loadLocal();
+        a.push({ tag, company, score: F.score, grade: F.grade, time: F.time, hard: F.hard, at: Date.now() });
+        localStorage.setItem(LKEY, JSON.stringify(a.sort((x, y) => y.score - x.score).slice(0, 25)));
+        savedLocal = true;
+      } catch (e) {}
+    }
+    if (boardOffline) renderLocal();
     return;
   }
   if (LOCAL) {
