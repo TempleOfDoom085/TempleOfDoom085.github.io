@@ -25,278 +25,94 @@
 <meta name="twitter:description" content="Check DNS record propagation across global resolvers.">
 <meta name="twitter:image" content="https://templeofdoom085.github.io/img/og-image.jpg">
 <title>DNS Propagation Checker — Temple Tools</title>
-<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/tokens.css">
+<link rel="stylesheet" href="/assets/css/shell.css">
+<link rel="stylesheet" href="/tools/tools.css">
 <style>
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-:root {
-  --bg: #0a0a0c;
-  --bg2: #0d0d10;
-  --bg3: #111116;
-  --green: #00ff88;
-  --green-dim: rgba(0,255,136,0.12);
-  --green-mid: rgba(0,255,136,0.35);
-  --gold: #c8a96e;
-  --text: #f5f2ec;
-  --text-dim: rgba(245,242,236,0.5);
-  --text-faint: rgba(245,242,236,0.2);
-  --border: rgba(255,255,255,0.06);
-  --border-green: rgba(0,255,136,0.2);
-  --mono: 'Share Tech Mono', monospace;
-  --head: 'Rajdhani', sans-serif;
-  --red: #ff4d4d;
-  --red-dim: rgba(255,77,77,0.12);
-  --yellow: #ffaa00;
-  --yellow-dim: rgba(255,170,0,0.12);
-}
-html { scroll-behavior: smooth; }
-body { font-family: var(--head); background: var(--bg); color: var(--text); line-height: 1.6; overflow-x: hidden; min-height: 100vh; }
-
-/* NAV */
-nav {
-  position: sticky; top: 0; z-index: 100;
-  display: flex; justify-content: space-between; align-items: center;
-  padding: 1rem 2.5rem;
-  background: rgba(10,10,12,0.92); backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--border-green);
-}
-.nav-back { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.12em; color: var(--green); text-decoration: none; transition: opacity 0.2s; }
-.nav-back:hover { opacity: 0.7; }
-.nav-center { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.3em; color: var(--text-faint); text-transform: uppercase; }
-.nav-right { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.2em; color: var(--green); text-transform: uppercase; }
-
-/* HERO */
-.hero {
-  position: relative; overflow: hidden;
-  padding: 5rem 2.5rem 4rem;
-  text-align: center;
-  border-bottom: 1px solid var(--border-green);
-}
-.hero-canvas { position: absolute; inset: 0; opacity: 0.18; }
-.hero-content { position: relative; z-index: 1; }
-.hero-label { font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.3em; color: var(--green); text-transform: uppercase; margin-bottom: 1.2rem; }
-.hero-title {
-  font-size: clamp(2.8rem, 6vw, 5rem); font-weight: 700; letter-spacing: 0.08em;
-  text-transform: uppercase; line-height: 1;
-  color: var(--text);
-  text-shadow: 0 0 40px rgba(0,255,136,0.3);
-  animation: glitch 4s infinite;
-}
-@keyframes glitch {
-  0%,92%,100% { text-shadow: 0 0 40px rgba(0,255,136,0.3); transform: none; }
-  93% { text-shadow: -2px 0 rgba(0,255,136,0.8), 2px 0 rgba(0,255,136,0.4); transform: skewX(-1deg); }
-  94% { text-shadow: 2px 0 rgba(0,255,136,0.8), -2px 0 rgba(0,255,136,0.4); transform: skewX(1deg); }
-  95% { text-shadow: 0 0 40px rgba(0,255,136,0.3); transform: none; }
-}
-.hero-sub { font-family: var(--mono); font-size: 0.8rem; letter-spacing: 0.15em; color: var(--text-dim); margin-top: 1rem; }
-
-/* MAIN */
-.main { max-width: 900px; margin: 0 auto; padding: 3rem 1.5rem 5rem; }
-
-/* SECTION LABEL */
-.section-label { font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.3em; color: var(--green); text-transform: uppercase; margin-bottom: 0.75rem; }
-
-/* PANEL */
-.panel {
-  background: var(--bg2); border: 1px solid var(--border);
-  padding: 1.75rem; margin-bottom: 1.5rem;
-  position: relative; overflow: hidden;
-}
-.panel::before {
-  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
-  background: linear-gradient(90deg, transparent, var(--green-mid), transparent);
-}
-.panel-title { font-size: 1.1rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 1.25rem; color: var(--text); }
-
-/* INPUT */
-.input-row { display: flex; gap: 0.75rem; align-items: stretch; }
-input.domain-input {
-  flex: 1; background: var(--bg3); border: 1px solid var(--border-green);
-  color: var(--text); font-family: var(--mono); font-size: 0.9rem;
-  padding: 0.75rem 1rem;
-  outline: none; transition: border-color 0.2s, box-shadow 0.2s;
-}
-input.domain-input:focus { border-color: var(--green); box-shadow: 0 0 12px rgba(0,255,136,0.15); }
-input.domain-input::placeholder { color: var(--text-faint); }
-
-select.type-select {
-  background: var(--bg3); border: 1px solid var(--border-green);
-  color: var(--green); font-family: var(--mono); font-size: 0.8rem;
-  padding: 0.75rem 1rem; outline: none; cursor: pointer;
-  letter-spacing: 0.1em; transition: border-color 0.2s;
-  appearance: none; -webkit-appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%2300ff88'/%3E%3C/svg%3E");
-  background-repeat: no-repeat; background-position: right 0.8rem center;
-  padding-right: 2.2rem; min-width: 90px;
-}
-select.type-select:focus { border-color: var(--green); }
-select.type-select option { background: var(--bg3); color: var(--text); }
-
-.btn {
-  font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.15em; text-transform: uppercase;
-  padding: 0 1.5rem; background: transparent; border: 1px solid var(--green);
-  color: var(--green); cursor: pointer; transition: all 0.2s; white-space: nowrap;
-}
-.btn:hover { background: var(--green); color: var(--bg); box-shadow: 0 0 20px rgba(0,255,136,0.3); }
-.btn:active { transform: scale(0.97); }
-.btn:disabled { opacity: 0.4; cursor: not-allowed; }
-.btn:disabled:hover { background: transparent; color: var(--green); box-shadow: none; }
-
-/* SPINNER */
-.spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--border); border-top-color: var(--green); border-radius: 50%; animation: spin 0.6s linear infinite; margin-right: 0.5rem; vertical-align: middle; }
-@keyframes spin { to { transform: rotate(360deg); } }
-
-/* TOAST */
-.toast {
-  position: fixed; bottom: 2rem; right: 2rem; z-index: 999;
-  font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.1em;
-  background: var(--bg2); border: 1px solid var(--green);
-  color: var(--green); padding: 0.7rem 1.2rem;
-  transform: translateY(100px); opacity: 0; transition: all 0.3s;
-  pointer-events: none;
-}
-.toast.show { transform: translateY(0); opacity: 1; }
-
-/* STATUS BADGES */
-.badge {
-  display: inline-block; font-family: var(--mono); font-size: 0.58rem;
-  letter-spacing: 0.12em; text-transform: uppercase;
-  padding: 0.2rem 0.55rem; border: 1px solid;
-}
-.badge-green { color: var(--green); border-color: rgba(0,255,136,0.4); background: var(--green-dim); }
-.badge-red { color: var(--red); border-color: rgba(255,77,77,0.4); background: var(--red-dim); }
-.badge-yellow { color: var(--yellow); border-color: rgba(255,170,0,0.4); background: var(--yellow-dim); }
-
-/* SUMMARY BAR */
-.summary-bar {
-  display: flex; gap: 1rem; align-items: center;
-  padding: 0.85rem 1.25rem; margin-bottom: 1.5rem;
-  background: var(--bg3); border: 1px solid var(--border);
-  font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.08em;
-  flex-wrap: wrap;
-}
-.summary-domain { color: var(--green); font-size: 0.85rem; font-weight: 700; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.summary-type { color: var(--text-dim); }
-.summary-time { color: var(--text-faint); margin-left: auto; }
-
-/* RESULTS TABLE */
+input.domain-input { flex: 1; font-size: 1.012rem; }
+select.type-select { font-size: 0.9rem; letter-spacing: 0.1em; padding-right: 2.475rem; min-width: 90px; }
+.badge { display: inline-block; font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: 0.12em; text-transform: uppercase; padding: 0.225rem 0.619rem; border: 1px solid; }
+.badge-green { color: var(--green); border-color: rgba(74,217,138,0.45); background: rgba(74,217,138,0.1); }
+.badge-red { color: var(--red); border-color: rgba(255,77,77,0.4); background: rgba(239,107,97,0.12); }
+.badge-yellow { color: var(--gold-light); border-color: rgba(255,170,0,0.4); background: var(--gold-a12); }
+.summary-bar { display: flex; gap: 1.125rem; align-items: center; padding: 0.956rem 1.406rem; margin-bottom: 1.688rem; background: var(--surface-2); border: 1px solid var(--border-subtle); font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: 0.08em; flex-wrap: wrap; }
+.summary-domain { color: var(--gold-light); font-size: 0.956rem; font-weight: 700; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.summary-type { color: var(--text-muted); }
+.summary-time { color: var(--text-muted); margin-left: auto; }
 .results-table-wrap { overflow-x: auto; }
-.results-table {
-  width: 100%; border-collapse: collapse;
-  font-family: var(--mono); font-size: 0.78rem;
-}
-.results-table th {
-  font-size: 0.6rem; letter-spacing: 0.2em; text-transform: uppercase;
-  color: var(--text-faint); font-weight: 400;
-  padding: 0.6rem 1rem; text-align: left;
-  border-bottom: 1px solid var(--border);
-}
-.results-table td {
-  padding: 0.75rem 1rem; vertical-align: top;
-  border-bottom: 1px solid var(--border);
-  color: var(--text-dim);
-}
+.results-table { width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-size: 0.878rem; }
+.results-table th { font-size: var(--fs-label); letter-spacing: 0.2em; text-transform: uppercase; color: var(--text-muted); font-weight: 400; padding: 0.675rem 1.125rem; text-align: left; border-bottom: 1px solid var(--border-subtle); }
+.results-table td { padding: 0.844rem 1.125rem; vertical-align: top; border-bottom: 1px solid var(--border-subtle); color: var(--text-muted); }
 .results-table tr:last-child td { border-bottom: none; }
 .results-table tr.row-green td { background: rgba(0,255,136,0.03); }
 .results-table tr.row-red td { background: rgba(255,77,77,0.03); }
 .results-table tr.row-yellow td { background: rgba(255,170,0,0.03); }
-
-.loc-name { color: var(--text); font-size: 0.82rem; }
-.loc-ip { color: var(--text-faint); font-size: 0.65rem; margin-top: 0.15rem; }
+.loc-name { color: var(--text); font-size: 0.922rem; }
+.loc-ip { color: var(--text-muted); font-size: var(--fs-label); margin-top: 0.169rem; }
 .answer-list { list-style: none; }
 .answer-list li { color: var(--text); word-break: break-all; }
-.answer-list li + li { margin-top: 0.3rem; border-top: 1px solid var(--border); padding-top: 0.3rem; }
-.ttl-val { color: var(--text-dim); }
-.no-answers { color: var(--text-faint); font-style: italic; }
-
-/* LOADING ROW */
-.loading-row td { color: var(--text-faint); }
-.loading-cell { display: flex; align-items: center; gap: 0.5rem; }
-
-/* RAW SECTION */
-.raw-toggle {
-  font-family: var(--mono); font-size: 0.65rem; letter-spacing: 0.12em; color: var(--green);
-  cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem;
-  margin-top: 1rem; opacity: 0.7; transition: opacity 0.2s;
-  user-select: none;
-}
-.raw-toggle:hover { opacity: 1; }
+.answer-list li + li { margin-top: 0.337rem; border-top: 1px solid var(--border-subtle); padding-top: 0.337rem; }
+.ttl-val { color: var(--text-muted); }
+.no-answers { color: var(--text-muted); font-style: italic; }
+.loading-row td { color: var(--text-muted); }
+.loading-cell { display: flex; align-items: center; gap: 0.562rem; }
+.raw-toggle { font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: 0.12em; color: var(--gold-light); cursor: pointer; display: inline-flex; align-items: center; gap: 0.45rem; margin-top: 1.125rem; min-height: var(--tap-min); background: none; border: 0; padding: 0; user-select: none; }
+.raw-toggle:hover { color: var(--gold-bright); }
 .raw-toggle .arrow { display: inline-block; transition: transform 0.2s; }
 .raw-toggle.open .arrow { transform: rotate(90deg); }
-.raw-pre {
-  display: none; margin-top: 0.75rem;
-  background: var(--bg3); border: 1px solid var(--border);
-  padding: 1rem 1.25rem; font-family: var(--mono); font-size: 0.72rem;
-  color: var(--text-dim); white-space: pre-wrap; word-break: break-all;
-  max-height: 320px; overflow-y: auto; line-height: 1.7;
-}
+.raw-pre { display: none; margin-top: 0.844rem; background: var(--surface-2); border: 1px solid var(--border-subtle); padding: 1.125rem 1.406rem; font-family: var(--font-mono); font-size: var(--fs-label); color: var(--text-muted); white-space: pre-wrap; word-break: break-all; max-height: 320px; overflow-y: auto; line-height: 1.7; }
 .raw-pre.open { display: block; }
-
-/* EXPORT BAR */
-.export-bar { display: flex; gap: 0.6rem; justify-content: flex-end; margin-bottom: 1rem; flex-wrap: wrap; }
-.export-bar .btn { font-size: 0.65rem; padding: 0.45rem 1rem; letter-spacing: 0.12em; }
-
-/* HISTORY */
-.history-list { display: flex; flex-direction: column; gap: 0.5rem; }
-.history-item {
-  display: flex; align-items: center; gap: 0.75rem;
-  background: var(--bg3); border: 1px solid var(--border);
-  padding: 0.65rem 1rem; cursor: pointer; transition: border-color 0.2s;
-  font-family: var(--mono); font-size: 0.72rem;
-}
-.history-item:hover { border-color: var(--border-green); }
+.history-list { display: flex; flex-direction: column; gap: 0.562rem; }
+.history-item { width: 100%; min-height: var(--tap-min); text-align: left; color: inherit; display: flex; align-items: center; gap: 0.844rem; background: var(--surface-2); border: 1px solid var(--border-subtle); padding: 0.731rem 1.125rem; cursor: pointer; transition: border-color 0.2s; font-family: var(--font-mono); font-size: var(--fs-label); }
+.history-item:hover { border-color: var(--gold-light); }
 .history-domain { color: var(--text); flex: 1; }
-.history-type { color: var(--green); min-width: 50px; }
-.history-time { color: var(--text-faint); font-size: 0.62rem; }
-.history-clear { font-size: 0.6rem; padding: 0.35rem 0.8rem; }
-
-/* EMPTY STATE */
-.empty-state { text-align: center; padding: 3rem 1rem; }
-.empty-state-icon { font-size: 3rem; opacity: 0.15; margin-bottom: 1rem; }
-.empty-state-text { font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.1em; color: var(--text-faint); }
-
-/* FOOTER */
-footer { border-top: 1px solid var(--border); padding: 1.5rem 2.5rem; text-align: center; font-family: var(--mono); font-size: 0.65rem; letter-spacing: 0.15em; color: var(--text-faint); }
-footer a { color: var(--green); text-decoration: none; }
-
+.history-type { color: var(--gold-light); min-width: 50px; }
+.history-time { color: var(--text-muted); font-size: var(--fs-label); }
+.history-clear { font-size: var(--fs-label); padding: 0.394rem 0.9rem; }
 @media (max-width: 600px) {
-  nav { padding: 0.9rem 1.2rem; }
-  .main { padding: 2rem 1rem 4rem; }
-  .input-row { flex-direction: column; }
-  .btn { padding: 0.8rem; }
-  .hero { padding: 3.5rem 1.2rem 3rem; }
-  .results-table th, .results-table td { padding: 0.55rem 0.6rem; }
+  .results-table th, .results-table td { padding: 0.619rem 0.675rem; }
 }
-
-
-html { font-size: 18px; }
-
 </style>
-<link rel="stylesheet" href="tools.css">
 </head>
 <body>
 
-<nav>
-  <a href="index.html" class="nav-back">← Back to Tools</a>
-  <span class="nav-center">DNS CHECKER</span>
-  <span class="nav-right">TOOL 20</span>
-</nav>
+<a class="skip-link" href="#main">Skip to content</a>
 
-<section class="hero">
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="site-wordmark" href="/">Brian Temple</a>
+    <nav class="site-nav" aria-label="Primary">
+      <ul class="site-nav__list">
+        <li class="site-nav__item--home"><a class="site-nav__link" href="/">Portfolio</a></li>
+        <li><a class="site-nav__link" href="/career.html">Career</a></li>
+        <li><a class="site-nav__link" href="/ai-security.html">AI Security</a></li>
+        <li><a class="site-nav__link" href="/tools/">Tools</a></li>
+        <li><a class="site-nav__link" href="/#game-section">Lab</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<div class="hero">
   <canvas class="hero-canvas" id="heroCanvas"></canvas>
   <div class="hero-content">
+    <a class="tool-back" href="/tools/"><span aria-hidden="true">←</span> Temple Tools</a>
     <div class="hero-label">Tool 20 / DNS Analysis</div>
     <h1 class="hero-title">DNS PROPAGATION</h1>
     <p class="hero-sub">Check DNS records across resolvers</p>
   </div>
-</section>
+</div>
 
-<main class="main">
+<div class="main">
 
   <!-- INPUT PANEL -->
   <div class="panel">
-    <div class="section-label">Lookup</div>
+    <h2 class="section-label" id="domainInput-lbl">Lookup</h2>
     <div class="input-row">
-      <input class="domain-input" id="domainInput" type="text" placeholder="example.com" spellcheck="false" autocomplete="off" autocapitalize="none" />
+      <input class="domain-input" id="domainInput" aria-labelledby="domainInput-lbl" type="text" placeholder="example.com" spellcheck="false" autocomplete="off" autocapitalize="none" />
+      <label class="visually-hidden" for="typeSelect">Record type</label>
       <select class="type-select" id="typeSelect">
         <option value="A">A</option>
         <option value="AAAA">AAAA</option>
@@ -342,7 +158,7 @@ html { font-size: 18px; }
 
     <!-- RAW ANSWERS -->
     <div class="panel">
-      <div class="panel-title">Raw Responses</div>
+      <h2 class="panel-title">Raw Responses</h2>
       <div id="rawContainer"></div>
     </div>
 
@@ -350,10 +166,10 @@ html { font-size: 18px; }
 
   <!-- HISTORY -->
   <div class="panel" id="historyPanel">
-    <div class="panel-title" style="display:flex;justify-content:space-between;align-items:center;">
+    <h2 class="panel-title" style="display:flex;justify-content:space-between;align-items:center;">
       <span>Recent Lookups</span>
       <button class="btn history-clear" onclick="clearHistory()">Clear</button>
-    </div>
+    </h2>
     <div id="historyList">
       <div class="empty-state">
         <div class="empty-state-icon">◎</div>
@@ -362,19 +178,33 @@ html { font-size: 18px; }
     </div>
   </div>
 
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 </main>
 
-<footer>
-  <a href="index.html">← Tools Index</a> &nbsp;·&nbsp; DNS Propagation Checker &nbsp;·&nbsp; Uses Cloudflare &amp; Google DoH APIs
+<footer class="site-footer">
+  <div class="site-footer__inner">
+    <nav class="site-footer__nav" aria-label="Footer">
+      <ul>
+        <li><a href="/">Portfolio</a></li>
+        <li><a href="/career.html">Career</a></li>
+        <li><a href="/ai-security.html">AI Security</a></li>
+        <li><a href="/tools/">Tools</a></li>
+        <li><a href="/#contact">Contact</a></li>
+      </ul>
+    </nav>
+    <p class="site-footer__note"><a href="index.html">← Tools Index</a> &nbsp;·&nbsp; DNS Propagation Checker &nbsp;·&nbsp; Uses Cloudflare &amp; Google DoH APIs</p>
+    <p class="site-footer__legal">&copy; 2026 Brian Temple &nbsp;&middot;&nbsp; Towaco, New Jersey</p>
+  </div>
 </footer>
-
-<div class="toast" id="toast"></div>
 
 <script src="../assets/js/escape.js"></script>
 <script>
 // ─── HERO CANVAS ────────────────────────────────────────────────────────────
 (function() {
   const canvas = document.getElementById('heroCanvas');
+  if (!canvas || matchMedia('(prefers-reduced-motion: reduce)').matches) return; // decorative: off under reduced motion
   const ctx = canvas.getContext('2d');
   let W, H, dots = [];
   function resize() {
@@ -398,7 +228,7 @@ html { font-size: 18px; }
       if (d.y < 0 || d.y > H) d.vy *= -1;
       ctx.beginPath();
       ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(0,255,136,0.6)';
+      ctx.fillStyle = 'rgba(184,147,58,0.6)';
       ctx.fill();
     }
     for (let i = 0; i < dots.length; i++) {
@@ -527,7 +357,7 @@ function showLoadingState(domain, type) {
       <td colspan="3">
         <div class="loading-cell">
           <span class="spinner"></span>
-          <span style="font-family:var(--mono);font-size:0.72rem;color:var(--text-faint)">Querying ${r.label}…</span>
+          <span style="font-family:var(--font-mono);font-size:var(--fs-label);color:var(--text-muted)">Querying ${r.label}…</span>
         </div>
       </td>
     </tr>
@@ -576,7 +406,7 @@ function renderResults(state) {
     const rawJson = r.data ? JSON.stringify(r.data.data || r.data, null, 2) : (r.error ? String(r.error) : 'No data');
     const id = `raw-${i}`;
     return `
-      <div style="margin-bottom:1rem;">
+      <div style="margin-bottom:1.125rem;">
         <div class="raw-toggle" onclick="toggleRaw('${id}',this)" id="toggle-${id}">
           <span class="arrow">▶</span> ${r.resolver.name} (${r.resolver.label}) raw response
         </div>
@@ -704,11 +534,11 @@ function renderHistory() {
     return;
   }
   list.innerHTML = `<div class="history-list">${h.map(item => `
-    <div class="history-item" data-domain="${escHtml(item.domain)}" data-type="${escHtml(item.type)}">
+    <button type="button" class="history-item" data-domain="${escHtml(item.domain)}" data-type="${escHtml(item.type)}">
       <span class="history-type">${escHtml(item.type)}</span>
       <span class="history-domain">${escHtml(item.domain)}</span>
       <span class="history-time">${escHtml(timeAgo(item.ts))}</span>
-    </div>
+    </button>
   `).join('')}</div>`;
   list.querySelectorAll('.history-item').forEach(el =>
     el.addEventListener('click', () => loadHistory(el.dataset.domain, el.dataset.type)));

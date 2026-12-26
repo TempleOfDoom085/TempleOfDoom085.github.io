@@ -1,34 +1,392 @@
-/* Shared chrome for Temple Tools pages: gold cursor decoration + reduced-motion
-   overrides. Each tool keeps its own palette and layout inline. */
+/* ============================================================================
+   tools.css — shared page shell for Temple Tools (tools/*.html)
+   ----------------------------------------------------------------------------
+   Link order on every tool page:
+     <link rel="stylesheet" href="/assets/css/tokens.css">
+     <link rel="stylesheet" href="/assets/css/shell.css">
+     <link rel="stylesheet" href="/tools/tools.css">
+     <style> only genuinely tool-specific rules, using tokens </style>
 
-/* ── GOLD CURSOR DECORATION ──
+   Page skeleton:
+     skip link → .site-header → <main id="main">
+       .hero (← Temple Tools back link, .hero-label kicker, <h1 class="hero-title">,
+              .hero-sub; optional decorative .hero-canvas)
+       .main container → .panel blocks (.panel-title or .section-label, form
+       controls, .btn, tables, .badge …)
+     </main> → .site-footer
+
+   Form controls inside <main> get a base style here, so a tool only adds
+   layout (width, min-height) for its own inputs. Never remove the focus ring
+   (tokens.css draws it on :focus-visible).
+   ========================================================================= */
+
+:root {
+  --tool-max: var(--content-max);
+  --tool-pad: clamp(1.25rem, 3vw, 2rem);   /* panel padding */
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--ink);
+  color: var(--text);
+  font-family: var(--font-serif);
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  overflow-wrap: break-word;
+}
+body > main { flex: 1 0 auto; }
+.site-footer { flex: none; }
+
+a { color: var(--text-link); text-underline-offset: 0.2em; }
+a:hover { color: var(--gold-bright); }
+img, svg, canvas { max-width: 100%; }
+pre, code, kbd, samp { font-family: var(--font-mono); }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+::selection { background: var(--gold-a35); color: var(--text-strong); }
+
+/* ── Tool title area ─────────────────────────────────────────────────────── */
+.hero {
+  position: relative;
+  overflow: hidden;
+  padding-block: var(--space-6) var(--space-7);
+  padding-inline: max(var(--gutter), calc((100% - var(--tool-max)) / 2));
+  background: var(--navy);
+  border-bottom: 1px solid var(--border-subtle);
+  text-align: left;
+}
+.hero > :not(.hero-canvas), .hero-content > * { position: relative; z-index: 1; }
+.hero-content { position: relative; z-index: 1; }
+.hero-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.14;
+  pointer-events: none;
+}
+.tool-back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap-min);
+  margin: 0 0 var(--space-4) calc(-1 * var(--space-2));
+  padding: 0 var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold-light);
+  text-decoration: none;
+}
+.tool-back:hover { color: var(--gold-bright); text-decoration: underline; }
+.hero-label {
+  margin-bottom: var(--space-3);
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  letter-spacing: var(--ls-label);
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.hero-title {
+  font-family: var(--font-serif);
+  font-size: clamp(2.25rem, 5.5vw, 4rem);
+  font-weight: var(--fw-regular);
+  line-height: var(--lh-tight);
+  letter-spacing: 0.01em;
+  color: var(--text-strong);
+}
+.hero-title em { font-style: italic; color: var(--gold-light); }
+.hero-sub {
+  margin-top: var(--space-3);
+  max-width: 70ch;
+  font-family: var(--font-mono);
+  font-size: var(--fs-ui);
+  letter-spacing: 0.04em;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+
+/* ── Content container + panels ──────────────────────────────────────────── */
+.main {
+  width: 100%;
+  max-width: calc(var(--tool-max) + 2 * var(--gutter));
+  margin-inline: auto;
+  padding: var(--space-6) var(--gutter) var(--space-8);
+}
+.panel {
+  position: relative;
+  margin-bottom: var(--space-5);
+  padding: var(--tool-pad);
+  background: var(--surface-1);
+  border: 1px solid var(--border-subtle);
+}
+.panel::before {           /* thin gold rule along the top edge */
+  content: '';
+  position: absolute;
+  top: -1px; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold-a35), transparent);
+  pointer-events: none;
+}
+.panel-title {
+  margin-bottom: var(--space-4);
+  font-family: var(--font-serif);
+  font-size: var(--fs-h3);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-snug);
+  color: var(--text-strong);
+}
+.section-label {
+  display: block;
+  margin-bottom: var(--space-3);
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  font-weight: var(--fw-regular);
+  letter-spacing: var(--ls-label);
+  text-transform: uppercase;
+  color: var(--gold-light);
+}
+.hint, .muted { color: var(--text-muted); }
+
+/* ── Form controls ───────────────────────────────────────────────────────── */
+:where(main) :where(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]), textarea, select) {
+  width: 100%;
+  min-height: var(--tap-min);
+  padding: var(--space-3) var(--space-4);
+  background: var(--ink);
+  border: 1px solid var(--border-ui-neutral);
+  border-radius: var(--radius-0);
+  color: var(--text-strong);
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  transition: border-color var(--dur-fast) ease;
+}
+:where(main) :where(textarea) { min-height: 8rem; resize: vertical; }
+:where(main) :where(select) { width: auto; padding-right: var(--space-6); cursor: pointer; }
+:where(main) :where(select option) { background: var(--surface-2); color: var(--text-strong); }
+:where(main) :where(input, textarea, select):hover { border-color: var(--border-ui); }
+:where(main) :where(input, textarea, select):focus { border-color: var(--gold-light); }
+:where(main) :where(input, textarea)::placeholder { color: var(--text-muted); opacity: 1; }
+:where(main) :where(input[type=checkbox], input[type=radio], input[type=range]) { accent-color: var(--gold); cursor: pointer; }
+:where(main) :where(input[type=checkbox], input[type=radio]) { width: 1.125rem; height: 1.125rem; }
+:where(main) :where(input[type=range]) { width: 100%; min-height: var(--tap-min); background: transparent; }
+:where(main) :where(input:disabled, textarea:disabled, select:disabled) { opacity: 0.6; cursor: not-allowed; }
+
+.field-label, :where(main) label.field-label {
+  display: block;
+  margin-bottom: var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  letter-spacing: var(--ls-label);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.input-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: stretch;
+}
+.input-row > :where(input, textarea) { flex: 1 1 16rem; min-width: 0; width: auto; }
+.input-error, .error-msg {
+  margin-top: var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  color: var(--red);
+}
+.input-error { display: none; }
+
+/* ── Buttons ─────────────────────────────────────────────────────────────── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--tap-min);
+  padding: 0 var(--space-5);
+  background: transparent;
+  border: 1px solid var(--border-ui);
+  border-radius: var(--radius-0);
+  color: var(--gold-light);
+  font-family: var(--font-mono);
+  font-size: var(--fs-ui);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease, border-color var(--dur-fast) ease;
+}
+.btn:hover { background: var(--gold); border-color: var(--gold); color: var(--text-on-accent); }
+.btn:active { transform: translateY(1px); }
+.btn:disabled, .btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
+.btn:disabled:hover { background: transparent; color: var(--gold-light); border-color: var(--border-ui); }
+.btn-primary { background: var(--gold); border-color: var(--gold); color: var(--text-on-accent); }
+.btn-primary:hover { background: var(--gold-bright); border-color: var(--gold-bright); }
+.btn-secondary, .btn-ghost { border-color: var(--border-ui-neutral); color: var(--text); }
+.btn-secondary:hover, .btn-ghost:hover { background: var(--surface-3); border-color: var(--text-muted); color: var(--text-strong); }
+.btn-danger { border-color: var(--red); color: var(--red); }
+.btn-danger:hover { background: var(--red); border-color: var(--red); color: var(--text-on-accent); }
+.btn-sm { min-height: 36px; padding: 0 var(--space-3); font-size: var(--fs-label); }
+.btn-row, .export-bar { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.btn-row { margin-top: var(--space-4); }
+.export-bar { justify-content: flex-end; margin-bottom: var(--space-4); }
+
+/* Chips: small toggle / preset buttons. Use aria-pressed or .active. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  background: var(--surface-2);
+  border: 1px solid var(--border-ui-neutral);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+.chip:hover { border-color: var(--gold-light); color: var(--text-strong); }
+.chip.active, .chip[aria-pressed="true"] { background: var(--gold-a20); border-color: var(--gold-light); color: var(--gold-light); }
+
+/* ── Results: stats, tables, badges, code output ─────────────────────────── */
+.stat-label {
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  letter-spacing: var(--ls-label);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.table-wrap { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.data-table, :where(main) :where(table) { width: 100%; border-collapse: collapse; }
+.data-table th, .data-table td,
+:where(main) :where(th, td) {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border-subtle);
+  text-align: left;
+  vertical-align: top;
+  font-family: var(--font-mono);
+  font-size: var(--fs-ui);
+}
+.data-table th, :where(main) :where(th) {
+  font-size: var(--fs-label);
+  font-weight: var(--fw-regular);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold-light);
+}
+.data-table tbody tr:hover td { background: var(--gold-a06); }
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem var(--space-2);
+  border: 1px solid currentColor;
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  letter-spacing: 0.06em;
+  line-height: 1.5;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--text);
+}
+.badge--critical, .badge--fail, .badge--bad  { color: var(--red); }
+.badge--high, .badge--warn                     { color: var(--amber); }
+.badge--medium                                 { color: var(--gold-light); }
+.badge--low, .badge--pass, .badge--ok          { color: var(--green); }
+.badge--info                                   { color: var(--neon); }
+
+.output, .code-block {
+  padding: var(--space-4);
+  background: var(--ink);
+  border: 1px solid var(--border-subtle);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--fs-ui);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* ── Feedback: empty state, spinner, toast ───────────────────────────────── */
+.empty-state { padding: var(--space-8) var(--space-4); text-align: center; }
+.empty-state-icon { margin-bottom: var(--space-4); font-size: 2.5rem; opacity: 0.35; }
+.empty-state-text {
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+.spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: var(--space-2);
+  vertical-align: middle;
+  border: 2px solid var(--border);
+  border-top-color: var(--gold-light);
+  border-radius: 50%;
+  animation: tools-spin 0.7s linear infinite;
+}
+@keyframes tools-spin { to { transform: rotate(360deg); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+.toast {
+  position: fixed;
+  right: var(--space-5);
+  bottom: var(--space-5);
+  z-index: var(--z-toast);
+  max-width: min(28rem, calc(100vw - 2 * var(--space-5)));
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface-3);
+  border: 1px solid var(--gold);
+  color: var(--text-strong);
+  font-family: var(--font-mono);
+  font-size: var(--fs-ui);
+  opacity: 0;
+  transform: translateY(10px);
+  pointer-events: none;
+  transition: opacity var(--dur) ease, transform var(--dur) ease;
+}
+.toast.show { opacity: 1; transform: none; }
+
+/* ── Touch: every control reaches 44px ───────────────────────────────────── */
+@media (pointer: coarse) {
+  :where(main) :where(button, select, .btn, .btn-sm, .chip, [role="tab"]) { min-height: var(--tap-min); }
+}
+@media (max-width: 600px) {
+  .panel { padding: var(--space-4); }
+  .hero { padding-block: var(--space-5) var(--space-6); }
+  .export-bar { justify-content: flex-start; }
+  .toast { left: var(--space-4); right: var(--space-4); bottom: var(--space-4); max-width: none; }
+}
+
+/* ── Gold cursor decoration ──────────────────────────────────────────────────
    The native pointer stays visible; the dot only follows it (tools.js). Its trail
    and click burst are drawn on a canvas by tools.js. */
 #cursor {
   position: fixed; pointer-events: none; z-index: 99999;
   width: 8px; height: 8px;
   transform: translate(-50%, -50%);
-  background: rgba(184,147,58,0.95);
+  background: rgba(184, 147, 58, 0.95);
   border-radius: 50%;
-  box-shadow: 0 0 8px rgba(184,147,58,0.5);
+  box-shadow: 0 0 8px rgba(184, 147, 58, 0.5);
   transition: width 0.12s ease, height 0.12s ease;
 }
-body.cursor-hover #cursor { width: 12px; height: 12px; box-shadow: 0 0 14px rgba(184,147,58,0.7); }
+body.cursor-hover #cursor { width: 12px; height: 12px; box-shadow: 0 0 14px rgba(184, 147, 58, 0.7); }
 @media (max-width: 768px), (hover: none), (pointer: coarse) {
   #cursor { display: none !important; }
 }
 
-/* ── REDUCED MOTION ──────────────────────────────────────────────────────────
-   Honours the OS "reduce motion" setting: stops the ambient animation and hides
-   the cursor decoration (tools.js also skips its trail and click burst). */
+/* Reduced motion: tokens.css zeroes CSS durations site-wide; here we also hide
+   the cursor decoration (tools.js skips its trail and click burst) and the
+   decorative hero canvases (each page stops drawing them too). */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 1ms !important;
-    animation-iteration-count: 1 !important;
-    animation-delay: 0ms !important;
-    transition-duration: 1ms !important;
-    transition-delay: 0ms !important;
-  }
-  html { scroll-behavior: auto; }
   #cursor, #cursor-ring { display: none !important; }
+  .hero-canvas { display: none; }
 }

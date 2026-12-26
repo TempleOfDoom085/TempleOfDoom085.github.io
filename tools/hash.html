@@ -25,276 +25,122 @@
 <meta name="twitter:description" content="Identify a hash by type and analyse its structure. Runs entirely in your browser, nothing is uploaded.">
 <meta name="twitter:image" content="https://templeofdoom085.github.io/img/og-image.jpg">
 <title>Hash Analyzer — Temple Tools</title>
-<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/tokens.css">
+<link rel="stylesheet" href="/assets/css/shell.css">
+<link rel="stylesheet" href="/tools/tools.css">
 <style>
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-:root {
-  --bg: #0a0a0c;
-  --bg2: #0d0d10;
-  --bg3: #111116;
-  --green: #00ff88;
-  --green-dim: rgba(0,255,136,0.12);
-  --green-mid: rgba(0,255,136,0.35);
-  --gold: #c8a96e;
-  --text: #f5f2ec;
-  --text-dim: rgba(245,242,236,0.5);
-  --text-faint: rgba(245,242,236,0.2);
-  --border: rgba(255,255,255,0.06);
-  --border-green: rgba(0,255,136,0.2);
-  --mono: 'Share Tech Mono', monospace;
-  --head: 'Rajdhani', sans-serif;
-}
-html { scroll-behavior: smooth; }
-body { font-family: var(--head); background: var(--bg); color: var(--text); line-height: 1.6; overflow-x: hidden; min-height: 100vh; }
-
-/* NAV */
-nav {
-  position: sticky; top: 0; z-index: 100;
-  display: flex; justify-content: space-between; align-items: center;
-  padding: 1rem 2.5rem;
-  background: rgba(10,10,12,0.92); backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--border-green);
-}
-.nav-back { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.12em; color: var(--green); text-decoration: none; transition: opacity 0.2s; }
-.nav-back:hover { opacity: 0.7; }
-.nav-center { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.3em; color: var(--text-faint); text-transform: uppercase; }
-.nav-right { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.2em; color: var(--green); text-transform: uppercase; }
-
-/* HERO */
-.hero {
-  position: relative; overflow: hidden;
-  padding: 5rem 2.5rem 4rem;
-  text-align: center;
-  border-bottom: 1px solid var(--border-green);
-}
-.hero-canvas { position: absolute; inset: 0; opacity: 0.18; }
-.hero-content { position: relative; z-index: 1; }
-.hero-label { font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.3em; color: var(--green); text-transform: uppercase; margin-bottom: 1.2rem; }
-.hero-title {
-  font-size: clamp(2.8rem, 6vw, 5rem); font-weight: 700; letter-spacing: 0.08em;
-  text-transform: uppercase; line-height: 1;
-  color: var(--text);
-  text-shadow: 0 0 40px rgba(0,255,136,0.3);
-  animation: glitch 4s infinite;
-}
-@keyframes glitch {
-  0%,92%,100% { text-shadow: 0 0 40px rgba(0,255,136,0.3); transform: none; }
-  93% { text-shadow: -2px 0 rgba(0,255,136,0.8), 2px 0 rgba(0,255,136,0.4); transform: skewX(-1deg); }
-  94% { text-shadow: 2px 0 rgba(0,255,136,0.8), -2px 0 rgba(0,255,136,0.4); transform: skewX(1deg); }
-  95% { text-shadow: 0 0 40px rgba(0,255,136,0.3); transform: none; }
-}
-.hero-sub { font-family: var(--mono); font-size: 0.8rem; letter-spacing: 0.15em; color: var(--text-dim); margin-top: 1rem; }
-
-/* MAIN */
-.main { max-width: 860px; margin: 0 auto; padding: 3rem 1.5rem 5rem; }
-
-/* SECTION LABEL */
-.section-label { font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.3em; color: var(--green); text-transform: uppercase; margin-bottom: 0.75rem; }
-
-/* PANEL */
-.panel {
-  background: var(--bg2); border: 1px solid var(--border);
-  padding: 1.75rem; margin-bottom: 1.5rem;
-  position: relative; overflow: hidden;
-}
-.panel::before {
-  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
-  background: linear-gradient(90deg, transparent, var(--green-mid), transparent);
-}
-.panel-title { font-size: 1.1rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 1.25rem; color: var(--text); }
-
-/* INPUT */
-.input-row { display: flex; gap: 0.75rem; }
-textarea.hash-input {
-  flex: 1; background: var(--bg3); border: 1px solid var(--border-green);
-  color: var(--text); font-family: var(--mono); font-size: 0.9rem;
-  padding: 0.9rem 1rem; resize: none; height: 80px;
-  outline: none; transition: border-color 0.2s, box-shadow 0.2s;
-}
-textarea.hash-input:focus { border-color: var(--green); box-shadow: 0 0 12px rgba(0,255,136,0.15); }
-textarea.hash-input::placeholder { color: var(--text-faint); }
-.btn {
-  font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.15em; text-transform: uppercase;
-  padding: 0 1.5rem; background: transparent; border: 1px solid var(--green);
-  color: var(--green); cursor: pointer; transition: all 0.2s; white-space: nowrap;
-}
-.btn:hover { background: var(--green); color: var(--bg); box-shadow: 0 0 20px rgba(0,255,136,0.3); }
-.btn:active { transform: scale(0.97); }
-
-/* TABS */
-.tabs { display: flex; gap: 0; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border); }
-.tab {
-  font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.15em; text-transform: uppercase;
-  padding: 0.6rem 1.2rem; cursor: pointer; color: var(--text-dim);
-  border-bottom: 2px solid transparent; margin-bottom: -1px;
-  transition: all 0.2s;
-}
+textarea.hash-input { flex: 1; font-size: 1.012rem; resize: none; height: 80px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 0; margin-bottom: 1.688rem; border-bottom: 1px solid var(--border-subtle); }
+.tab { min-height: var(--tap-min); background: none; border: 0; border-bottom: 2px solid transparent; font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: 0.15em; text-transform: uppercase; padding: 0.675rem 1.35rem; cursor: pointer; color: var(--text-muted); margin-bottom: -1px; transition: all 0.2s; }
 .tab:hover { color: var(--text); }
-.tab.active { color: var(--green); border-bottom-color: var(--green); }
-
-/* HASH TYPE RESULTS */
-.type-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 0.75rem; }
-.type-card {
-  background: var(--bg3); border: 1px solid var(--border); padding: 0.9rem 1rem;
-  position: relative; overflow: hidden;
-}
-.type-card.match { border-color: var(--green); background: rgba(0,255,136,0.04); }
-.type-card.match::before {
-  content: ''; position: absolute; top: 0; left: 0; bottom: 0; width: 3px;
-  background: var(--green);
-}
-.type-card-name { font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.1em; color: var(--text-dim); }
-.type-card.match .type-card-name { color: var(--green); }
-.type-card-bits { font-size: 1.3rem; font-weight: 700; color: var(--text-faint); }
+.tab.active { color: var(--gold-light); border-bottom-color: var(--gold-light); }
+.type-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 0.844rem; }
+.type-card { background: var(--surface-2); border: 1px solid var(--border-subtle); padding: 1.012rem 1.125rem; position: relative; overflow: hidden; }
+.type-card.match { border-color: var(--gold-light); background: var(--gold-a06); }
+.type-card.match::before { content: ''; position: absolute; top: 0; left: 0; bottom: 0; width: 3px; background: var(--gold-light); }
+.type-card-name { font-family: var(--font-mono); font-size: 0.878rem; letter-spacing: 0.1em; color: var(--text-muted); }
+.type-card.match .type-card-name { color: var(--gold-light); }
+.type-card-bits { font-size: 1.463rem; font-weight: 700; color: var(--text-muted); }
 .type-card.match .type-card-bits { color: var(--text); }
-.type-card-conf {
-  font-family: var(--mono); font-size: 0.6rem; letter-spacing: 0.1em;
-  margin-top: 0.3rem; color: var(--text-faint);
-}
-.type-card.match .type-card-conf { color: rgba(0,255,136,0.7); }
-.no-match { font-family: var(--mono); font-size: 0.8rem; color: var(--text-faint); padding: 0.5rem; }
-
-/* ENTROPY */
-.entropy-display { display: flex; align-items: flex-end; gap: 0.5rem; margin-bottom: 1rem; }
-.entropy-value { font-size: 2.8rem; font-weight: 700; color: var(--green); line-height: 1; }
-.entropy-label { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.1em; color: var(--text-dim); padding-bottom: 0.4rem; }
-.entropy-bar-wrap { background: var(--bg3); border: 1px solid var(--border); height: 10px; border-radius: 0; overflow: hidden; margin-bottom: 1.5rem; }
-.entropy-bar { height: 100%; width: 0; background: linear-gradient(90deg, #00ff88, #00ffcc); transition: width 0.6s ease; box-shadow: 0 0 10px rgba(0,255,136,0.4); }
-
+.type-card-conf { font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: 0.1em; margin-top: 0.337rem; color: var(--text-muted); }
+.type-card.match .type-card-conf { color: var(--gold-light); }
+.no-match { font-family: var(--font-mono); font-size: 0.9rem; color: var(--text-muted); padding: 0.562rem; }
+.entropy-display { display: flex; align-items: flex-end; gap: 0.562rem; margin-bottom: 1.125rem; }
+.entropy-value { font-size: 3.15rem; font-weight: 700; color: var(--gold-light); line-height: 1; }
+.entropy-label { font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: 0.1em; color: var(--text-muted); padding-bottom: 0.45rem; }
+.entropy-bar-wrap { background: var(--surface-2); border: 1px solid var(--border-subtle); height: 10px; border-radius: 0; overflow: hidden; margin-bottom: 1.688rem; }
+.entropy-bar { height: 100%; width: 0; background: linear-gradient(90deg, var(--gold), var(--gold-bright)); transition: width 0.6s ease; }
 canvas#byteChart { width: 100% !important; max-height: 180px; display: block; }
-
-.byte-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.75rem; margin-top: 1.25rem; }
-.byte-stat { background: var(--bg3); border: 1px solid var(--border); padding: 0.75rem; text-align: center; }
-.byte-stat-val { font-size: 1.4rem; font-weight: 700; color: var(--green); }
-.byte-stat-label { font-family: var(--mono); font-size: 0.6rem; letter-spacing: 0.1em; color: var(--text-faint); margin-top: 0.2rem; }
-
-/* HIBP */
-.hibp-status {
-  display: flex; align-items: center; gap: 1rem;
-  padding: 1.25rem; background: var(--bg3); border: 1px solid var(--border);
-}
-.hibp-icon { font-size: 2.2rem; }
+.byte-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.844rem; margin-top: 1.406rem; }
+.byte-stat { background: var(--surface-2); border: 1px solid var(--border-subtle); padding: 0.844rem; text-align: center; }
+.byte-stat-val { font-size: 1.575rem; font-weight: 700; color: var(--gold-light); }
+.byte-stat-label { font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: 0.1em; color: var(--text-muted); margin-top: 0.225rem; }
+.hibp-status { display: flex; align-items: center; gap: 1.125rem; padding: 1.406rem; background: var(--surface-2); border: 1px solid var(--border-subtle); }
+.hibp-icon { font-size: 2.475rem; }
 .hibp-text { flex: 1; }
-.hibp-headline { font-size: 1.1rem; font-weight: 600; letter-spacing: 0.08em; }
-.hibp-sub { font-family: var(--mono); font-size: 0.72rem; color: var(--text-dim); margin-top: 0.2rem; }
-.hibp-count { font-family: var(--mono); font-size: 2rem; font-weight: 700; text-align: right; }
+.hibp-headline { font-size: 1.238rem; font-weight: 600; letter-spacing: 0.08em; }
+.hibp-sub { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--text-muted); margin-top: 0.225rem; }
+.hibp-count { font-family: var(--font-mono); font-size: 2.25rem; font-weight: 700; text-align: right; }
 .hibp-safe .hibp-headline, .hibp-safe .hibp-count { color: var(--green); }
-.hibp-safe { border-color: rgba(0,255,136,0.25); }
-.hibp-pwned .hibp-headline, .hibp-pwned .hibp-count { color: #ff4d4d; }
+.hibp-safe { border-color: var(--gold-a20); }
+.hibp-pwned .hibp-headline, .hibp-pwned .hibp-count { color: var(--red); }
 .hibp-pwned { border-color: rgba(255,77,77,0.25); }
-.hibp-warn .hibp-headline, .hibp-warn .hibp-count { color: #ffaa00; }
+.hibp-warn .hibp-headline, .hibp-warn .hibp-count { color: var(--amber); }
 .hibp-warn { border-color: rgba(255,170,0,0.25); }
-.hibp-note { font-family: var(--mono); font-size: 0.65rem; color: var(--text-faint); margin-top: 1rem; }
-
-/* CRACK */
-.crack-state-label { font-family: var(--mono); font-size: 0.65rem; letter-spacing: 0.3em; text-transform: uppercase; color: var(--text-faint); margin-bottom: 0.75rem; text-align: center; }
-.crack-state-value { font-size: clamp(1.8rem, 5vw, 3rem); font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; color: var(--text-dim); transition: all 0.4s; text-align: center; margin-bottom: 1.25rem; }
-.crack-state-value.scanning { color: var(--green); animation: crackPulse 1.2s ease infinite; }
-.crack-state-value.cracked  { color: var(--green); text-shadow: 0 0 40px rgba(0,255,136,0.7); }
-.crack-state-value.notfound { color: var(--text-faint); }
+.hibp-note { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--text-muted); margin-top: 1.125rem; }
+.crack-state-label { font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: 0.3em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.844rem; text-align: center; }
+.crack-state-value { font-size: clamp(2.025rem, 5vw, 3.375rem); font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; color: var(--text-muted); transition: all 0.4s; text-align: center; margin-bottom: 1.406rem; }
+.crack-state-value.scanning { color: var(--gold-light); animation: crackPulse 1.2s ease infinite; }
+.crack-state-value.cracked { color: var(--gold-light); }
+.crack-state-value.notfound { color: var(--text-muted); }
 @keyframes crackPulse { 0%,100%{opacity:1} 50%{opacity:0.55} }
-.crack-progress-wrap { background: var(--bg3); border: 1px solid var(--border); height: 8px; margin: 0 0 0.75rem; overflow: hidden; }
-.crack-progress-bar { height: 100%; width: 0; background: linear-gradient(90deg, var(--green), #00ffcc); transition: width 0.08s linear; box-shadow: 0 0 8px rgba(0,255,136,0.4); }
-.crack-live { font-family: var(--mono); font-size: 0.78rem; color: var(--green); min-height: 1.5rem; text-align: center; letter-spacing: 0.08em; margin-bottom: 0.4rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.crack-counter { font-family: var(--mono); font-size: 0.62rem; color: var(--text-faint); text-align: center; letter-spacing: 0.1em; }
-.crack-result { margin-top: 1.5rem; padding: 1.5rem; background: rgba(0,255,136,0.04); border: 1px solid var(--green); display: none; position: relative; overflow: hidden; }
-.crack-result::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--green), transparent); }
-.crack-result-label { font-family: var(--mono); font-size: 0.6rem; letter-spacing: 0.28em; color: var(--green); text-transform: uppercase; margin-bottom: 0.6rem; }
-.crack-result-plain { font-family: var(--mono); font-size: clamp(1.4rem, 4vw, 2.2rem); font-weight: 700; color: var(--text); letter-spacing: 0.06em; word-break: break-all; margin-bottom: 0.4rem; }
-.crack-result-sub { font-family: var(--mono); font-size: 0.62rem; color: var(--text-faint); }
-.crack-fail { margin-top: 1.5rem; padding: 1.2rem; background: var(--bg3); border: 1px solid var(--border); display: none; text-align: center; }
-.crack-fail-label { font-family: var(--mono); font-size: 0.7rem; color: var(--text-faint); letter-spacing: 0.08em; }
-.crack-stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 0.75rem; margin-top: 1.25rem; display: none; }
-.crack-stat { background: var(--bg3); border: 1px solid var(--border); padding: 0.75rem; text-align: center; }
-.crack-stat-val { font-size: 1.3rem; font-weight: 700; color: var(--green); font-family: var(--mono); }
-.crack-stat-lbl { font-family: var(--mono); font-size: 0.58rem; letter-spacing: 0.1em; color: var(--text-faint); margin-top: 0.2rem; }
-.crack-unsupported { font-family: var(--mono); font-size: 0.72rem; color: var(--text-faint); text-align: center; padding: 1rem 0.5rem; line-height: 1.8; }
-
-/* GENERATE */
-.gen-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0.75rem; }
-.gen-row { background: var(--bg3); border: 1px solid var(--border); padding: 0.85rem 1rem; display: flex; flex-direction: column; gap: 0.3rem; }
-.gen-algo { font-family: var(--mono); font-size: 0.65rem; letter-spacing: 0.2em; color: var(--green); text-transform: uppercase; }
-.gen-hash { font-family: var(--mono); font-size: 0.72rem; color: var(--text-dim); word-break: break-all; cursor: pointer; transition: color 0.2s; }
+.crack-progress-wrap { background: var(--surface-2); border: 1px solid var(--border-subtle); height: 8px; margin: 0 0 0.844rem; overflow: hidden; }
+.crack-progress-bar { height: 100%; width: 0; background: linear-gradient(90deg, var(--gold), var(--gold-bright)); transition: width 0.08s linear; }
+.crack-live { font-family: var(--font-mono); font-size: 0.878rem; color: var(--gold-light); min-height: 1.688rem; text-align: center; letter-spacing: 0.08em; margin-bottom: 0.45rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.crack-counter { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--text-muted); text-align: center; letter-spacing: 0.1em; }
+.crack-result { margin-top: 1.688rem; padding: 1.688rem; background: var(--gold-a06); border: 1px solid var(--gold-light); display: none; position: relative; overflow: hidden; }
+.crack-result::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--gold-light), transparent); }
+.crack-result-label { font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: 0.28em; color: var(--gold-light); text-transform: uppercase; margin-bottom: 0.675rem; }
+.crack-result-plain { font-family: var(--font-mono); font-size: clamp(1.575rem, 4vw, 2.475rem); font-weight: 700; color: var(--text); letter-spacing: 0.06em; word-break: break-all; margin-bottom: 0.45rem; }
+.crack-result-sub { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--text-muted); }
+.crack-fail { margin-top: 1.688rem; padding: 1.35rem; background: var(--surface-2); border: 1px solid var(--border-subtle); display: none; text-align: center; }
+.crack-fail-label { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--text-muted); letter-spacing: 0.08em; }
+.crack-stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 0.844rem; margin-top: 1.406rem; display: none; }
+.crack-stat { background: var(--surface-2); border: 1px solid var(--border-subtle); padding: 0.844rem; text-align: center; }
+.crack-stat-val { font-size: 1.463rem; font-weight: 700; color: var(--gold-light); font-family: var(--font-mono); }
+.crack-stat-lbl { font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: 0.1em; color: var(--text-muted); margin-top: 0.225rem; }
+.crack-unsupported { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--text-muted); text-align: center; padding: 1.125rem 0.562rem; line-height: 1.8; }
+.gen-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0.844rem; }
+.gen-row { background: var(--surface-2); border: 1px solid var(--border-subtle); padding: 0.956rem 1.125rem; display: flex; flex-direction: column; gap: 0.337rem; }
+.gen-algo { font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: 0.2em; color: var(--gold-light); text-transform: uppercase; }
+.gen-hash { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--text-muted); word-break: break-all; cursor: pointer; transition: color 0.2s; }
 .gen-hash:hover { color: var(--text); }
-.gen-copy { font-family: var(--mono); font-size: 0.6rem; letter-spacing: 0.1em; color: var(--text-faint); margin-top: 0.1rem; }
-
-/* PLAINTEXT INPUT */
-.plaintext-row { display: flex; gap: 0.75rem; margin-bottom: 1rem; }
-input.plain-input {
-  flex: 1; background: var(--bg3); border: 1px solid var(--border-green);
-  color: var(--text); font-family: var(--mono); font-size: 0.9rem;
-  padding: 0.7rem 1rem; outline: none; transition: border-color 0.2s;
-}
-input.plain-input:focus { border-color: var(--green); }
-input.plain-input::placeholder { color: var(--text-faint); }
-
-/* SPINNER */
-.spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--border); border-top-color: var(--green); border-radius: 50%; animation: spin 0.6s linear infinite; margin-right: 0.5rem; vertical-align: middle; }
-@keyframes spin { to { transform: rotate(360deg); } }
-
-/* EMPTY STATE */
-.empty-state { text-align: center; padding: 3rem 1rem; }
-.empty-state-icon { font-size: 3rem; opacity: 0.15; margin-bottom: 1rem; }
-.empty-state-text { font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.1em; color: var(--text-faint); }
-
-/* TOAST */
-.toast {
-  position: fixed; bottom: 2rem; right: 2rem; z-index: 999;
-  font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.1em;
-  background: var(--bg2); border: 1px solid var(--green);
-  color: var(--green); padding: 0.7rem 1.2rem;
-  transform: translateY(100px); opacity: 0; transition: all 0.3s;
-  pointer-events: none;
-}
-.toast.show { transform: translateY(0); opacity: 1; }
-
-/* EXPORT BAR */
-.export-bar { display: flex; gap: 0.6rem; justify-content: flex-end; margin-bottom: 1rem; }
-.export-bar .btn { font-size: 0.65rem; padding: 0.45rem 1rem; letter-spacing: 0.12em; }
-
-/* FOOTER */
-footer { border-top: 1px solid var(--border); padding: 1.5rem 2.5rem; text-align: center; font-family: var(--mono); font-size: 0.65rem; letter-spacing: 0.15em; color: var(--text-faint); }
-footer a { color: var(--green); text-decoration: none; }
-
+.gen-copy { font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: 0.1em; color: var(--text-muted); margin-top: 0.113rem; }
+.plaintext-row { display: flex; gap: 0.844rem; margin-bottom: 1.125rem; }
+input.plain-input { flex: 1; font-size: 1.012rem; }
 @media (max-width: 600px) {
-  nav { padding: 0.9rem 1.2rem; }
-  .main { padding: 2rem 1rem 4rem; }
-  .input-row { flex-direction: column; }
-  .btn { padding: 0.8rem; }
   .byte-stats { grid-template-columns: repeat(2,1fr); }
-  .hero { padding: 3.5rem 1.2rem 3rem; }
 }
-
-
-html { font-size: 18px; }
-
 </style>
-<link rel="stylesheet" href="tools.css">
 </head>
 <body>
 
-<nav>
-  <a href="../index.html" class="nav-back">← Back to Portfolio</a>
-  <span class="nav-center">Temple Tools</span>
-  <span class="nav-right">Hash Analyzer</span>
-</nav>
+<a class="skip-link" href="#main">Skip to content</a>
 
-<section class="hero">
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="site-wordmark" href="/">Brian Temple</a>
+    <nav class="site-nav" aria-label="Primary">
+      <ul class="site-nav__list">
+        <li class="site-nav__item--home"><a class="site-nav__link" href="/">Portfolio</a></li>
+        <li><a class="site-nav__link" href="/career.html">Career</a></li>
+        <li><a class="site-nav__link" href="/ai-security.html">AI Security</a></li>
+        <li><a class="site-nav__link" href="/tools/">Tools</a></li>
+        <li><a class="site-nav__link" href="/#game-section">Lab</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<div class="hero">
   <canvas class="hero-canvas" id="heroCanvas"></canvas>
   <div class="hero-content">
+    <a class="tool-back" href="/tools/"><span aria-hidden="true">←</span> Temple Tools</a>
     <div class="hero-label">Tool 01 / Hash Analysis</div>
     <h1 class="hero-title">Hash Analyzer</h1>
     <p class="hero-sub">Identify · Entropy · Breach Check · Generate · Crack</p>
   </div>
-</section>
+</div>
 
-<main class="main">
+<div class="main">
 
   <!-- INPUT PANEL -->
   <div class="panel">
-    <div class="section-label">Input Hash</div>
+    <h2 class="section-label" id="hashInput-lbl">Input Hash</h2>
     <div class="input-row">
-      <textarea class="hash-input" id="hashInput" placeholder="Paste a hash string here… e.g. 5f4dcc3b5aa765d61d8327deb882cf99" spellcheck="false"></textarea>
+      <textarea class="hash-input" id="hashInput" aria-labelledby="hashInput-lbl" placeholder="Paste a hash string here… e.g. 5f4dcc3b5aa765d61d8327deb882cf99" spellcheck="false"></textarea>
       <button class="btn" id="analyzeBtn">Analyze</button>
     </div>
   </div>
@@ -309,25 +155,25 @@ html { font-size: 18px; }
 
     <!-- TABS -->
     <div class="tabs">
-      <div class="tab active" data-tab="types">Hash Types</div>
-      <div class="tab" data-tab="entropy">Entropy</div>
-      <div class="tab" data-tab="hibp">Breach Check</div>
-      <div class="tab" data-tab="generate">Generate</div>
-      <div class="tab" data-tab="crack">Crack</div>
+      <button type="button" class="tab active" data-tab="types">Hash Types</button>
+      <button type="button" class="tab" data-tab="entropy">Entropy</button>
+      <button type="button" class="tab" data-tab="hibp">Breach Check</button>
+      <button type="button" class="tab" data-tab="generate">Generate</button>
+      <button type="button" class="tab" data-tab="crack">Crack</button>
     </div>
 
     <!-- TYPES TAB -->
     <div id="tab-types" class="tab-content panel">
-      <div class="panel-title">Possible Hash Types</div>
+      <h2 class="panel-title">Possible Hash Types</h2>
       <div id="typeGrid" class="type-grid"></div>
     </div>
 
     <!-- ENTROPY TAB -->
     <div id="tab-entropy" class="tab-content panel" style="display:none">
-      <div class="panel-title">Byte Entropy Analysis</div>
+      <h2 class="panel-title">Byte Entropy Analysis</h2>
       <div class="entropy-display">
         <div class="entropy-value" id="entropyVal">—</div>
-        <div class="entropy-label">bits / byte<br><span style="font-size:0.65rem;opacity:0.5">(max 8.0)</span></div>
+        <div class="entropy-label">bits / byte<br><span style="font-size:var(--fs-label);color:var(--text-muted)">(max 8.0)</span></div>
       </div>
       <div class="entropy-bar-wrap"><div class="entropy-bar" id="entropyBar"></div></div>
       <canvas id="byteChart"></canvas>
@@ -341,16 +187,16 @@ html { font-size: 18px; }
 
     <!-- HIBP TAB -->
     <div id="tab-hibp" class="tab-content panel" style="display:none">
-      <div class="panel-title">Have I Been Pwned — k-Anonymity Check</div>
+      <h2 class="panel-title">Have I Been Pwned — k-Anonymity Check</h2>
       <div id="hibpResult"></div>
       <div class="hibp-note">⚠ Only SHA-1 hashes can be checked. The first 5 chars of the hash are sent to HIBP — your full hash is never transmitted.</div>
     </div>
 
     <!-- GENERATE TAB -->
     <div id="tab-generate" class="tab-content panel" style="display:none">
-      <div class="panel-title">Generate Hashes from Plaintext</div>
+      <h2 class="panel-title" id="plainInput-lbl">Generate Hashes from Plaintext</h2>
       <div class="plaintext-row">
-        <input type="text" class="plain-input" id="plainInput" placeholder="Enter plaintext to hash…">
+        <input type="text" class="plain-input" id="plainInput" aria-labelledby="plainInput-lbl" placeholder="Enter plaintext to hash…">
         <button class="btn" id="genBtn">Generate</button>
       </div>
       <div id="genGrid" class="gen-grid"></div>
@@ -358,12 +204,12 @@ html { font-size: 18px; }
 
     <!-- CRACK TAB -->
     <div id="tab-crack" class="tab-content panel" style="display:none">
-      <div class="panel-title">Dictionary Attack — Wordlist Crack</div>
+      <h2 class="panel-title">Dictionary Attack — Wordlist Crack</h2>
       <div id="crackUnsupported" class="crack-unsupported" style="display:none">
         ⚠ Only MD5 (32 chars), SHA-1 (40 chars), and SHA-256 (64 chars) are supported.<br>Paste a supported hash above and re-analyze.
       </div>
-      <div id="crackReadyRow" style="margin-bottom:1.25rem">
-        <button class="btn" id="crackBtn" style="width:100%;padding:0.85rem 0">Start Crack — 500 Word Dictionary</button>
+      <div id="crackReadyRow" style="margin-bottom:1.406rem">
+        <button class="btn" id="crackBtn" style="width:100%;padding:0.956rem 0">Start Crack — 500 Word Dictionary</button>
       </div>
       <div class="crack-state-label">Status</div>
       <div class="crack-state-value" id="crackStateVal">READY</div>
@@ -393,18 +239,32 @@ html { font-size: 18px; }
     <div class="empty-state-text">Paste a hash above and click Analyze</div>
   </div>
 
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite">Copied to clipboard</div>
 </main>
 
-<footer>
-  <a href="../index.html">Temple Tools</a> &nbsp;/&nbsp; Hash Analyzer &nbsp;&nbsp;·&nbsp;&nbsp; HIBP API · SubtleCrypto · Client-Side Only
+<footer class="site-footer">
+  <div class="site-footer__inner">
+    <nav class="site-footer__nav" aria-label="Footer">
+      <ul>
+        <li><a href="/">Portfolio</a></li>
+        <li><a href="/career.html">Career</a></li>
+        <li><a href="/ai-security.html">AI Security</a></li>
+        <li><a href="/tools/">Tools</a></li>
+        <li><a href="/#contact">Contact</a></li>
+      </ul>
+    </nav>
+    <p class="site-footer__note"><a href="../index.html">Temple Tools</a> &nbsp;/&nbsp; Hash Analyzer &nbsp;&nbsp;·&nbsp;&nbsp; HIBP API · SubtleCrypto · Client-Side Only</p>
+    <p class="site-footer__legal">&copy; 2026 Brian Temple &nbsp;&middot;&nbsp; Towaco, New Jersey</p>
+  </div>
 </footer>
-
-<div class="toast" id="toast">Copied to clipboard</div>
 
 <script>
 // ── HERO CANVAS ──────────────────────────────────────────────
 (function() {
   const c = document.getElementById('heroCanvas');
+  if (!c || matchMedia('(prefers-reduced-motion: reduce)').matches) return; // decorative: off under reduced motion
   const ctx = c.getContext('2d');
   const chars = '0123456789ABCDEF';
   let cols, drops;
@@ -415,9 +275,9 @@ html { font-size: 18px; }
   }
   resize(); window.addEventListener('resize', resize);
   setInterval(() => {
-    ctx.fillStyle = 'rgba(10,10,12,0.07)';
+    ctx.fillStyle = 'rgba(15,22,35,0.07)';
     ctx.fillRect(0,0,c.width,c.height);
-    ctx.fillStyle = 'rgba(0,255,136,0.6)';
+    ctx.fillStyle = 'rgba(184,147,58,0.6)';
     ctx.font = '13px monospace';
     drops.forEach((y,i) => {
       ctx.fillText(chars[Math.floor(Math.random()*chars.length)], i*16, y*16);
@@ -529,7 +389,7 @@ function analyze() {
     grid.innerHTML = matches.map(t => `
       <div class="type-card match">
         <div class="type-card-name">${t.name}</div>
-        <div class="type-card-bits">${t.bits}<span style="font-size:0.7rem;opacity:0.5"> bit</span></div>
+        <div class="type-card-bits">${t.bits}<span style="font-size:var(--fs-label);color:var(--text-muted)"> bit</span></div>
         <div class="type-card-conf">✓ Regex match</div>
       </div>`).join('');
   }
@@ -559,10 +419,10 @@ async function runHIBP(hash) {
   const el = document.getElementById('hibpResult');
   const isSHA1 = /^[0-9a-f]{40}$/i.test(hash);
   if (!isSHA1) {
-    el.innerHTML = `<div class="hibp-status"><div class="hibp-icon" style="opacity:0.4">🔒</div><div class="hibp-text"><div class="hibp-headline" style="color:var(--text-dim)">SHA-1 Required</div><div class="hibp-sub">HIBP k-anonymity check only works with 40-char SHA-1 hashes.</div></div></div>`;
+    el.innerHTML = `<div class="hibp-status"><div class="hibp-icon" style="opacity:0.4">🔒</div><div class="hibp-text"><div class="hibp-headline" style="color:var(--text-muted)">SHA-1 Required</div><div class="hibp-sub">HIBP k-anonymity check only works with 40-char SHA-1 hashes.</div></div></div>`;
     return;
   }
-  el.innerHTML = `<div class="hibp-status"><span class="spinner"></span><span style="font-family:var(--mono);font-size:0.78rem;color:var(--text-dim)">Querying HIBP API…</span></div>`;
+  el.innerHTML = `<div class="hibp-status"><span class="spinner"></span><span style="font-family:var(--font-mono);font-size:0.878rem;color:var(--text-muted)">Querying HIBP API…</span></div>`;
   try {
     const prefix = hash.substring(0,5).toUpperCase();
     const suffix = hash.substring(5).toUpperCase();
@@ -584,7 +444,7 @@ async function runHIBP(hash) {
       el.innerHTML = `<div class="hibp-status hibp-pwned"><div class="hibp-icon">🚨</div><div class="hibp-text"><div class="hibp-headline">PWNED — Widely Exposed</div><div class="hibp-sub">Found ${count.toLocaleString()} times. Do not use this password.</div></div><div class="hibp-count">${count.toLocaleString()}</div></div>`;
     }
   } catch(e) {
-    el.innerHTML = `<div class="hibp-status"><div class="hibp-icon" style="opacity:0.4">⚡</div><div class="hibp-text"><div class="hibp-headline" style="color:var(--text-dim)">Check Failed</div><div class="hibp-sub">Could not reach HIBP API. Check network/CORS.</div></div></div>`;
+    el.innerHTML = `<div class="hibp-status"><div class="hibp-icon" style="opacity:0.4">⚡</div><div class="hibp-text"><div class="hibp-headline" style="color:var(--text-muted)">Check Failed</div><div class="hibp-sub">Could not reach HIBP API. Check network/CORS.</div></div></div>`;
   }
 }
 
@@ -602,7 +462,7 @@ async function generateHashes() {
   const plain = document.getElementById('plainInput').value;
   if (!plain) return;
   const grid = document.getElementById('genGrid');
-  grid.innerHTML = '<div style="font-family:var(--mono);font-size:0.75rem;color:var(--text-faint)"><span class="spinner"></span> Computing…</div>';
+  grid.innerHTML = '<div style="font-family:var(--font-mono);font-size:0.844rem;color:var(--text-muted)"><span class="spinner"></span> Computing…</div>';
   const algos = [
     ['SHA-1',    'SHA-1'],
     ['SHA-256',  'SHA-256'],

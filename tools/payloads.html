@@ -25,134 +25,68 @@
 <meta name="twitter:description" content="A reference library of security testing payloads for XSS, SQL injection, path traversal and more.">
 <meta name="twitter:image" content="https://templeofdoom085.github.io/img/og-image.jpg">
 <title>Payload Library — Temple Tools</title>
-<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/tokens.css">
+<link rel="stylesheet" href="/assets/css/shell.css">
+<link rel="stylesheet" href="/tools/tools.css">
 <style>
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-:root {
-  --bg: #0a0a0c; --bg2: #0d0d10; --bg3: #111116;
-  --c: #ff4d4d; --c-dim: rgba(255,77,77,0.08); --c-mid: rgba(255,77,77,0.3);
-  --gold: #c8a96e; --text: #f5f2ec;
-  --text-dim: rgba(245,242,236,0.5); --text-faint: rgba(245,242,236,0.2);
-  --border: rgba(255,255,255,0.06); --border-c: rgba(255,77,77,0.2);
-  --mono: 'Share Tech Mono', monospace; --head: 'Rajdhani', sans-serif;
-  --red: #ff4d4d; --green: #00ff88; --orange: #ff7722; --yellow: #ffd700;
-  --cyan: #00c8ff; --teal: #00d4aa; --purple: #bf7fff;
-}
-html { scroll-behavior: smooth; }
-body { font-family: var(--head); background: var(--bg); color: var(--text); overflow-x: hidden; min-height: 100vh; }
-nav {
-  position: sticky; top: 0; z-index: 100;
-  display: flex; justify-content: space-between; align-items: center;
-  padding: 1rem 2.5rem; background: rgba(10,10,12,0.92); backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--border-c);
-}
-.nav-back { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.12em; color: var(--c); text-decoration: none; transition: opacity 0.2s; }
-.nav-back:hover { opacity: 0.7; }
-.nav-center { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.3em; color: var(--text-faint); text-transform: uppercase; }
-.nav-right { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.2em; color: var(--c); text-transform: uppercase; }
-
-.hero { padding: 4.5rem 2.5rem 3.5rem; text-align: center; border-bottom: 1px solid var(--border-c); }
-.hero-label { font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.3em; color: var(--c); text-transform: uppercase; margin-bottom: 1.2rem; }
-.hero-title {
-  font-size: clamp(2.4rem, 5.5vw, 4.5rem); font-weight: 700; letter-spacing: 0.08em;
-  text-transform: uppercase; line-height: 1; color: var(--c);
-  text-shadow: 0 0 40px rgba(255,77,77,0.4); animation: glitch 5s infinite;
-}
-@keyframes glitch {
-  0%,91%,100% { text-shadow: 0 0 40px rgba(255,77,77,0.4); transform: none; }
-  92% { text-shadow: -2px 0 rgba(255,77,77,0.9), 2px 0 rgba(0,200,255,0.3); transform: skewX(-1deg); }
-  93% { text-shadow: 2px 0 rgba(255,77,77,0.9), -2px 0 rgba(0,200,255,0.3); transform: skewX(0.5deg); }
-  94% { text-shadow: 0 0 40px rgba(255,77,77,0.4); transform: none; }
-}
-.hero-sub { font-family: var(--mono); font-size: 0.8rem; letter-spacing: 0.15em; color: var(--text-dim); margin-top: 1rem; }
-.hero-stats { display: flex; justify-content: center; gap: 3rem; margin-top: 2rem; flex-wrap: wrap; }
-.stat { text-align: center; }
-.stat-val { font-family: var(--mono); font-size: 2rem; color: var(--c); display: block; }
-.stat-lbl { font-family: var(--mono); font-size: 0.6rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--text-faint); }
-
-.main { max-width: 1100px; margin: 0 auto; padding: 2rem 1.5rem 5rem; }
-
-/* Search & filter bar */
-.search-wrap {
-  position: sticky; top: 56px; z-index: 90;
-  background: var(--bg); border-bottom: 1px solid var(--border); padding: 0.75rem 0;
-  margin-bottom: 1.5rem;
-}
-.search-input {
-  width: 100%; background: var(--bg2); border: 1px solid var(--border-c);
-  color: var(--text); font-family: var(--mono); font-size: 0.9rem;
-  padding: 0.7rem 1rem; outline: none; transition: border-color 0.2s; letter-spacing: 0.03em;
-}
-.search-input:focus { border-color: var(--c); }
-.search-input::placeholder { color: var(--text-faint); }
-.filter-tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.75rem; }
-.filter-tab {
-  font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase;
-  padding: 0.3rem 0.75rem; border: 1px solid var(--border); background: var(--bg2);
-  color: var(--text-dim); cursor: pointer; transition: all 0.15s;
-}
-.filter-tab:hover { border-color: var(--c); color: var(--c); }
-.filter-tab.active { border-color: var(--c); color: var(--c); background: var(--c-dim); }
-
-/* Cards */
-.cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 1rem; }
-.payload-card { background: var(--bg2); border: 1px solid var(--border); position: relative; overflow: hidden; }
-.payload-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--c-mid), transparent); }
-.card-header { display: flex; align-items: center; gap: 0.75rem; padding: 0.8rem 1rem 0; }
-.cat-badge {
-  font-family: var(--mono); font-size: 0.55rem; letter-spacing: 0.15em; text-transform: uppercase;
-  padding: 0.2rem 0.55rem; border: 1px solid; border-radius: 2px;
-}
-.cat-xss      { color: var(--red);    border-color: rgba(255,77,77,0.4);    background: rgba(255,77,77,0.07);    }
-.cat-sqli     { color: var(--orange); border-color: rgba(255,119,34,0.4);   background: rgba(255,119,34,0.07);   }
-.cat-cmdi     { color: var(--yellow); border-color: rgba(255,215,0,0.4);    background: rgba(255,215,0,0.07);    }
-.cat-path     { color: var(--teal);   border-color: rgba(0,212,170,0.4);    background: rgba(0,212,170,0.07);    }
-.cat-ssrf     { color: var(--cyan);   border-color: rgba(0,200,255,0.4);    background: rgba(0,200,255,0.07);    }
-.cat-xxe      { color: var(--purple); border-color: rgba(191,127,255,0.4);  background: rgba(191,127,255,0.07);  }
-.cat-ssti     { color: var(--green);  border-color: rgba(0,255,136,0.4);    background: rgba(0,255,136,0.07);    }
-.cat-redirect { color: var(--gold);   border-color: rgba(200,169,110,0.4);  background: rgba(200,169,110,0.07);  }
-.card-desc { font-family: var(--mono); font-size: 0.62rem; color: var(--text-faint); margin-left: auto; }
-.card-code { margin: 0.6rem 1rem; background: var(--bg3); border: 1px solid var(--border); padding: 0.65rem 0.8rem; overflow-x: auto; }
-.card-code pre { font-family: var(--mono); font-size: 0.72rem; color: var(--text); white-space: pre-wrap; word-break: break-all; }
-.card-footer { display: flex; align-items: center; justify-content: flex-end; padding: 0 1rem 0.8rem; }
-.copy-btn {
-  font-family: var(--mono); font-size: 0.6rem; letter-spacing: 0.1em; text-transform: uppercase;
-  padding: 0.25rem 0.75rem; border: 1px solid var(--border-c); background: none; color: var(--c);
-  cursor: pointer; transition: all 0.2s;
-}
-.copy-btn:hover { background: var(--c-dim); border-color: var(--c); }
-.copy-btn.copied { background: var(--c-dim); border-color: var(--c); }
-
-.no-results { font-family: var(--mono); font-size: 0.8rem; color: var(--text-faint); text-align: center; padding: 3rem; }
-
-footer { text-align: center; padding: 1.5rem; font-family: var(--mono); font-size: 0.62rem; color: var(--text-faint); letter-spacing: 0.12em; border-top: 1px solid var(--border); }
-
+.hero-stats { display: flex; justify-content: flex-start; gap: 3.375rem; margin-top: 2.25rem; flex-wrap: wrap; }
+.stat { text-align: left; }
+.stat-val { font-family: var(--font-mono); font-size: 2.25rem; color: var(--gold-light); display: block; }
+.stat-lbl { font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: 0.2em; text-transform: uppercase; color: var(--text-muted); }
+.search-wrap { position: sticky; top: var(--header-h); z-index: 90; background: var(--ink); border-bottom: 1px solid var(--border-subtle); padding: 0.844rem 0; margin-bottom: 1.688rem; }
+.search-input { width: 100%; font-size: 1.012rem; letter-spacing: 0.03em; }
+.filter-tabs { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.844rem; }
+.cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 1.125rem; }
+.payload-card { background: var(--surface-1); border: 1px solid var(--border-subtle); position: relative; overflow: hidden; }
+.payload-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--gold-a35), transparent); }
+.card-header { display: flex; align-items: center; gap: 0.844rem; padding: 0.9rem 1.125rem 0; }
+.cat-badge { font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: 0.15em; text-transform: uppercase; padding: 0.225rem 0.619rem; border: 1px solid; border-radius: 2px; }
+.cat-xss { color: var(--red); border-color: rgba(255,77,77,0.4); background: rgba(255,77,77,0.07); }
+.cat-sqli { color: var(--amber); border-color: rgba(255,119,34,0.4); background: rgba(255,119,34,0.07); }
+.cat-cmdi { color: var(--gold-light); border-color: rgba(255,215,0,0.4); background: rgba(255,215,0,0.07); }
+.cat-path { color: var(--neon); border-color: rgba(0,212,170,0.4); background: rgba(0,212,170,0.07); }
+.cat-ssrf { color: var(--neon); border-color: rgba(0,200,255,0.4); background: rgba(0,200,255,0.07); }
+.cat-xxe { color: var(--violet); border-color: rgba(191,127,255,0.4); background: rgba(191,127,255,0.07); }
+.cat-ssti { color: var(--green); border-color: rgba(0,255,136,0.4); background: rgba(0,255,136,0.07); }
+.cat-redirect { color: var(--gold); border-color: rgba(200,169,110,0.4); background: rgba(200,169,110,0.07); }
+.card-desc { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--text-muted); margin-left: auto; }
+.card-code { margin: 0.675rem 1.125rem; background: var(--surface-2); border: 1px solid var(--border-subtle); padding: 0.731rem 0.9rem; overflow-x: auto; }
+.card-code pre { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--text); white-space: pre-wrap; word-break: break-all; }
+.card-footer { display: flex; align-items: center; justify-content: flex-end; padding: 0 1.125rem 0.9rem; }
+.copy-btn.copied { background: var(--gold-a12); border-color: var(--gold-light); }
+.no-results { font-family: var(--font-mono); font-size: 0.9rem; color: var(--text-muted); text-align: center; padding: 3.375rem; }
 @media (max-width: 600px) {
-  nav { padding: 1rem 1.25rem; }
-  .hero { padding: 3rem 1.25rem 2.5rem; }
-  .hero-stats { gap: 1.5rem; }
-  .main { padding: 1.5rem 0.75rem 4rem; }
-  .search-wrap { top: 52px; padding: 0.6rem 0.75rem; }
+  .hero-stats { gap: 1.688rem; }
+  .search-wrap { padding: 0.675rem 0; }
   .cards-grid { grid-template-columns: 1fr; }
 }
-
-
-html { font-size: 18px; }
-
 </style>
-<link rel="stylesheet" href="tools.css">
 </head>
 <body>
 
-<nav>
-  <a class="nav-back" href="index.html">← tools</a>
-  <span class="nav-center">temple tools</span>
-  <span class="nav-right">payloads</span>
-</nav>
+<a class="skip-link" href="#main">Skip to content</a>
 
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="site-wordmark" href="/">Brian Temple</a>
+    <nav class="site-nav" aria-label="Primary">
+      <ul class="site-nav__list">
+        <li class="site-nav__item--home"><a class="site-nav__link" href="/">Portfolio</a></li>
+        <li><a class="site-nav__link" href="/career.html">Career</a></li>
+        <li><a class="site-nav__link" href="/ai-security.html">AI Security</a></li>
+        <li><a class="site-nav__link" href="/tools/">Tools</a></li>
+        <li><a class="site-nav__link" href="/#game-section">Lab</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
 <div class="hero">
-  <div class="hero-label">// temple tools — offensive reference</div>
-  <div class="hero-title">PAYLOADS</div>
+  <a class="tool-back" href="/tools/"><span aria-hidden="true">←</span> Temple Tools</a>
+    <div class="hero-label">// temple tools — offensive reference</div>
+  <h1 class="hero-title">PAYLOADS</h1>
   <div class="hero-sub">xss · sqli · cmdi · path traversal · ssrf · xxe · ssti · open redirect</div>
   <div class="hero-stats">
     <div class="stat"><span class="stat-val" id="total-count">75</span><span class="stat-lbl">Total Payloads</span></div>
@@ -163,6 +97,7 @@ html { font-size: 18px; }
 
 <div class="main">
   <div class="search-wrap">
+    <label class="visually-hidden" for="search-input">Search payloads</label>
     <input class="search-input" id="search-input" type="text" placeholder="Search payloads..." oninput="filterPayloads()" spellcheck="false">
     <div class="filter-tabs" id="filter-tabs"></div>
   </div>
@@ -171,7 +106,23 @@ html { font-size: 18px; }
   <div class="no-results" id="no-results" style="display:none;">No payloads match your search.</div>
 </div>
 
-<footer>temple tools — payload library &nbsp;·&nbsp; for authorized testing only &nbsp;·&nbsp; <a href="index.html" style="color:var(--c);text-decoration:none;">← all tools</a></footer>
+</main>
+
+<footer class="site-footer">
+  <div class="site-footer__inner">
+    <nav class="site-footer__nav" aria-label="Footer">
+      <ul>
+        <li><a href="/">Portfolio</a></li>
+        <li><a href="/career.html">Career</a></li>
+        <li><a href="/ai-security.html">AI Security</a></li>
+        <li><a href="/tools/">Tools</a></li>
+        <li><a href="/#contact">Contact</a></li>
+      </ul>
+    </nav>
+    <p class="site-footer__note">temple tools — payload library &nbsp;·&nbsp; for authorized testing only &nbsp;·&nbsp; <a href="index.html">← all tools</a></p>
+    <p class="site-footer__legal">&copy; 2026 Brian Temple &nbsp;&middot;&nbsp; Towaco, New Jersey</p>
+  </div>
+</footer>
 
 <script>
 const PAYLOADS = [
@@ -273,7 +224,7 @@ let activeCat = 'ALL';
 
 // Build filter tabs
 document.getElementById('filter-tabs').innerHTML = CATS.map(c =>
-  `<button class="filter-tab${c==='ALL'?' active':''}" onclick="setCat('${c}')">${c} <span style="opacity:0.5;font-size:0.55rem;">(${c==='ALL'?PAYLOADS.length:PAYLOADS.filter(p=>p.cat===c).length})</span></button>`
+  `<button class="chip filter-tab${c==='ALL'?' active':''}" onclick="setCat('${c}')">${c} <span style="color:var(--text-muted);font-size:var(--fs-label);">(${c==='ALL'?PAYLOADS.length:PAYLOADS.filter(p=>p.cat===c).length})</span></button>`
 ).join('');
 
 function setCat(cat) {
@@ -316,7 +267,7 @@ function filterPayloads() {
         </div>
         <div class="card-code"><pre>${escHtml(p.payload)}</pre></div>
         <div class="card-footer">
-          <button class="copy-btn" id="copybtn-${globalIdx}" onclick="copyPayload(${globalIdx})">Copy</button>
+          <button class="btn btn-sm copy-btn" id="copybtn-${globalIdx}" onclick="copyPayload(${globalIdx})">Copy</button>
         </div>
       </div>`;
   }).join('');

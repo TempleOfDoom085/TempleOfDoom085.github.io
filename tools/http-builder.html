@@ -25,189 +25,71 @@
 <meta name="twitter:description" content="Craft and send custom HTTP requests, then inspect the full response.">
 <meta name="twitter:image" content="https://templeofdoom085.github.io/img/og-image.jpg">
 <title>HTTP Request Builder — Temple Tools</title>
-<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/tokens.css">
+<link rel="stylesheet" href="/assets/css/shell.css">
+<link rel="stylesheet" href="/tools/tools.css">
 <style>
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-:root {
-  --bg: #0a0a0c; --bg2: #0d0d10; --bg3: #111116;
-  --green: #00ff88; --green-dim: rgba(0,255,136,0.12); --green-mid: rgba(0,255,136,0.35);
-  --cyan: #00d4ff; --red: #ff4455; --orange: #ff8c00; --gold: #c8a96e;
-  --text: #f5f2ec; --text-dim: rgba(245,242,236,0.5); --text-faint: rgba(245,242,236,0.2);
-  --border: rgba(255,255,255,0.06); --border-green: rgba(0,255,136,0.2);
-  --mono: 'Share Tech Mono', monospace; --head: 'Rajdhani', sans-serif;
-}
-html { scroll-behavior: smooth; }
-body { font-family: var(--head); background: var(--bg); color: var(--text); line-height: 1.6; overflow-x: hidden; min-height: 100vh; }
-
-nav {
-  position: sticky; top: 0; z-index: 100;
-  display: flex; justify-content: space-between; align-items: center;
-  padding: 1rem 2.5rem;
-  background: rgba(10,10,12,0.92); backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--border-green);
-}
-.nav-back { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.12em; color: var(--green); text-decoration: none; transition: opacity 0.2s; }
-.nav-back:hover { opacity: 0.7; }
-.nav-center { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.3em; color: var(--text-faint); text-transform: uppercase; }
-.nav-right { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.2em; color: var(--green); text-transform: uppercase; }
-
-.hero {
-  position: relative; overflow: hidden;
-  padding: 5rem 2.5rem 4rem; text-align: center;
-  border-bottom: 1px solid var(--border-green);
-}
-.hero-canvas { position: absolute; inset: 0; opacity: 0.15; }
-.hero-content { position: relative; z-index: 1; }
-.hero-label { font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.3em; color: var(--green); text-transform: uppercase; margin-bottom: 1.2rem; }
-.hero-title {
-  font-size: clamp(2.2rem, 5vw, 4rem); font-weight: 700; letter-spacing: 0.08em;
-  text-transform: uppercase; line-height: 1; color: var(--text);
-  text-shadow: 0 0 40px rgba(0,255,136,0.3);
-  animation: glitch 4s infinite;
-}
-@keyframes glitch {
-  0%,92%,100% { text-shadow: 0 0 40px rgba(0,255,136,0.3); transform: none; }
-  93% { text-shadow: -2px 0 rgba(0,255,136,0.8), 2px 0 rgba(0,255,136,0.4); transform: skewX(-1deg); }
-  94% { text-shadow: 2px 0 rgba(0,255,136,0.8), -2px 0 rgba(0,255,136,0.4); transform: skewX(1deg); }
-  95% { text-shadow: 0 0 40px rgba(0,255,136,0.3); transform: none; }
-}
-.hero-sub { font-family: var(--mono); font-size: 0.8rem; letter-spacing: 0.15em; color: var(--text-dim); margin-top: 1rem; }
-
-.main { max-width: 1000px; margin: 0 auto; padding: 3rem 1.5rem 5rem; }
-
-.panel {
-  background: var(--bg2); border: 1px solid var(--border);
-  padding: 1.75rem; margin-bottom: 1.25rem;
-  position: relative; overflow: hidden;
-}
-.panel::before {
-  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
-  background: linear-gradient(90deg, transparent, var(--green-mid), transparent);
-}
-.panel-title { font-size: 1rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 1.25rem; color: var(--text); }
-.section-label { font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.3em; color: var(--green); text-transform: uppercase; margin-bottom: 0.6rem; display: block; }
-
-input, textarea, select {
-  background: var(--bg3); border: 1px solid var(--border-green);
-  color: var(--text); font-family: var(--mono); font-size: 0.82rem;
-  padding: 0.65rem 0.9rem; outline: none; transition: border-color 0.2s, box-shadow 0.2s;
-  width: 100%;
-}
-input:focus, textarea:focus, select:focus { border-color: var(--green); box-shadow: 0 0 10px rgba(0,255,136,0.12); }
-input::placeholder, textarea::placeholder { color: var(--text-faint); }
-select option { background: var(--bg2); }
-
-.btn {
-  font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.15em; text-transform: uppercase;
-  padding: 0.6rem 1.4rem; background: transparent; border: 1px solid var(--green);
-  color: var(--green); cursor: pointer; transition: all 0.2s; white-space: nowrap;
-}
-.btn:hover { background: var(--green); color: var(--bg); box-shadow: 0 0 20px rgba(0,255,136,0.3); }
-.btn:active { transform: scale(0.97); }
-.btn-sm { font-size: 0.65rem; padding: 0.35rem 0.8rem; }
-.btn-ghost { border-color: var(--border); color: var(--text-dim); }
-.btn-ghost:hover { border-color: var(--text-dim); color: var(--text); background: transparent; box-shadow: none; }
-.btn-cyan { border-color: var(--cyan); color: var(--cyan); }
-.btn-cyan:hover { background: var(--cyan); color: var(--bg); box-shadow: 0 0 20px rgba(0,212,255,0.3); }
-.btn-send {
-  font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.2em; text-transform: uppercase;
-  padding: 0.8rem 2.5rem; background: var(--green); border: none;
-  color: var(--bg); cursor: pointer; transition: all 0.2s; font-weight: 700;
-}
-.btn-send:hover { box-shadow: 0 0 30px rgba(0,255,136,0.5); filter: brightness(1.1); }
+.btn-cyan { border-color: var(--neon); color: var(--neon); }
+.btn-cyan:hover { background: var(--neon); color: var(--ink); }
+.btn-send { min-height: var(--tap-min); font-family: var(--font-mono); font-size: 0.878rem; letter-spacing: 0.2em; text-transform: uppercase; padding: 0.9rem 2.812rem; background: var(--gold-light); border: none; color: var(--ink); cursor: pointer; transition: all 0.2s; font-weight: 700; }
+.btn-send:hover { background: var(--gold-bright); }
 .btn-send:disabled { opacity: 0.5; cursor: not-allowed; filter: none; }
-
-/* URL ROW */
-.url-row { display: flex; gap: 0.75rem; align-items: stretch; }
-.method-select { width: 120px; flex-shrink: 0; font-weight: 600; letter-spacing: 0.05em; }
-.url-input { flex: 1; }
-
-/* HEADERS TABLE */
+.url-row { display: flex; flex-wrap: wrap; gap: 0.844rem; align-items: stretch; }
+.method-select { width: 130px; flex-shrink: 0; letter-spacing: 0.05em; }
+.url-input { flex: 1 1 14rem; min-width: 0; width: auto; }
 .headers-table { width: 100%; border-collapse: collapse; }
-.headers-table td { padding: 0.35rem 0.4rem; }
+.headers-table td { padding: 0.394rem 0.45rem; }
 .headers-table td:first-child { width: 38%; }
 .headers-table td:last-child { width: 40px; text-align: center; }
-.del-btn {
-  background: transparent; border: 1px solid rgba(255,68,85,0.3); color: var(--red);
-  font-family: var(--mono); font-size: 0.7rem; cursor: pointer; padding: 0.3rem 0.6rem;
-  transition: all 0.2s;
-}
+.del-btn { background: transparent; border: 1px solid rgba(255,68,85,0.3); color: var(--red); font-family: var(--font-mono); font-size: var(--fs-label); cursor: pointer; padding: 0.337rem 0.675rem; transition: all 0.2s; }
 .del-btn:hover { background: rgba(255,68,85,0.15); }
-.preset-select { width: auto; display: inline-block; font-size: 0.72rem; padding: 0.35rem 0.6rem; border-color: var(--border); color: var(--text-dim); }
-
-/* RESPONSE */
-.res-status {
-  display: inline-block; font-family: var(--mono); font-size: 1.2rem; font-weight: 700;
-  padding: 0.3rem 0.8rem; border: 1px solid; margin-right: 1rem;
-}
-.res-2xx { color: var(--green); border-color: rgba(0,255,136,0.4); background: rgba(0,255,136,0.05); }
-.res-3xx { color: var(--cyan); border-color: rgba(0,212,255,0.4); background: rgba(0,212,255,0.05); }
-.res-4xx { color: var(--orange); border-color: rgba(255,140,0,0.4); background: rgba(255,140,0,0.05); }
+.preset-select { width: auto; display: inline-block; font-size: var(--fs-label); }
+.res-status { display: inline-block; font-family: var(--font-mono); font-size: 1.35rem; font-weight: 700; padding: 0.337rem 0.9rem; border: 1px solid; margin-right: 1.125rem; }
+.res-2xx { color: var(--green); border-color: rgba(74,217,138,0.45); background: rgba(74,217,138,0.06); }
+.res-3xx { color: var(--neon); border-color: rgba(0,212,255,0.4); background: rgba(0,212,255,0.05); }
+.res-4xx { color: var(--amber); border-color: rgba(255,140,0,0.4); background: rgba(255,140,0,0.05); }
 .res-5xx { color: var(--red); border-color: rgba(255,68,85,0.4); background: rgba(255,68,85,0.05); }
-.res-meta { font-family: var(--mono); font-size: 0.72rem; color: var(--text-dim); }
-
-pre.res-body {
-  background: var(--bg3); border: 1px solid var(--border);
-  padding: 1rem; font-family: var(--mono); font-size: 0.78rem;
-  white-space: pre-wrap; word-break: break-all; max-height: 400px; overflow-y: auto;
-  color: var(--text); margin-top: 1rem; line-height: 1.5;
-}
-.res-headers-list { font-family: var(--mono); font-size: 0.72rem; color: var(--text-dim); line-height: 1.8; }
-.res-headers-list span { color: var(--green); }
-
-/* HISTORY */
-.history-item {
-  display: flex; align-items: center; gap: 0.75rem;
-  padding: 0.55rem 0.75rem; border-bottom: 1px solid var(--border);
-  cursor: pointer; transition: background 0.15s; font-family: var(--mono); font-size: 0.72rem;
-}
-.history-item:hover { background: rgba(0,255,136,0.03); }
-.history-method { color: var(--green); min-width: 50px; }
-.history-url { color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
-.history-status { font-size: 0.68rem; }
-
-/* CORS WARNING */
-.cors-note {
-  background: rgba(255,140,0,0.06); border: 1px solid rgba(255,140,0,0.3);
-  color: var(--orange); font-family: var(--mono); font-size: 0.72rem;
-  padding: 0.75rem 1rem; margin-bottom: 1rem; line-height: 1.6;
-}
-
-/* CODE OUTPUT */
-.code-tabs { display: flex; gap: 0; margin-bottom: 0; border-bottom: 1px solid var(--border); }
-.code-tab {
-  font-family: var(--mono); font-size: 0.65rem; letter-spacing: 0.1em; text-transform: uppercase;
-  padding: 0.5rem 1rem; cursor: pointer; color: var(--text-dim);
-  border-bottom: 2px solid transparent; margin-bottom: -1px; transition: all 0.2s;
-}
+.res-meta { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--text-muted); }
+pre.res-body { background: var(--surface-2); border: 1px solid var(--border-subtle); padding: 1.125rem; font-family: var(--font-mono); font-size: 0.878rem; white-space: pre-wrap; word-break: break-all; max-height: 400px; overflow-y: auto; color: var(--text); margin-top: 1.125rem; line-height: 1.5; }
+.res-headers-list { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--text-muted); line-height: 1.8; }
+.res-headers-list span { color: var(--gold-light); }
+.history-item { width: 100%; min-height: var(--tap-min); background: none; border: 0; text-align: left; color: inherit; display: flex; align-items: center; gap: 0.844rem; padding: 0.619rem 0.844rem; border-bottom: 1px solid var(--border-subtle); cursor: pointer; transition: background 0.15s; font-family: var(--font-mono); font-size: var(--fs-label); }
+.history-item:hover { background: var(--gold-a06); }
+.history-method { color: var(--gold-light); min-width: 50px; }
+.history-url { color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.history-status { font-size: var(--fs-label); }
+.cors-note { background: rgba(255,140,0,0.06); border: 1px solid rgba(255,140,0,0.3); color: var(--amber); font-family: var(--font-mono); font-size: var(--fs-label); padding: 0.844rem 1.125rem; margin-bottom: 1.125rem; line-height: 1.6; }
+.code-tabs { display: flex; gap: 0; margin-bottom: 0; border-bottom: 1px solid var(--border-subtle); }
+.code-tab { min-height: var(--tap-min); background: none; border: 0; border-bottom: 2px solid transparent; font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: 0.1em; text-transform: uppercase; padding: 0.562rem 1.125rem; cursor: pointer; color: var(--text-muted); border-bottom: 2px solid transparent; margin-bottom: -1px; transition: all 0.2s; }
 .code-tab:hover { color: var(--text); }
-.code-tab.active { color: var(--green); border-bottom-color: var(--green); }
-
-.toast {
-  position: fixed; bottom: 2rem; left: 50%; transform: translateX(-50%) translateY(80px);
-  background: var(--bg2); border: 1px solid var(--green); color: var(--green);
-  font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.1em;
-  padding: 0.7rem 1.5rem; z-index: 999; transition: transform 0.3s ease; pointer-events: none;
-}
-.toast.show { transform: translateX(-50%) translateY(0); }
-
-
-html { font-size: 18px; }
-
+.code-tab.active { color: var(--gold-light); border-bottom-color: var(--gold-light); }
 </style>
-<link rel="stylesheet" href="tools.css">
 </head>
 <body>
 
-<nav>
-  <a href="../index.html" class="nav-back">← Back to Portfolio</a>
-  <span class="nav-center">HTTP Builder</span>
-  <span class="nav-right">Tool 21</span>
-</nav>
+<a class="skip-link" href="#main">Skip to content</a>
 
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="site-wordmark" href="/">Brian Temple</a>
+    <nav class="site-nav" aria-label="Primary">
+      <ul class="site-nav__list">
+        <li class="site-nav__item--home"><a class="site-nav__link" href="/">Portfolio</a></li>
+        <li><a class="site-nav__link" href="/career.html">Career</a></li>
+        <li><a class="site-nav__link" href="/ai-security.html">AI Security</a></li>
+        <li><a class="site-nav__link" href="/tools/">Tools</a></li>
+        <li><a class="site-nav__link" href="/#game-section">Lab</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
 <div class="hero">
   <canvas class="hero-canvas" id="heroCanvas"></canvas>
   <div class="hero-content">
+    <a class="tool-back" href="/tools/"><span aria-hidden="true">←</span> Temple Tools</a>
     <div class="hero-label">// craft_and_fire</div>
     <h1 class="hero-title">HTTP REQUEST BUILDER</h1>
     <p class="hero-sub">Craft and fire HTTP requests in-browser</p>
@@ -218,23 +100,23 @@ html { font-size: 18px; }
 
   <!-- REQUEST PANEL -->
   <div class="panel">
-    <div class="panel-title">Request</div>
+    <h2 class="panel-title">Request</h2>
 
     <!-- Method + URL -->
-    <div class="section-label">// Endpoint</div>
-    <div class="url-row" style="margin-bottom:1.25rem">
-      <select class="method-select" id="method" onchange="onMethodChange()">
+    <div class="section-label" id="endpoint-lbl">// Endpoint</div>
+    <div class="url-row" style="margin-bottom:1.406rem">
+      <select class="method-select" id="method" aria-label="HTTP method" onchange="onMethodChange()">
         <option>GET</option><option>POST</option><option>PUT</option>
         <option>PATCH</option><option>DELETE</option><option>HEAD</option><option>OPTIONS</option>
       </select>
-      <input type="url" class="url-input" id="url" placeholder="https://api.example.com/endpoint">
+      <input type="url" class="url-input" id="url" aria-labelledby="endpoint-lbl" placeholder="https://api.example.com/endpoint">
     </div>
 
     <!-- Headers -->
     <div class="section-label">// Headers</div>
-    <div style="margin-bottom:0.6rem;display:flex;gap:0.6rem;align-items:center;flex-wrap:wrap;">
+    <div style="margin-bottom:0.675rem;display:flex;gap:0.675rem;align-items:center;flex-wrap:wrap;">
       <button class="btn btn-sm btn-ghost" onclick="addHeader()">+ Add Header</button>
-      <select class="preset-select" id="presetSelect" onchange="addPreset()">
+      <select class="preset-select" id="presetSelect" aria-label="Preset headers" onchange="addPreset()">
         <option value="">— Preset headers —</option>
         <option value="Content-Type|application/json">Content-Type: application/json</option>
         <option value="Content-Type|application/x-www-form-urlencoded">Content-Type: form-urlencoded</option>
@@ -251,13 +133,13 @@ html { font-size: 18px; }
     </table>
 
     <!-- Body -->
-    <div id="bodySection" style="margin-top:1.25rem;display:none;">
-      <div class="section-label">// Request Body</div>
-      <textarea id="reqBody" rows="7" placeholder='{"key": "value"}'></textarea>
+    <div id="bodySection" style="margin-top:1.406rem;display:none;">
+      <div class="section-label" id="reqBody-lbl">// Request Body</div>
+      <textarea id="reqBody" aria-labelledby="reqBody-lbl" rows="7" placeholder='{"key": "value"}'></textarea>
     </div>
 
     <!-- Send -->
-    <div style="margin-top:1.5rem;display:flex;gap:0.75rem;align-items:center;flex-wrap:wrap;">
+    <div style="margin-top:1.688rem;display:flex;gap:0.844rem;align-items:center;flex-wrap:wrap;">
       <button class="btn-send" id="sendBtn" onclick="sendRequest()">Send Request</button>
       <button class="btn btn-sm btn-ghost" onclick="clearAll()">Clear</button>
     </div>
@@ -271,11 +153,11 @@ html { font-size: 18px; }
 
   <!-- RESPONSE PANEL -->
   <div class="panel" id="responsePanel" style="display:none;">
-    <div class="panel-title">Response</div>
-    <div style="display:flex;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:1.25rem;">
+    <h2 class="panel-title">Response</h2>
+    <div style="display:flex;align-items:center;flex-wrap:wrap;gap:1.125rem;margin-bottom:1.406rem;">
       <span class="res-status" id="resStatus"></span>
       <span class="res-meta" id="resMeta"></span>
-      <div style="margin-left:auto;display:flex;gap:0.5rem;">
+      <div style="margin-left:auto;display:flex;gap:0.562rem;">
         <button class="btn btn-sm btn-ghost" onclick="copyResponse()">Copy Body</button>
         <button class="btn btn-sm btn-cyan" onclick="showCode('curl')">cURL</button>
         <button class="btn btn-sm btn-cyan" onclick="showCode('fetch')">JS Fetch</button>
@@ -284,7 +166,7 @@ html { font-size: 18px; }
 
     <!-- Response headers -->
     <div class="section-label">// Response Headers</div>
-    <div class="res-headers-list" id="resHeaders" style="margin-bottom:1rem;"></div>
+    <div class="res-headers-list" id="resHeaders" style="margin-bottom:1.125rem;"></div>
 
     <!-- Response body -->
     <div class="section-label">// Response Body</div>
@@ -298,22 +180,38 @@ html { font-size: 18px; }
       <button class="code-tab" onclick="switchCodeTab('fetch',this)">JS Fetch</button>
     </div>
     <pre class="res-body" id="codeOutput"></pre>
-    <div style="margin-top:0.75rem;">
+    <div style="margin-top:0.844rem;">
       <button class="btn btn-sm" onclick="copyCode()">Copy</button>
-      <button class="btn btn-sm btn-ghost" style="margin-left:0.5rem;" onclick="document.getElementById('codePanel').style.display='none'">Close</button>
+      <button class="btn btn-sm btn-ghost" style="margin-left:0.562rem;" onclick="document.getElementById('codePanel').style.display='none'">Close</button>
     </div>
   </div>
 
   <!-- HISTORY PANEL -->
   <div class="panel" id="historyPanel">
-    <div class="panel-title">Request History</div>
-    <div id="historyList"><p style="font-family:var(--mono);font-size:0.75rem;color:var(--text-faint);">No history yet.</p></div>
-    <button class="btn btn-sm btn-ghost" style="margin-top:1rem;" onclick="clearHistory()">Clear History</button>
+    <h2 class="panel-title">Request History</h2>
+    <div id="historyList"><p style="font-family:var(--font-mono);font-size:0.844rem;color:var(--text-muted);">No history yet.</p></div>
+    <button class="btn btn-sm btn-ghost" style="margin-top:1.125rem;" onclick="clearHistory()">Clear History</button>
   </div>
 
 </div>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+</main>
+
+<footer class="site-footer">
+  <div class="site-footer__inner">
+    <nav class="site-footer__nav" aria-label="Footer">
+      <ul>
+        <li><a href="/">Portfolio</a></li>
+        <li><a href="/career.html">Career</a></li>
+        <li><a href="/ai-security.html">AI Security</a></li>
+        <li><a href="/tools/">Tools</a></li>
+        <li><a href="/#contact">Contact</a></li>
+      </ul>
+    </nav>
+    <p class="site-footer__legal">&copy; 2026 Brian Temple &nbsp;&middot;&nbsp; Towaco, New Jersey</p>
+  </div>
+</footer>
 
 <script src="../assets/js/escape.js"></script>
 <script>
@@ -326,9 +224,9 @@ function addHeader(key='', val='') {
   const tbody = document.getElementById('headersBody');
   const tr = document.createElement('tr');
   tr.innerHTML = `
-    <td><input type="text" placeholder="Header name" value="${esc(key)}"></td>
-    <td><input type="text" placeholder="Value" value="${esc(val)}"></td>
-    <td><button class="del-btn" onclick="this.closest('tr').remove()">✕</button></td>
+    <td><input type="text" placeholder="Header name" aria-label="Header name" value="${esc(key)}"></td>
+    <td><input type="text" placeholder="Value" aria-label="Header value" value="${esc(val)}"></td>
+    <td><button type="button" class="del-btn" aria-label="Remove header" onclick="this.closest('tr').remove()">✕</button></td>
   `;
   tbody.appendChild(tr);
 }
@@ -503,16 +401,16 @@ function getHistory() {
 function renderHistory() {
   const hist = getHistory();
   const list = document.getElementById('historyList');
-  if (!hist.length) { list.innerHTML = '<p style="font-family:var(--mono);font-size:0.75rem;color:var(--text-faint);">No history yet.</p>'; return; }
+  if (!hist.length) { list.innerHTML = '<p style="font-family:var(--font-mono);font-size:0.844rem;color:var(--text-muted);">No history yet.</p>'; return; }
   // Entries come from localStorage: escape everything so old/malicious entries render inert.
   list.innerHTML = hist.map((h, i) => {
     const st = Number(h.status) || 0;
     return `
-    <div class="history-item" data-idx="${i}">
+    <button type="button" class="history-item" data-idx="${i}">
       <span class="history-method">${esc(h.method)}</span>
       <span class="history-url">${esc(h.url)}</span>
       <span class="history-status res-${st<300?'2xx':st<400?'3xx':st<500?'4xx':'5xx'}">${st}</span>
-    </div>
+    </button>
   `;
   }).join('');
   list.querySelectorAll('.history-item').forEach(el => el.addEventListener('click', () => loadHistory(Number(el.dataset.idx))));
@@ -554,6 +452,7 @@ function showToast(msg) {
 
 // ---- HERO CANVAS ----
 function initCanvas() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; // decorative: off under reduced motion
   const c = document.getElementById('heroCanvas');
   const ctx = c.getContext('2d');
   c.width = c.offsetWidth; c.height = c.offsetHeight;

@@ -25,199 +25,131 @@
 <meta name="twitter:description" content="Watch brute force, dictionary and rainbow table attacks race against the same password hash.">
 <meta name="twitter:image" content="https://templeofdoom085.github.io/img/og-image.jpg">
 <title>Password Cracker Race — Temple Tools</title>
-<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/tokens.css">
+<link rel="stylesheet" href="/assets/css/shell.css">
+<link rel="stylesheet" href="/tools/tools.css">
 <style>
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{
-  --bg:#0a0a0c;--bg2:#0d0d10;--bg3:#111116;
-  --green:#00ff88;--cyan:#00d4ff;--gold:#c8a96e;
-  --red:#ff4455;--orange:#ff8c00;--purple:#b96eff;
-  --text:#f5f2ec;--dim:rgba(245,242,236,.5);--faint:rgba(245,242,236,.15);
-  --mono:'Share Tech Mono',monospace;--head:'Rajdhani',sans-serif;
-  --border:rgba(255,255,255,.07);
+.input-section { background: var(--surface-1); border: 1px solid var(--border-subtle); padding: 2.25rem; margin-bottom: 2.25rem; }
+.input-label { font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: .22em; color: var(--gold); margin-bottom: 0.844rem; display: block; }
+.presets { display: flex; gap: 0.562rem; flex-wrap: wrap; align-items: center; }
+.preset-lbl { font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: .14em; color: var(--text-muted); }
+.input-note { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--text-muted); margin-top: 0.844rem; line-height: 1.6; }
+.race-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 1.35rem; margin-bottom: 2.25rem; }
+@media(max-width:700px) {
+  .race-grid { grid-template-columns: 1fr; }
 }
-html{scroll-behavior:smooth}
-body{font-family:var(--head);background:var(--bg);color:var(--text);overflow-x:hidden;cursor:none;min-height:100vh}
-@media(pointer:coarse){body{cursor:auto}#cursor{display:none!important}}
-::-webkit-scrollbar{width:3px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--gold)}
-#cursor{position:fixed;pointer-events:none;z-index:99999;width:8px;height:8px;border-radius:50%;background:rgba(200,169,110,.9);box-shadow:0 0 8px rgba(200,169,110,.5);transform:translate(-50%,-50%);transition:width .1s,height .1s}
-body.ch #cursor{width:13px;height:13px}
-
-nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:.65rem 1.8rem;background:rgba(10,10,12,.95);backdrop-filter:blur(12px);border-bottom:1px solid rgba(200,169,110,.12)}
-.nav-links{display:flex;gap:1.5rem}
-.nav-back{font-family:var(--mono);font-size:.6rem;letter-spacing:.14em;color:rgba(0,212,255,.65);text-decoration:none;transition:color .2s}
-.nav-back:hover{color:#00d4ff}
-.nav-center{position:absolute;left:50%;transform:translateX(-50%);text-align:center}
-.nav-title{display:block;font-family:var(--head);font-size:.85rem;font-weight:700;letter-spacing:.3em;color:rgba(245,242,236,.9);text-transform:uppercase}
-.nav-sub{display:block;font-family:var(--mono);font-size:.5rem;letter-spacing:.22em;color:rgba(200,169,110,.45)}
-
-main{padding-top:4rem;max-width:1000px;margin:0 auto;padding-left:1.5rem;padding-right:1.5rem;padding-bottom:4rem}
-
-.page-header{padding:2.5rem 0 2rem;text-align:center}
-.page-tag{font-family:var(--mono);font-size:.6rem;letter-spacing:.25em;color:rgba(0,212,255,.55)}
-.page-title{font-size:clamp(2rem,5vw,3rem);font-weight:700;letter-spacing:.05em;margin:.4rem 0 .75rem;line-height:1.1}
-.page-title em{font-style:normal;color:var(--gold)}
-.page-subtitle{font-family:var(--mono);font-size:.7rem;color:var(--dim);max-width:560px;margin:0 auto;line-height:1.7}
-
-/* INPUT SECTION */
-.input-section{background:var(--bg2);border:1px solid var(--border);padding:2rem;margin-bottom:2rem}
-.input-label{font-family:var(--mono);font-size:.6rem;letter-spacing:.22em;color:var(--gold);margin-bottom:.75rem;display:block}
-.input-row{display:flex;gap:1rem;align-items:center;flex-wrap:wrap;margin-bottom:1rem}
-#pwInput{font-family:var(--mono);font-size:1rem;background:var(--bg3);border:1px solid rgba(255,255,255,.1);color:var(--text);padding:.6rem 1rem;flex:1;min-width:200px;outline:none;letter-spacing:.08em;transition:border-color .2s}
-#pwInput:focus{border-color:rgba(200,169,110,.4)}
-.start-btn{font-family:var(--head);font-size:.9rem;font-weight:700;letter-spacing:.2em;padding:.65rem 2rem;background:rgba(200,169,110,.1);border:1px solid rgba(200,169,110,.4);color:var(--gold);cursor:none;transition:all .2s;text-transform:uppercase}
-.start-btn:hover{background:rgba(200,169,110,.2);border-color:var(--gold)}
-.start-btn:disabled{opacity:.4;pointer-events:none}
-.presets{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
-.preset-lbl{font-family:var(--mono);font-size:.55rem;letter-spacing:.14em;color:var(--dim)}
-.preset-btn{font-family:var(--mono);font-size:.6rem;padding:.25rem .6rem;border:1px solid rgba(255,255,255,.1);color:var(--dim);background:transparent;cursor:none;transition:all .15s}
-.preset-btn:hover{border-color:var(--cyan);color:var(--cyan)}
-.input-note{font-family:var(--mono);font-size:.58rem;color:var(--faint);margin-top:.75rem;line-height:1.6}
-
-/* RACE LANES */
-.race-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2rem;margin-bottom:2rem}
-@media(max-width:700px){.race-grid{grid-template-columns:1fr}}
-
-.lane{background:var(--bg2);border:1px solid var(--border);padding:1.4rem;display:flex;flex-direction:column;gap:.75rem;position:relative;overflow:hidden;transition:border-color .3s,box-shadow .3s}
-.lane.winner{animation:winnerPulse .6s ease 3}
-.lane.loser{opacity:.45;filter:grayscale(.5)}
-@keyframes winnerPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.02)}}
-
-.lane-header{display:flex;align-items:center;gap:.7rem}
-.lane-icon{font-size:1.4rem}
-.lane-name{font-size:1rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
-.lane-desc{font-family:var(--mono);font-size:.58rem;color:var(--dim);line-height:1.5}
-
-/* lane colors */
-.lane-bf .lane-name{color:var(--red)}
-.lane-bf.winner{border-color:var(--red);box-shadow:0 0 30px rgba(255,68,85,.15)}
-.lane-bf .prog-fill{background:var(--red)}
-.lane-dict .lane-name{color:var(--orange)}
-.lane-dict.winner{border-color:var(--orange);box-shadow:0 0 30px rgba(255,140,0,.15)}
-.lane-dict .prog-fill{background:var(--orange)}
-.lane-rt .lane-name{color:var(--purple)}
-.lane-rt.winner{border-color:var(--purple);box-shadow:0 0 30px rgba(185,110,255,.15)}
-.lane-rt .prog-fill{background:var(--purple)}
-
-.candidate-box{background:var(--bg3);border:1px solid rgba(255,255,255,.06);padding:.5rem .75rem;font-family:var(--mono);font-size:.85rem;min-height:2.4rem;display:flex;align-items:center;letter-spacing:.1em;overflow:hidden;position:relative}
-.candidate-text{word-break:break-all}
-
-.prog-bar{height:4px;background:rgba(255,255,255,.06);border-radius:2px;overflow:hidden}
-.prog-fill{height:100%;width:0%;border-radius:2px;transition:width .15s linear}
-
-.lane-stats{display:grid;grid-template-columns:1fr 1fr;gap:.4rem}
-.lane-stat{font-family:var(--mono);font-size:.58rem}
-.lane-stat-label{color:var(--dim);letter-spacing:.1em;text-transform:uppercase;font-size:.5rem;display:block}
-.lane-stat-val{color:var(--text)}
-
-.lane-status{font-family:var(--mono);font-size:.62rem;letter-spacing:.14em;padding:.25rem .6rem;text-align:center;border:1px solid;text-transform:uppercase}
-.status-idle{color:var(--faint);border-color:rgba(255,255,255,.07)}
-.status-running{color:var(--cyan);border-color:rgba(0,212,255,.3);animation:blink 1.2s ease infinite}
-.status-cracked{color:var(--green);border-color:rgba(0,255,136,.4);background:rgba(0,255,136,.06)}
-.status-failed{color:rgba(255,68,85,.5);border-color:rgba(255,68,85,.2)}
-@keyframes blink{0%,100%{opacity:1}50%{opacity:.4}}
-
-/* RESULTS */
-#results{display:none;background:var(--bg2);border:1px solid rgba(255,255,255,.08);padding:2rem;margin-bottom:2rem}
-.results-title{font-size:1.4rem;font-weight:700;letter-spacing:.1em;margin-bottom:1.5rem;text-align:center}
-.winner-announcement{text-align:center;padding:1.5rem;margin-bottom:1.5rem;border:1px solid}
-.winner-announcement.bf{border-color:var(--red);background:rgba(255,68,85,.05)}
-.winner-announcement.dict{border-color:var(--orange);background:rgba(255,140,0,.05)}
-.winner-announcement.rt{border-color:var(--purple);background:rgba(185,110,255,.05)}
-.winner-announcement.none{border-color:rgba(255,255,255,.1)}
-.winner-method{font-size:1.8rem;font-weight:700;letter-spacing:.08em;margin:.3rem 0}
-.winner-time{font-family:var(--mono);font-size:.75rem;color:var(--dim)}
-
-.comparison{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-bottom:1.5rem}
-@media(max-width:600px){.comparison{grid-template-columns:1fr}}
-.cmp-item{background:var(--bg3);padding:1rem;border:1px solid var(--border)}
-.cmp-name{font-size:.75rem;font-weight:700;letter-spacing:.1em;margin-bottom:.5rem}
-.cmp-bar-wrap{height:6px;background:rgba(255,255,255,.06);margin-bottom:.4rem;overflow:hidden}
-.cmp-bar{height:100%;transition:width .8s ease}
-.cmp-meta{font-family:var(--mono);font-size:.58rem;color:var(--dim)}
-
-.edu-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
-@media(max-width:600px){.edu-grid{grid-template-columns:1fr}}
-.edu-card{padding:1rem;border:1px solid var(--border);background:var(--bg3)}
-.edu-title{font-size:.75rem;font-weight:700;letter-spacing:.1em;margin-bottom:.5rem;color:var(--gold)}
-.edu-body{font-family:var(--mono);font-size:.6rem;color:var(--dim);line-height:1.65}
-.edu-defense{margin-top:.6rem;padding-top:.6rem;border-top:1px solid rgba(255,255,255,.05);color:rgba(0,255,136,.7)}
-
-.reset-btn{display:block;margin:1.5rem auto 0;font-family:var(--head);font-size:.8rem;font-weight:600;letter-spacing:.18em;padding:.6rem 2rem;background:transparent;border:1px solid rgba(200,169,110,.3);color:var(--gold);cursor:none;transition:all .2s;text-transform:uppercase}
-.reset-btn:hover{background:rgba(200,169,110,.1);border-color:var(--gold)}
-
-footer{text-align:center;padding:2rem;border-top:1px solid rgba(200,169,110,.08);font-family:var(--mono);font-size:.58rem;color:rgba(245,242,236,.18);letter-spacing:.1em}
-
-@media(max-width:600px){
-  nav{padding:.6rem 1rem}
-  .nav-center{position:static;transform:none;flex:1;margin:0 .5rem}
-  .nav-title{font-size:.72rem;letter-spacing:.18em}
-  .nav-sub{display:none}
-  main{padding-left:1rem;padding-right:1rem}
-  .page-title{font-size:1.8rem}
-  .input-section{padding:1.25rem 1rem}
-  .input-row{flex-direction:column;align-items:stretch}
-  #pwInput{font-size:.9rem;min-width:0;width:100%}
-  .start-btn{width:100%;padding:.6rem 1rem}
-  .lane{padding:1rem}
-  .candidate-box{font-size:.72rem}
-  .lane-stat{font-size:.55rem}
-  #results{padding:1.25rem 1rem}
-  footer{padding:1.25rem 1rem}
+.lane { background: var(--surface-1); border: 1px solid var(--border-subtle); padding: 1.575rem; display: flex; flex-direction: column; gap: 0.844rem; position: relative; overflow: hidden; transition: border-color .3s,box-shadow .3s; }
+.lane.winner { animation: winnerPulse .6s ease 3; }
+.lane.loser { filter: grayscale(.6); border-color: var(--border-subtle); }
+@keyframes winnerPulse { 0%,100%{transform:scale(1)}50%{transform:scale(1.02)} }
+.lane-header { display: flex; align-items: center; gap: 0.787rem; }
+.lane-icon { font-size: 1.575rem; }
+.lane-name { font-size: 1.125rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.lane-desc { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--text-muted); line-height: 1.5; }
+.lane-bf .lane-name { color: var(--red); }
+.lane-bf.winner { border-color: var(--red); box-shadow: 0 0 30px rgba(255,68,85,.15); }
+.lane-bf .prog-fill { background: var(--red); }
+.lane-dict .lane-name { color: var(--amber); }
+.lane-dict.winner { border-color: var(--amber); box-shadow: 0 0 30px rgba(255,140,0,.15); }
+.lane-dict .prog-fill { background: var(--amber); }
+.lane-rt .lane-name { color: var(--violet); }
+.lane-rt.winner { border-color: var(--violet); box-shadow: 0 0 30px rgba(185,110,255,.15); }
+.lane-rt .prog-fill { background: var(--violet); }
+.candidate-box { background: var(--surface-2); border: 1px solid rgba(255,255,255,.06); padding: 0.562rem 0.844rem; font-family: var(--font-mono); font-size: 0.956rem; min-height: 2.7rem; display: flex; align-items: center; letter-spacing: .1em; overflow: hidden; position: relative; }
+.candidate-text { word-break: break-all; }
+.prog-bar { height: 4px; background: rgba(255,255,255,.06); border-radius: 2px; overflow: hidden; }
+.prog-fill { height: 100%; width: 0%; border-radius: 2px; transition: width .15s linear; }
+.lane-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 0.45rem; }
+.lane-stat { font-family: var(--font-mono); font-size: var(--fs-label); }
+.lane-stat-label { color: var(--text-muted); letter-spacing: .1em; text-transform: uppercase; font-size: var(--fs-label); display: block; }
+.lane-stat-val { color: var(--text); }
+.lane-status { font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: .14em; padding: 0.281rem 0.675rem; text-align: center; border: 1px solid; text-transform: uppercase; }
+.status-idle { color: var(--text-muted); border-color: rgba(255,255,255,.07); }
+.status-running { color: var(--neon); border-color: rgba(0,212,255,.3); animation: blink 1.2s ease infinite; }
+.status-cracked { color: var(--green); border-color: rgba(0,255,136,.4); background: rgba(0,255,136,.06); }
+.status-failed { color: var(--red); border-color: rgba(255,68,85,.2); }
+@keyframes blink { 0%,100%{opacity:1}50%{opacity:.4} }
+#results { display: none; background: var(--surface-1); border: 1px solid rgba(255,255,255,.08); padding: 2.25rem; margin-bottom: 2.25rem; }
+.results-title { font-size: 1.575rem; font-weight: 700; letter-spacing: .1em; margin-bottom: 1.688rem; text-align: center; }
+.winner-announcement { text-align: center; padding: 1.688rem; margin-bottom: 1.688rem; border: 1px solid; }
+.winner-announcement.bf { border-color: var(--red); background: rgba(255,68,85,.05); }
+.winner-announcement.dict { border-color: var(--amber); background: rgba(255,140,0,.05); }
+.winner-announcement.rt { border-color: var(--violet); background: rgba(185,110,255,.05); }
+.winner-announcement.none { border-color: rgba(255,255,255,.1); }
+.winner-method { font-size: 2.025rem; font-weight: 700; letter-spacing: .08em; margin: 0.337rem 0; }
+.winner-time { font-family: var(--font-mono); font-size: 0.844rem; color: var(--text-muted); }
+.comparison { display: grid; grid-template-columns: repeat(3,1fr); gap: 1.125rem; margin-bottom: 1.688rem; }
+@media(max-width:600px) {
+  .comparison { grid-template-columns: 1fr; }
 }
-
-/* ── REDUCED MOTION ──────────────────────────────────────────────────────────
-   Honours the OS "reduce motion" setting: stops the ambient animation and the
-   custom cursor, and gives the native pointer back. */
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 1ms !important;
-    animation-iteration-count: 1 !important;
-    animation-delay: 0ms !important;
-    transition-duration: 1ms !important;
-    transition-delay: 0ms !important;
-  }
-  html { scroll-behavior: auto; }
-  body, a, button, [role="button"], input, textarea, select { cursor: auto !important; }
-  #cursor, #cursor-ring, .cursor-trail { display: none !important; }
+.cmp-item { background: var(--surface-2); padding: 1.125rem; border: 1px solid var(--border-subtle); }
+.cmp-name { font-size: 0.844rem; font-weight: 700; letter-spacing: .1em; margin-bottom: 0.562rem; }
+.cmp-bar-wrap { height: 6px; background: rgba(255,255,255,.06); margin-bottom: 0.45rem; overflow: hidden; }
+.cmp-bar { height: 100%; transition: width .8s ease; }
+.cmp-meta { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--text-muted); }
+.edu-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 1.125rem; }
+@media(max-width:600px) {
+  .edu-grid { grid-template-columns: 1fr; }
 }
+.edu-card { padding: 1.125rem; border: 1px solid var(--border-subtle); background: var(--surface-2); }
+.edu-title { font-size: 0.844rem; font-weight: 700; letter-spacing: .1em; margin-bottom: 0.562rem; color: var(--gold); }
+.edu-body { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--text-muted); line-height: 1.65; }
+.edu-defense { margin-top: 0.675rem; padding-top: 0.675rem; border-top: 1px solid rgba(255,255,255,.05); color: var(--green); }
+@media(max-width:600px) {
+  .input-section { padding: 1.406rem 1.125rem; }
+  .lane { padding: 1.125rem; }
+  .candidate-box { font-size: var(--fs-label); }
+  .lane-stat { font-size: var(--fs-label); }
+  #results { padding: 1.406rem 1.125rem; }
+}
+.reset-btn { display: flex; margin: 1.688rem auto 0; }
+@media (max-width: 600px) { .start-btn { width: 100%; } }
 </style>
 </head>
 <body>
-<div id="cursor"></div>
 
-<nav>
-  <div class="nav-links">
-    <a href="index.html" class="nav-back">← TOOLS</a>
-    <a href="/" class="nav-back">← PORTFOLIO</a>
-  </div>
-  <div class="nav-center">
-    <span class="nav-title">Password Cracker Race</span>
-    <span class="nav-sub" style="font-family:var(--mono);font-size:.5rem;letter-spacing:.22em;color:rgba(200,169,110,.45);display:block">Educational Simulation</span>
-  </div>
-</nav>
+<a class="skip-link" href="#main">Skip to content</a>
 
-<main>
-  <div class="page-header">
-    <span class="page-tag">// Cybersecurity Education — Attack Simulation</span>
-    <h1 class="page-title">Password <em>Cracker</em> Race</h1>
-    <p class="page-subtitle">Watch three attack methods race to crack your password in real-time. Brute force, dictionary attack, and rainbow table — each with realistic timing and attempt counts.</p>
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="site-wordmark" href="/">Brian Temple</a>
+    <nav class="site-nav" aria-label="Primary">
+      <ul class="site-nav__list">
+        <li class="site-nav__item--home"><a class="site-nav__link" href="/">Portfolio</a></li>
+        <li><a class="site-nav__link" href="/career.html">Career</a></li>
+        <li><a class="site-nav__link" href="/ai-security.html">AI Security</a></li>
+        <li><a class="site-nav__link" href="/tools/">Tools</a></li>
+        <li><a class="site-nav__link" href="/#game-section">Lab</a></li>
+      </ul>
+    </nav>
   </div>
+</header>
+
+<main id="main">
+<div class="hero">
+  <a class="tool-back" href="/tools/"><span aria-hidden="true">←</span> Temple Tools</a>
+  <div class="hero-label">// Cybersecurity Education — Attack Simulation</div>
+  <h1 class="hero-title">Password <em>Cracker</em> Race</h1>
+  <p class="hero-sub">Watch three attack methods race to crack your password in real-time. Brute force, dictionary attack, and rainbow table — each with realistic timing and attempt counts.</p>
+</div>
+
+<div class="main">
 
   <div class="input-section">
-    <span class="input-label">// Enter a password to crack</span>
+    <label class="input-label" for="pwInput">// Enter a password to crack</label>
     <div class="input-row">
       <input id="pwInput" type="text" maxlength="10" placeholder="type a password..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
-      <button class="start-btn" id="startBtn" onclick="startRace()">⚡ Start Race</button>
+      <button class="btn btn-primary start-btn" id="startBtn" onclick="startRace()">⚡ Start Race</button>
     </div>
     <div class="presets">
       <span class="preset-lbl">PRESETS:</span>
-      <button class="preset-btn" onclick="setPreset('hello')">hello</button>
-      <button class="preset-btn" onclick="setPreset('dragon')">dragon</button>
-      <button class="preset-btn" onclick="setPreset('abc123')">abc123</button>
-      <button class="preset-btn" onclick="setPreset('letmein')">letmein</button>
-      <button class="preset-btn" onclick="setPreset('xK9!')">xK9!</button>
-      <button class="preset-btn" onclick="setPreset('p@$$w0rd')">p@$$w0rd</button>
+      <button class="chip preset-btn" onclick="setPreset('hello')">hello</button>
+      <button class="chip preset-btn" onclick="setPreset('dragon')">dragon</button>
+      <button class="chip preset-btn" onclick="setPreset('abc123')">abc123</button>
+      <button class="chip preset-btn" onclick="setPreset('letmein')">letmein</button>
+      <button class="chip preset-btn" onclick="setPreset('xK9!')">xK9!</button>
+      <button class="chip preset-btn" onclick="setPreset('p@$$w0rd')">p@$$w0rd</button>
     </div>
     <p class="input-note">ℹ This is an educational simulation — no real cracking occurs. Timing is based on realistic relative speeds for each attack method.</p>
   </div>
@@ -250,7 +182,7 @@ footer{text-align:center;padding:2rem;border-top:1px solid rgba(200,169,110,.08)
     <div class="lane lane-rt" id="lane-rt">
       <div class="lane-header"><span class="lane-icon">🌈</span><span class="lane-name">Rainbow Table</span></div>
       <p class="lane-desc">Looks up precomputed hash-to-password mappings. Nearly instant for common passwords — misses anything unique or salted.</p>
-      <div class="candidate-box"><span class="candidate-text" id="rt-candidate" style="font-size:.6rem;color:var(--dim)">—</span></div>
+      <div class="candidate-box"><span class="candidate-text" id="rt-candidate" style="font-size:var(--fs-label);color:var(--text-muted)">—</span></div>
       <div class="prog-bar"><div class="prog-fill" id="rt-prog"></div></div>
       <div class="lane-stats">
         <div class="lane-stat"><span class="lane-stat-label">Lookups</span><span class="lane-stat-val" id="rt-attempts">0</span></div>
@@ -261,9 +193,9 @@ footer{text-align:center;padding:2rem;border-top:1px solid rgba(200,169,110,.08)
   </div>
 
   <div id="results">
-    <div class="results-title">// Race Complete</div>
+    <h2 class="results-title">// Race Complete</h2>
     <div class="winner-announcement" id="winner-box">
-      <div style="font-family:var(--mono);font-size:.58rem;letter-spacing:.2em;color:var(--dim);margin-bottom:.4rem">FIRST TO CRACK</div>
+      <div style="font-family:var(--font-mono);font-size:var(--fs-label);letter-spacing:.2em;color:var(--text-muted);margin-bottom:0.45rem">FIRST TO CRACK</div>
       <div class="winner-method" id="winner-method">—</div>
       <div class="winner-time" id="winner-time"></div>
     </div>
@@ -282,20 +214,29 @@ footer{text-align:center;padding:2rem;border-top:1px solid rgba(200,169,110,.08)
         <div class="edu-body">Precomputed hash→password lookup tables. Can crack an MD5 hash in milliseconds if the password is in the table. Defeated entirely by password salting.<div class="edu-defense">🛡 Defense: Proper password storage always uses a random salt (bcrypt, Argon2) — this makes rainbow tables useless.</div></div>
       </div>
     </div>
-    <button class="reset-btn" onclick="resetRace()">↺ New Race</button>
+    <button class="btn reset-btn" onclick="resetRace()">↺ New Race</button>
   </div>
+</div>
+
 </main>
 
-<footer><a href="index.html" style="color:inherit;text-decoration:none">Temple Tools</a> &nbsp;·&nbsp; Educational Simulation — No actual cracking occurs &nbsp;·&nbsp; <a href="/" style="color:inherit;text-decoration:none">Brian Temple Portfolio</a></footer>
+<footer class="site-footer">
+  <div class="site-footer__inner">
+    <nav class="site-footer__nav" aria-label="Footer">
+      <ul>
+        <li><a href="/">Portfolio</a></li>
+        <li><a href="/career.html">Career</a></li>
+        <li><a href="/ai-security.html">AI Security</a></li>
+        <li><a href="/tools/">Tools</a></li>
+        <li><a href="/#contact">Contact</a></li>
+      </ul>
+    </nav>
+    <p class="site-footer__note"><a href="index.html">Temple Tools</a> &nbsp;·&nbsp; Educational Simulation — No actual cracking occurs &nbsp;·&nbsp; <a href="/">Brian Temple Portfolio</a></p>
+    <p class="site-footer__legal">&copy; 2026 Brian Temple &nbsp;&middot;&nbsp; Towaco, New Jersey</p>
+  </div>
+</footer>
 
 <script>
-// CURSOR
-const cur=document.getElementById('cursor');
-document.addEventListener('mousemove',e=>{cur.style.left=e.clientX+'px';cur.style.top=e.clientY+'px';});
-document.querySelectorAll('a,button,input').forEach(el=>{
-  el.addEventListener('mouseenter',()=>document.body.classList.add('ch'));
-  el.addEventListener('mouseleave',()=>document.body.classList.remove('ch'));
-});
 
 const DICT = ['password','123456','qwerty','hello','dragon','abc123','letmein','iloveyou','monkey',
   'sunshine','master','welcome','shadow','michael','jessica','superman','batman','football',
@@ -464,7 +405,7 @@ function showResults(order) {
     const a = document.getElementById(k+'-attempts').textContent;
     const tNum = parseFloat(t)||0;
     const pct = maxT>0 ? (tNum/maxT*100) : 100;
-    const clr = {bf:'var(--red)',dict:'var(--orange)',rt:'var(--purple)'}[k];
+    const clr = {bf:'var(--red)',dict:'var(--amber)',rt:'var(--violet)'}[k];
     const s = document.getElementById(k+'-status').textContent;
     return `<div class="cmp-item">
       <div class="cmp-name" style="color:${clr}">${names[k]}</div>
@@ -497,5 +438,8 @@ function resetRace(full=true) {
   }
 }
 </script>
+<div id="cursor"></div>
+<script src="tools.js"></script>
 </body>
 </html>
+

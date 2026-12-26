@@ -25,146 +25,54 @@
 <meta name="twitter:description" content="Whois lookup - domain registrar, nameservers and expiry dates.">
 <meta name="twitter:image" content="https://templeofdoom085.github.io/img/og-image.jpg">
 <title>Whois Lookup — Temple Tools</title>
-<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/tokens.css">
+<link rel="stylesheet" href="/assets/css/shell.css">
+<link rel="stylesheet" href="/tools/tools.css">
 <style>
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-:root {
-  --bg: #0a0a0c; --bg2: #0d0d10; --bg3: #111116;
-  --c: #00d4aa; --c-dim: rgba(0,212,170,0.08); --c-mid: rgba(0,212,170,0.3);
-  --gold: #c8a96e; --text: #f5f2ec;
-  --text-dim: rgba(245,242,236,0.5); --text-faint: rgba(245,242,236,0.2);
-  --border: rgba(255,255,255,0.06); --border-c: rgba(0,212,170,0.2);
-  --mono: 'Share Tech Mono', monospace; --head: 'Rajdhani', sans-serif;
-  --red: #ff4d4d; --green: #00ff88; --orange: #ff7722; --yellow: #ffd700;
-}
-html { scroll-behavior: smooth; }
-body { font-family: var(--head); background: var(--bg); color: var(--text); overflow-x: hidden; min-height: 100vh; }
-nav {
-  position: sticky; top: 0; z-index: 100;
-  display: flex; justify-content: space-between; align-items: center;
-  padding: 1rem 2.5rem; background: rgba(10,10,12,0.92); backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--border-c);
-}
-.nav-back { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.12em; color: var(--c); text-decoration: none; transition: opacity 0.2s; }
-.nav-back:hover { opacity: 0.7; }
-.nav-center { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.3em; color: var(--text-faint); text-transform: uppercase; }
-.nav-right { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.2em; color: var(--c); text-transform: uppercase; }
-
-.hero { padding: 4.5rem 2.5rem 3.5rem; text-align: center; border-bottom: 1px solid var(--border-c); }
-.hero-label { font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.3em; color: var(--c); text-transform: uppercase; margin-bottom: 1.2rem; }
-.hero-title {
-  font-size: clamp(2.4rem, 5.5vw, 4.5rem); font-weight: 700; letter-spacing: 0.08em;
-  text-transform: uppercase; line-height: 1; color: var(--c);
-  text-shadow: 0 0 40px rgba(0,212,170,0.4); animation: glitch 5s infinite;
-}
-@keyframes glitch {
-  0%,91%,100% { text-shadow: 0 0 40px rgba(0,212,170,0.4); transform: none; }
-  92% { text-shadow: -2px 0 rgba(0,212,170,0.9), 2px 0 rgba(255,77,166,0.3); transform: skewX(-1deg); }
-  93% { text-shadow: 2px 0 rgba(0,212,170,0.9), -2px 0 rgba(255,77,166,0.3); transform: skewX(0.5deg); }
-  94% { text-shadow: 0 0 40px rgba(0,212,170,0.4); transform: none; }
-}
-.hero-sub { font-family: var(--mono); font-size: 0.8rem; letter-spacing: 0.15em; color: var(--text-dim); margin-top: 1rem; }
-
-.main { max-width: 960px; margin: 0 auto; padding: 3rem 1.5rem 5rem; }
-.panel { background: var(--bg2); border: 1px solid var(--border); padding: 1.75rem; margin-bottom: 1.5rem; position: relative; overflow: hidden; }
-.panel::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--c-mid), transparent); }
-.panel-title { font-size: 1.1rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 1.25rem; color: var(--text); }
-
-.input-row { display: flex; gap: 0.75rem; align-items: stretch; flex-wrap: wrap; }
-.whois-input {
-  flex: 1; min-width: 260px; background: var(--bg3); border: 1px solid var(--border-c);
-  color: var(--text); font-family: var(--mono); font-size: 1.05rem;
-  padding: 0.8rem 1.1rem; outline: none; transition: border-color 0.2s; letter-spacing: 0.05em;
-}
-.whois-input:focus { border-color: var(--c); }
-.whois-input::placeholder { color: var(--text-faint); }
-.btn {
-  font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase;
-  padding: 0.6rem 1.6rem; cursor: pointer; transition: all 0.2s; background: none;
-  border: 1px solid var(--c); color: var(--c); white-space: nowrap;
-}
-.btn:hover { background: var(--c-dim); }
-.btn:disabled { opacity: 0.4; cursor: not-allowed; }
-.error-msg { font-family: var(--mono); font-size: 0.72rem; color: var(--red); margin-top: 0.6rem; }
-
-/* Loading */
-.loading-wrap { text-align: center; padding: 2rem; display: none; }
-.spinner { width: 32px; height: 32px; border: 2px solid var(--border-c); border-top-color: var(--c); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 1rem; }
-@keyframes spin { to { transform: rotate(360deg); } }
-.loading-text { font-family: var(--mono); font-size: 0.75rem; color: var(--text-faint); letter-spacing: 0.1em; }
-
-/* Info grid */
-.info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.75rem; margin-bottom: 1rem; }
-.info-card { background: var(--bg3); border: 1px solid var(--border); padding: 0.9rem 1.1rem; }
-.info-label { font-family: var(--mono); font-size: 0.58rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--text-faint); margin-bottom: 0.35rem; }
-.info-value { font-family: var(--mono); font-size: 0.85rem; color: var(--text); word-break: break-all; line-height: 1.4; }
-.info-value.accent { color: var(--c); }
-.expiry-ok    { color: var(--green); }
-.expiry-warn  { color: var(--orange); }
-.expiry-crit  { color: var(--red); }
-
-/* Nameservers */
-.ns-list { font-family: var(--mono); font-size: 0.78rem; color: var(--text-dim); line-height: 2; }
-
-/* Status */
-.status-list { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.status-badge {
-  font-family: var(--mono); font-size: 0.6rem; letter-spacing: 0.06em;
-  padding: 0.2rem 0.55rem; background: rgba(0,212,170,0.07); border: 1px solid rgba(0,212,170,0.2);
-  color: var(--c); border-radius: 2px;
-}
-
-/* Raw toggle */
-.raw-toggle-btn {
-  font-family: var(--mono); font-size: 0.65rem; letter-spacing: 0.1em; text-transform: uppercase;
-  padding: 0.4rem 1rem; border: 1px solid var(--border); background: none; color: var(--text-faint);
-  cursor: pointer; transition: all 0.2s; margin-top: 1rem;
-}
-.raw-toggle-btn:hover { border-color: var(--c); color: var(--c); }
-.raw-output {
-  font-family: var(--mono); font-size: 0.65rem; color: var(--text-dim); line-height: 1.7;
-  background: var(--bg3); border: 1px solid var(--border); padding: 1rem;
-  max-height: 400px; overflow-y: auto; margin-top: 0.75rem;
-  white-space: pre-wrap; word-break: break-all; display: none;
-}
-
-/* Examples */
-.quick-examples { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.qe-btn {
-  font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.06em;
-  padding: 0.3rem 0.7rem; background: var(--bg3); border: 1px solid var(--border);
-  color: var(--text-dim); cursor: pointer; transition: all 0.15s;
-}
-.qe-btn:hover { border-color: var(--c); color: var(--c); background: var(--c-dim); }
-
-footer { text-align: center; padding: 1.5rem; font-family: var(--mono); font-size: 0.62rem; color: var(--text-faint); letter-spacing: 0.12em; border-top: 1px solid var(--border); }
-
-@media (max-width: 600px) {
-  nav { padding: 1rem 1.25rem; }
-  .hero { padding: 3rem 1.25rem 2.5rem; }
-  .main { padding: 2rem 1rem 4rem; }
-  .panel { padding: 1.25rem; }
-  .input-row { flex-direction: column; }
-  .whois-input { min-width: 0; }
-}
-
-
-html { font-size: 18px; }
-
+.whois-input { font-size: 1.181rem; letter-spacing: 0.05em; }
+.loading-wrap { text-align: center; padding: 2.25rem; display: none; }
+.loading-text { font-family: var(--font-mono); font-size: 0.844rem; color: var(--text-muted); letter-spacing: 0.1em; }
+.info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.844rem; margin-bottom: 1.125rem; }
+.info-card { background: var(--surface-2); border: 1px solid var(--border-subtle); padding: 1.012rem 1.238rem; }
+.info-label { font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: 0.2em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.394rem; }
+.info-value { font-family: var(--font-mono); font-size: 0.956rem; color: var(--text); word-break: break-all; line-height: 1.4; }
+.info-value.accent { color: var(--gold-light); }
+.expiry-ok { color: var(--green); }
+.expiry-warn { color: var(--amber); }
+.expiry-crit { color: var(--red); }
+.ns-list { font-family: var(--font-mono); font-size: 0.878rem; color: var(--text-muted); line-height: 2; }
+.status-list { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.status-badge { font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: 0.06em; padding: 0.225rem 0.619rem; background: var(--gold-a06); border: 1px solid var(--gold-a20); color: var(--gold-light); border-radius: 2px; }
+.raw-output { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--text-muted); line-height: 1.7; background: var(--surface-2); border: 1px solid var(--border-subtle); padding: 1.125rem; max-height: 400px; overflow-y: auto; margin-top: 0.844rem; white-space: pre-wrap; word-break: break-all; display: none; }
+.quick-examples { display: flex; flex-wrap: wrap; gap: 0.562rem; }
+.raw-toggle-btn { margin-top: 1.125rem; }
 </style>
-<link rel="stylesheet" href="tools.css">
 </head>
 <body>
 
-<nav>
-  <a class="nav-back" href="index.html">← tools</a>
-  <span class="nav-center">temple tools</span>
-  <span class="nav-right">whois</span>
-</nav>
+<a class="skip-link" href="#main">Skip to content</a>
 
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="site-wordmark" href="/">Brian Temple</a>
+    <nav class="site-nav" aria-label="Primary">
+      <ul class="site-nav__list">
+        <li class="site-nav__item--home"><a class="site-nav__link" href="/">Portfolio</a></li>
+        <li><a class="site-nav__link" href="/career.html">Career</a></li>
+        <li><a class="site-nav__link" href="/ai-security.html">AI Security</a></li>
+        <li><a class="site-nav__link" href="/tools/">Tools</a></li>
+        <li><a class="site-nav__link" href="/#game-section">Lab</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
 <div class="hero">
-  <div class="hero-label">// temple tools — domain intelligence</div>
-  <div class="hero-title">WHOIS</div>
+  <a class="tool-back" href="/tools/"><span aria-hidden="true">←</span> Temple Tools</a>
+    <div class="hero-label">// temple tools — domain intelligence</div>
+  <h1 class="hero-title">WHOIS</h1>
   <div class="hero-sub">registrar · creation & expiry · nameservers · registrant · status codes</div>
 </div>
 
@@ -172,20 +80,20 @@ html { font-size: 18px; }
 
   <!-- Quick Examples -->
   <div class="panel">
-    <div class="panel-title">Quick Examples</div>
+    <h2 class="panel-title">Quick Examples</h2>
     <div class="quick-examples">
-      <button class="qe-btn" onclick="setInput('google.com')">google.com</button>
-      <button class="qe-btn" onclick="setInput('cloudflare.com')">cloudflare.com</button>
-      <button class="qe-btn" onclick="setInput('github.com')">github.com</button>
-      <button class="qe-btn" onclick="setInput('8.8.8.8')">8.8.8.8</button>
-      <button class="qe-btn" onclick="setInput('1.1.1.1')">1.1.1.1</button>
-      <button class="qe-btn" onclick="setInput('shodan.io')">shodan.io</button>
+      <button class="chip qe-btn" onclick="setInput('google.com')">google.com</button>
+      <button class="chip qe-btn" onclick="setInput('cloudflare.com')">cloudflare.com</button>
+      <button class="chip qe-btn" onclick="setInput('github.com')">github.com</button>
+      <button class="chip qe-btn" onclick="setInput('8.8.8.8')">8.8.8.8</button>
+      <button class="chip qe-btn" onclick="setInput('1.1.1.1')">1.1.1.1</button>
+      <button class="chip qe-btn" onclick="setInput('shodan.io')">shodan.io</button>
     </div>
   </div>
 
   <!-- Input -->
   <div class="panel">
-    <div class="panel-title">Domain / IP Lookup</div>
+    <h2 class="panel-title">Domain / IP Lookup</h2>
     <div class="input-row">
       <input class="whois-input" id="whois-input" type="text" placeholder="example.com or 192.168.1.1" spellcheck="false"
         onkeydown="if(event.key==='Enter' && !document.getElementById('lookup-btn').disabled)lookup()">
@@ -203,23 +111,23 @@ html { font-size: 18px; }
   <div id="results-area" style="display:none;">
 
     <div class="panel" id="main-info-panel">
-      <div class="panel-title">Registration Info</div>
+      <h2 class="panel-title">Registration Info</h2>
       <div class="info-grid" id="info-grid"></div>
 
-      <div id="ns-wrap" style="display:none; margin-top:1rem;">
-        <div class="info-label" style="margin-bottom:0.4rem;">Name Servers</div>
+      <div id="ns-wrap" style="display:none; margin-top:1.125rem;">
+        <div class="info-label" style="margin-bottom:0.45rem;">Name Servers</div>
         <div class="ns-list" id="ns-list"></div>
       </div>
 
-      <div id="status-wrap" style="display:none; margin-top:1rem;">
-        <div class="info-label" style="margin-bottom:0.5rem;">Status Codes</div>
+      <div id="status-wrap" style="display:none; margin-top:1.125rem;">
+        <div class="info-label" style="margin-bottom:0.562rem;">Status Codes</div>
         <div class="status-list" id="status-list"></div>
       </div>
     </div>
 
     <div class="panel" id="raw-panel">
-      <div class="panel-title">Raw Output</div>
-      <button class="raw-toggle-btn" onclick="toggleRaw()">▸ Show Raw RDAP JSON</button>
+      <h2 class="panel-title">Raw Output</h2>
+      <button class="btn btn-secondary raw-toggle-btn" onclick="toggleRaw()">▸ Show Raw RDAP JSON</button>
       <pre class="raw-output" id="raw-output"></pre>
     </div>
 
@@ -227,7 +135,23 @@ html { font-size: 18px; }
 
 </div>
 
-<footer>temple tools — whois lookup &nbsp;·&nbsp; powered by RDAP via rdap.org &nbsp;·&nbsp; <a href="index.html" style="color:var(--c);text-decoration:none;">← all tools</a></footer>
+</main>
+
+<footer class="site-footer">
+  <div class="site-footer__inner">
+    <nav class="site-footer__nav" aria-label="Footer">
+      <ul>
+        <li><a href="/">Portfolio</a></li>
+        <li><a href="/career.html">Career</a></li>
+        <li><a href="/ai-security.html">AI Security</a></li>
+        <li><a href="/tools/">Tools</a></li>
+        <li><a href="/#contact">Contact</a></li>
+      </ul>
+    </nav>
+    <p class="site-footer__note">temple tools — whois lookup &nbsp;·&nbsp; powered by RDAP via rdap.org &nbsp;·&nbsp; <a href="index.html">← all tools</a></p>
+    <p class="site-footer__legal">&copy; 2026 Brian Temple &nbsp;&middot;&nbsp; Towaco, New Jersey</p>
+  </div>
+</footer>
 
 <script src="../assets/js/escape.js"></script>
 <script>

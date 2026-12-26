@@ -25,192 +25,87 @@
 <meta name="twitter:description" content="Generate strong random passwords and passphrases in the browser. Nothing is transmitted.">
 <meta name="twitter:image" content="https://templeofdoom085.github.io/img/og-image.jpg">
 <title>Password Generator — Temple Tools</title>
-<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/tokens.css">
+<link rel="stylesheet" href="/assets/css/shell.css">
+<link rel="stylesheet" href="/tools/tools.css">
 <style>
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-:root {
-  --bg: #0a0a0c; --bg2: #0d0d10; --bg3: #111116;
-  --c: #00ff88; --c-dim: rgba(0,255,136,0.08); --c-mid: rgba(0,255,136,0.3);
-  --gold: #c8a96e; --text: #f5f2ec;
-  --text-dim: rgba(245,242,236,0.5); --text-faint: rgba(245,242,236,0.2);
-  --border: rgba(255,255,255,0.06); --border-c: rgba(0,255,136,0.2);
-  --mono: 'Share Tech Mono', monospace; --head: 'Rajdhani', sans-serif;
-  --red: #ff4d4d; --green: #00ff88; --orange: #ff7722; --yellow: #ffd700;
-}
-html { scroll-behavior: smooth; }
-body { font-family: var(--head); background: var(--bg); color: var(--text); overflow-x: hidden; min-height: 100vh; }
-nav {
-  position: sticky; top: 0; z-index: 100;
-  display: flex; justify-content: space-between; align-items: center;
-  padding: 1rem 2.5rem; background: rgba(10,10,12,0.92); backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--border-c);
-}
-.nav-back { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.12em; color: var(--c); text-decoration: none; transition: opacity 0.2s; }
-.nav-back:hover { opacity: 0.7; }
-.nav-center { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.3em; color: var(--text-faint); text-transform: uppercase; }
-.nav-right { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.2em; color: var(--c); text-transform: uppercase; }
-
-.hero { padding: 4.5rem 2.5rem 3.5rem; text-align: center; border-bottom: 1px solid var(--border-c); }
-.hero-label { font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.3em; color: var(--c); text-transform: uppercase; margin-bottom: 1.2rem; }
-.hero-title {
-  font-size: clamp(2.4rem, 5.5vw, 4.5rem); font-weight: 700; letter-spacing: 0.08em;
-  text-transform: uppercase; line-height: 1; color: var(--c);
-  text-shadow: 0 0 40px rgba(0,255,136,0.4); animation: glitch 5s infinite;
-}
-@keyframes glitch {
-  0%,91%,100% { text-shadow: 0 0 40px rgba(0,255,136,0.4); transform: none; }
-  92% { text-shadow: -2px 0 rgba(0,255,136,0.9), 2px 0 rgba(255,77,166,0.3); transform: skewX(-1deg); }
-  93% { text-shadow: 2px 0 rgba(0,255,136,0.9), -2px 0 rgba(255,77,166,0.3); transform: skewX(0.5deg); }
-  94% { text-shadow: 0 0 40px rgba(0,255,136,0.4); transform: none; }
-}
-.hero-sub { font-family: var(--mono); font-size: 0.8rem; letter-spacing: 0.15em; color: var(--text-dim); margin-top: 1rem; }
-
-.main { max-width: 960px; margin: 0 auto; padding: 3rem 1.5rem 5rem; }
-.panel { background: var(--bg2); border: 1px solid var(--border); padding: 1.75rem; margin-bottom: 1.5rem; position: relative; overflow: hidden; }
-.panel::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--c-mid), transparent); }
-.panel-title { font-size: 1.1rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 1.25rem; color: var(--text); }
-
-/* Mode Tabs */
-.mode-tabs { display: flex; gap: 0; margin-bottom: 1.5rem; border: 1px solid var(--border-c); width: fit-content; }
-.mode-tab {
-  font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase;
-  padding: 0.6rem 1.6rem; cursor: pointer; background: none; border: none; color: var(--text-dim);
-  transition: all 0.2s;
-}
-.mode-tab.active { background: var(--c-dim); color: var(--c); }
+.mode-tabs { display: flex; gap: 0; margin-bottom: 1.688rem; border: 1px solid var(--border); width: fit-content; }
+.mode-tab { min-height: var(--tap-min); font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: 0.12em; text-transform: uppercase; padding: 0.675rem 1.8rem; cursor: pointer; background: none; border: none; color: var(--text-muted); transition: all 0.2s; }
+.mode-tab.active { background: var(--gold-a12); color: var(--gold-light); }
 .mode-tab:hover:not(.active) { color: var(--text); }
-
-/* Controls */
-.control-group { margin-bottom: 1.25rem; }
-.control-label {
-  font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.2em; text-transform: uppercase;
-  color: var(--text-faint); margin-bottom: 0.5rem; display: flex; justify-content: space-between; align-items: center;
-}
-.control-value { color: var(--c); font-size: 0.8rem; }
-.slider {
-  width: 100%; -webkit-appearance: none; appearance: none; height: 4px;
-  background: var(--border-c); outline: none; cursor: pointer; border-radius: 2px;
-}
-.slider::-webkit-slider-thumb {
-  -webkit-appearance: none; appearance: none; width: 16px; height: 16px;
-  background: var(--c); cursor: pointer; border-radius: 50%; box-shadow: 0 0 8px rgba(0,255,136,0.5);
-}
-.slider::-moz-range-thumb {
-  width: 16px; height: 16px; background: var(--c); cursor: pointer; border-radius: 50%;
-  border: none; box-shadow: 0 0 8px rgba(0,255,136,0.5);
-}
-
-.checkboxes { display: flex; flex-wrap: wrap; gap: 0.75rem 1.5rem; }
-.check-item { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; }
-.check-item input[type="checkbox"] { display: none; }
-.check-box {
-  width: 16px; height: 16px; border: 1px solid var(--border-c); background: var(--bg3);
-  display: flex; align-items: center; justify-content: center; transition: all 0.2s; flex-shrink: 0;
-}
-.check-item input:checked + .check-box { background: var(--c-dim); border-color: var(--c); }
-.check-item input:checked + .check-box::after { content: '✓'; color: var(--c); font-size: 0.65rem; font-family: var(--mono); }
-.check-label { font-family: var(--mono); font-size: 0.7rem; color: var(--text-dim); }
-
-.radio-group { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.radio-item { display: flex; align-items: center; gap: 0.4rem; cursor: pointer; }
-.radio-item input[type="radio"] { display: none; }
-.radio-btn {
-  padding: 0.3rem 0.75rem; border: 1px solid var(--border); background: var(--bg3);
-  font-family: var(--mono); font-size: 0.68rem; color: var(--text-dim); cursor: pointer; transition: all 0.2s;
-}
-.radio-item input:checked + .radio-btn { border-color: var(--c); color: var(--c); background: var(--c-dim); }
-
-.toggle-row { display: flex; align-items: center; gap: 0.75rem; }
-.toggle {
-  width: 36px; height: 20px; background: var(--bg3); border: 1px solid var(--border-c);
-  border-radius: 10px; position: relative; cursor: pointer; transition: all 0.2s; flex-shrink: 0;
-}
-.toggle.on { background: var(--c-dim); border-color: var(--c); }
-.toggle::after {
-  content: ''; position: absolute; top: 2px; left: 2px;
-  width: 14px; height: 14px; background: var(--text-faint); border-radius: 50%; transition: all 0.2s;
-}
-.toggle.on::after { left: 18px; background: var(--c); }
-.toggle-label { font-family: var(--mono); font-size: 0.7rem; color: var(--text-dim); }
-
-/* Generate button */
-.btn-generate {
-  width: 100%; font-family: var(--mono); font-size: 0.85rem; letter-spacing: 0.2em; text-transform: uppercase;
-  padding: 1rem; cursor: pointer; background: var(--c-dim); border: 1px solid var(--c);
-  color: var(--c); transition: all 0.2s; margin-top: 0.5rem;
-  box-shadow: 0 0 20px rgba(0,255,136,0.1);
-}
-.btn-generate:hover { background: rgba(0,255,136,0.15); box-shadow: 0 0 30px rgba(0,255,136,0.25); }
-
-/* Result items */
-.result-list { display: flex; flex-direction: column; gap: 0.75rem; }
-.result-item {
-  background: var(--bg3); border: 1px solid var(--border); padding: 1rem 1.2rem;
-  display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
-}
-.result-pw {
-  font-family: var(--mono); font-size: 0.9rem; color: var(--text); letter-spacing: 0.05em;
-  flex: 1; min-width: 0; word-break: break-all;
-}
-.result-meta { display: flex; flex-direction: column; gap: 0.4rem; align-items: flex-end; min-width: 120px; }
-.copy-btn {
-  font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase;
-  padding: 0.3rem 0.8rem; border: 1px solid var(--border-c); background: none; color: var(--c);
-  cursor: pointer; transition: all 0.2s; white-space: nowrap;
-}
-.copy-btn:hover { background: var(--c-dim); }
-.copy-btn.copied { border-color: var(--c); background: var(--c-dim); }
-.strength-bar-wrap { width: 120px; height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+.control-group { margin-bottom: 1.406rem; }
+.control-label { font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: 0.2em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.562rem; display: flex; justify-content: space-between; align-items: center; }
+.control-value { color: var(--gold-light); font-size: 0.9rem; }
+.checkboxes { display: flex; flex-wrap: wrap; gap: 0.844rem 1.688rem; }
+.check-item { position: relative; min-height: var(--tap-min); display: flex; align-items: center; gap: 0.562rem; cursor: pointer; }
+.check-item input[type="checkbox"], .radio-item input[type="radio"] { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.check-item input:focus-visible + .check-box, .radio-item input:focus-visible + .radio-btn { outline: var(--focus-width) solid var(--focus-ring); outline-offset: var(--focus-offset); }
+.check-box { width: 18px; height: 18px; border: 1px solid var(--border-ui); background: var(--surface-2); display: flex; align-items: center; justify-content: center; transition: all 0.2s; flex-shrink: 0; }
+.check-item input:checked + .check-box { background: var(--gold-a12); border-color: var(--gold-light); }
+.check-item input:checked + .check-box::after { content: '✓'; color: var(--gold-light); font-size: var(--fs-label); font-family: var(--font-mono); }
+.check-label { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--text-muted); }
+.radio-group { display: flex; flex-wrap: wrap; gap: 0.562rem; }
+.radio-item { position: relative; display: flex; align-items: center; gap: 0.45rem; cursor: pointer; }
+.radio-btn { display: inline-flex; align-items: center; min-height: 36px; padding: 0.337rem 0.844rem; border: 1px solid var(--border-ui-neutral); background: var(--surface-2); font-family: var(--font-mono); font-size: var(--fs-label); color: var(--text-muted); cursor: pointer; transition: all 0.2s; }
+.radio-item input:checked + .radio-btn { border-color: var(--gold-light); color: var(--gold-light); background: var(--gold-a12); }
+.toggle-row { display: flex; align-items: center; gap: 0.844rem; }
+.toggle { width: 40px; height: 22px; padding: 0; background: var(--surface-2); border: 1px solid var(--border-ui); border-radius: 10px; position: relative; cursor: pointer; transition: all 0.2s; flex-shrink: 0; }
+.toggle.on { background: var(--gold-a12); border-color: var(--gold-light); }
+.toggle::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; background: var(--text-muted); border-radius: 50%; transition: all 0.2s; }
+.toggle.on::after { left: 18px; background: var(--gold-light); }
+.toggle-label { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--text-muted); }
+.btn-generate { width: 100%; min-height: var(--tap-min); font-family: var(--font-mono); font-size: 0.956rem; letter-spacing: 0.2em; text-transform: uppercase; padding: 1.125rem; cursor: pointer; background: var(--gold-a12); border: 1px solid var(--gold-light); color: var(--gold-light); transition: all 0.2s; margin-top: 0.562rem;  }
+.btn-generate:hover { background: var(--gold-a12);  }
+.result-list { display: flex; flex-direction: column; gap: 0.844rem; }
+.result-item { background: var(--surface-2); border: 1px solid var(--border-subtle); padding: 1.125rem 1.35rem; display: flex; align-items: center; gap: 1.125rem; flex-wrap: wrap; }
+.result-pw { font-family: var(--font-mono); font-size: 1.012rem; color: var(--text); letter-spacing: 0.05em; flex: 1; min-width: 0; word-break: break-all; }
+.result-meta { display: flex; flex-direction: column; gap: 0.45rem; align-items: flex-end; min-width: 120px; }
+.copy-btn.copied { border-color: var(--gold-light); background: var(--gold-a12); }
+.strength-bar-wrap { width: 120px; height: 4px; background: var(--border-subtle); border-radius: 2px; overflow: hidden; }
 .strength-bar { height: 100%; border-radius: 2px; transition: width 0.3s, background 0.3s; }
-.strength-label { font-family: var(--mono); font-size: 0.58rem; letter-spacing: 0.1em; text-transform: uppercase; }
-
-.download-btn {
-  font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase;
-  padding: 0.55rem 1.4rem; cursor: pointer; background: none; border: 1px solid var(--border-c);
-  color: var(--text-dim); transition: all 0.2s; margin-top: 1rem;
-}
-.download-btn:hover { border-color: var(--c); color: var(--c); background: var(--c-dim); }
-
-.error-msg { font-family: var(--mono); font-size: 0.72rem; color: var(--red); margin-top: 0.6rem; }
-
-footer { text-align: center; padding: 1.5rem; font-family: var(--mono); font-size: 0.62rem; color: var(--text-faint); letter-spacing: 0.12em; border-top: 1px solid var(--border); }
-
+.strength-label { font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: 0.1em; text-transform: uppercase; }
 @media (max-width: 600px) {
-  nav { padding: 1rem 1.25rem; }
-  .hero { padding: 3rem 1.25rem 2.5rem; }
-  .main { padding: 2rem 1rem 4rem; }
-  .panel { padding: 1.25rem; }
   .mode-tabs { width: 100%; }
   .mode-tab { flex: 1; text-align: center; }
   .result-item { flex-direction: column; align-items: flex-start; }
-  .result-meta { align-items: flex-start; width: 100%; flex-direction: row; flex-wrap: wrap; gap: 0.5rem; }
+  .result-meta { align-items: flex-start; width: 100%; flex-direction: row; flex-wrap: wrap; gap: 0.562rem; }
   .strength-bar-wrap { width: 100%; }
 }
-
-
-html { font-size: 18px; }
-
+.download-btn { margin-top: 1.125rem; }
 </style>
-<link rel="stylesheet" href="tools.css">
 </head>
 <body>
 
-<nav>
-  <a class="nav-back" href="index.html">← tools</a>
-  <span class="nav-center">temple tools</span>
-  <span class="nav-right">pwgen</span>
-</nav>
+<a class="skip-link" href="#main">Skip to content</a>
 
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="site-wordmark" href="/">Brian Temple</a>
+    <nav class="site-nav" aria-label="Primary">
+      <ul class="site-nav__list">
+        <li class="site-nav__item--home"><a class="site-nav__link" href="/">Portfolio</a></li>
+        <li><a class="site-nav__link" href="/career.html">Career</a></li>
+        <li><a class="site-nav__link" href="/ai-security.html">AI Security</a></li>
+        <li><a class="site-nav__link" href="/tools/">Tools</a></li>
+        <li><a class="site-nav__link" href="/#game-section">Lab</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
 <div class="hero">
-  <div class="hero-label">// temple tools — credential security</div>
-  <div class="hero-title">PWGEN</div>
+  <a class="tool-back" href="/tools/"><span aria-hidden="true">←</span> Temple Tools</a>
+    <div class="hero-label">// temple tools — credential security</div>
+  <h1 class="hero-title">PWGEN</h1>
   <div class="hero-sub">secure password & passphrase generation · entropy analysis · crypto-random</div>
 </div>
 
 <div class="main">
 
   <div class="panel">
-    <div class="panel-title">Configuration</div>
+    <h2 class="panel-title">Configuration</h2>
 
     <div class="mode-tabs">
       <button class="mode-tab active" onclick="setMode('password')" id="tab-password">Password</button>
@@ -221,15 +116,15 @@ html { font-size: 18px; }
     <div id="mode-password">
       <div class="control-group">
         <div class="control-label">
-          <span>Length</span>
+          <label for="pw-length">Length</label>
           <span class="control-value" id="len-val">16</span>
         </div>
         <input type="range" class="slider" id="pw-length" min="8" max="128" value="16" oninput="document.getElementById('len-val').textContent=this.value">
       </div>
 
       <div class="control-group">
-        <div class="control-label"><span>Character Sets</span></div>
-        <div class="checkboxes">
+        <div class="control-label" id="charsets-lbl"><span>Character Sets</span></div>
+        <div class="checkboxes" role="group" aria-labelledby="charsets-lbl">
           <label class="check-item"><input type="checkbox" id="opt-upper" checked><span class="check-box"></span><span class="check-label">Uppercase (A-Z)</span></label>
           <label class="check-item"><input type="checkbox" id="opt-lower" checked><span class="check-box"></span><span class="check-label">Lowercase (a-z)</span></label>
           <label class="check-item"><input type="checkbox" id="opt-nums" checked><span class="check-box"></span><span class="check-label">Numbers (0-9)</span></label>
@@ -240,7 +135,7 @@ html { font-size: 18px; }
 
       <div class="control-group">
         <div class="control-label">
-          <span>Count</span>
+          <label for="pw-count">Count</label>
           <span class="control-value" id="pw-count-val">3</span>
         </div>
         <input type="range" class="slider" id="pw-count" min="1" max="10" value="3" oninput="document.getElementById('pw-count-val').textContent=this.value">
@@ -251,15 +146,15 @@ html { font-size: 18px; }
     <div id="mode-passphrase" style="display:none;">
       <div class="control-group">
         <div class="control-label">
-          <span>Word Count</span>
+          <label for="pp-words">Word Count</label>
           <span class="control-value" id="wc-val">8</span>
         </div>
         <input type="range" class="slider" id="pp-words" min="5" max="10" value="8" oninput="document.getElementById('wc-val').textContent=this.value">
       </div>
 
       <div class="control-group">
-        <div class="control-label"><span>Separator</span></div>
-        <div class="radio-group">
+        <div class="control-label" id="sep-lbl"><span>Separator</span></div>
+        <div class="radio-group" role="radiogroup" aria-labelledby="sep-lbl">
           <label class="radio-item"><input type="radio" name="sep" value="-" checked><span class="radio-btn">Hyphen ( - )</span></label>
           <label class="radio-item"><input type="radio" name="sep" value="_"><span class="radio-btn">Underscore ( _ )</span></label>
           <label class="radio-item"><input type="radio" name="sep" value="."><span class="radio-btn">Dot ( . )</span></label>
@@ -270,33 +165,49 @@ html { font-size: 18px; }
 
       <div class="control-group">
         <div class="toggle-row">
-          <div class="toggle" id="cap-toggle" onclick="toggleCap()"></div>
-          <span class="toggle-label">Capitalize first letter of each word</span>
+          <button type="button" class="toggle" id="cap-toggle" role="switch" aria-checked="false" aria-labelledby="cap-lbl" onclick="toggleCap()"></button>
+          <span class="toggle-label" id="cap-lbl">Capitalize first letter of each word</span>
         </div>
       </div>
 
       <div class="control-group">
         <div class="control-label">
-          <span>Count</span>
+          <label for="pp-count">Count</label>
           <span class="control-value" id="pp-count-val">3</span>
         </div>
         <input type="range" class="slider" id="pp-count" min="1" max="10" value="3" oninput="document.getElementById('pp-count-val').textContent=this.value">
       </div>
     </div>
 
-    <div class="error-msg" id="gen-error" style="display:none;"></div>
+    <div class="error-msg" id="gen-error" role="alert" style="display:none;"></div>
     <button class="btn-generate" onclick="generate()">⚡ Generate</button>
   </div>
 
   <div class="panel" id="results-panel" style="display:none;">
-    <div class="panel-title">Generated Results</div>
+    <h2 class="panel-title">Generated Results</h2>
     <div class="result-list" id="result-list"></div>
-    <button class="download-btn" onclick="downloadAll()">↓ Download All as .txt</button>
+    <button class="btn btn-secondary download-btn" onclick="downloadAll()">↓ Download All as .txt</button>
   </div>
 
 </div>
 
-<footer>temple tools — password generator &nbsp;·&nbsp; crypto-random · client-side only &nbsp;·&nbsp; <a href="index.html" style="color:var(--c);text-decoration:none;">← all tools</a></footer>
+</main>
+
+<footer class="site-footer">
+  <div class="site-footer__inner">
+    <nav class="site-footer__nav" aria-label="Footer">
+      <ul>
+        <li><a href="/">Portfolio</a></li>
+        <li><a href="/career.html">Career</a></li>
+        <li><a href="/ai-security.html">AI Security</a></li>
+        <li><a href="/tools/">Tools</a></li>
+        <li><a href="/#contact">Contact</a></li>
+      </ul>
+    </nav>
+    <p class="site-footer__note">temple tools — password generator &nbsp;·&nbsp; crypto-random · client-side only &nbsp;·&nbsp; <a href="index.html">← all tools</a></p>
+    <p class="site-footer__legal">&copy; 2026 Brian Temple &nbsp;&middot;&nbsp; Towaco, New Jersey</p>
+  </div>
+</footer>
 
 <script>
 const WORDS = [...new Set([
@@ -348,7 +259,9 @@ function setMode(m) {
 
 function toggleCap() {
   capOn = !capOn;
-  document.getElementById('cap-toggle').classList.toggle('on', capOn);
+  const t = document.getElementById('cap-toggle');
+  t.classList.toggle('on', capOn);
+  t.setAttribute('aria-checked', String(capOn));
 }
 
 function randInt(max) {
@@ -452,7 +365,7 @@ function renderResults(list, isPassphrase, charsetSize, wordCount) {
       <div class="result-item">
         <div class="result-pw" id="pw-${idx}">${escHtml(pw)}</div>
         <div class="result-meta">
-          <button class="copy-btn" id="copybtn-${idx}" onclick="copyPw(${idx})">Copy</button>
+          <button class="btn btn-sm copy-btn" id="copybtn-${idx}" onclick="copyPw(${idx})">Copy</button>
           <div class="strength-bar-wrap">
             <div class="strength-bar" style="width:${si.pct}%;background:${si.color};"></div>
           </div>

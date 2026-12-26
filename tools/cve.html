@@ -25,188 +25,90 @@
 <meta name="twitter:description" content="Search the National Vulnerability Database by keyword, with CVSS scoring and severity filtering.">
 <meta name="twitter:image" content="https://templeofdoom085.github.io/img/og-image.jpg">
 <title>CVE Intelligence — Temple Tools</title>
-<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/tokens.css">
+<link rel="stylesheet" href="/assets/css/shell.css">
+<link rel="stylesheet" href="/tools/tools.css">
 <style>
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-:root {
-  --bg: #0a0a0c; --bg2: #0d0d10; --bg3: #111116;
-  --c: #ff7722; --c-dim: rgba(255,119,34,0.08); --c-mid: rgba(255,119,34,0.3);
-  --gold: #c8a96e; --text: #f5f2ec;
-  --text-dim: rgba(245,242,236,0.5); --text-faint: rgba(245,242,236,0.2);
-  --border: rgba(255,255,255,0.06); --border-c: rgba(255,119,34,0.2);
-  --mono: 'Share Tech Mono', monospace; --head: 'Rajdhani', sans-serif;
-  --red: #ff4d4d; --green: #00ff88; --orange: #ff7722; --yellow: #ffd700; --cyan: #00c8ff;
-}
-html { scroll-behavior: smooth; }
-body { font-family: var(--head); background: var(--bg); color: var(--text); overflow-x: hidden; min-height: 100vh; }
-nav {
-  position: sticky; top: 0; z-index: 100;
-  display: flex; justify-content: space-between; align-items: center;
-  padding: 1rem 2.5rem; background: rgba(10,10,12,0.92); backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--border-c);
-}
-.nav-back { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.12em; color: var(--c); text-decoration: none; transition: opacity 0.2s; }
-.nav-back:hover { opacity: 0.7; }
-.nav-center { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.3em; color: var(--text-faint); text-transform: uppercase; }
-.nav-right { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.2em; color: var(--c); text-transform: uppercase; }
-
-.hero { padding: 4.5rem 2.5rem 3.5rem; text-align: center; border-bottom: 1px solid var(--border-c); }
-.hero-label { font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.3em; color: var(--c); text-transform: uppercase; margin-bottom: 1.2rem; }
-.hero-title {
-  font-size: clamp(2.4rem, 5.5vw, 4.5rem); font-weight: 700; letter-spacing: 0.08em;
-  text-transform: uppercase; line-height: 1; color: var(--c);
-  text-shadow: 0 0 40px rgba(255,119,34,0.4); animation: glitch 5s infinite;
-}
-@keyframes glitch {
-  0%,91%,100% { text-shadow: 0 0 40px rgba(255,119,34,0.4); transform: none; }
-  92% { text-shadow: -2px 0 rgba(255,119,34,0.9), 2px 0 rgba(0,200,255,0.3); transform: skewX(-1deg); }
-  93% { text-shadow: 2px 0 rgba(255,119,34,0.9), -2px 0 rgba(0,200,255,0.3); transform: skewX(0.5deg); }
-  94% { text-shadow: 0 0 40px rgba(255,119,34,0.4); transform: none; }
-}
-.hero-sub { font-family: var(--mono); font-size: 0.8rem; letter-spacing: 0.15em; color: var(--text-dim); margin-top: 1rem; }
-
-.main { max-width: 960px; margin: 0 auto; padding: 3rem 1.5rem 5rem; }
-.panel { background: var(--bg2); border: 1px solid var(--border); padding: 1.75rem; margin-bottom: 1.5rem; position: relative; overflow: hidden; }
-.panel::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--c-mid), transparent); }
-.panel-title { font-size: 1.1rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 1.25rem; color: var(--text); }
-
-.input-row { display: flex; gap: 0.75rem; align-items: stretch; flex-wrap: wrap; }
-.search-input {
-  flex: 1; min-width: 260px; background: var(--bg3); border: 1px solid var(--border-c);
-  color: var(--text); font-family: var(--mono); font-size: 1rem;
-  padding: 0.8rem 1.1rem; outline: none; transition: border-color 0.2s; letter-spacing: 0.05em;
-}
-.search-input:focus { border-color: var(--c); }
-.search-input::placeholder { color: var(--text-faint); }
-
-.controls-row { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 0.75rem; align-items: center; }
+.controls-row { display: flex; gap: 0.844rem; flex-wrap: wrap; margin-top: 0.844rem; align-items: center; }
 .select-wrap { position: relative; }
-.select-wrap select {
-  background: var(--bg3); border: 1px solid var(--border-c); color: var(--text);
-  font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.06em;
-  padding: 0.5rem 2rem 0.5rem 0.75rem; outline: none; cursor: pointer;
-  appearance: none; -webkit-appearance: none;
-}
-.select-wrap::after { content: '▾'; position: absolute; right: 0.6rem; top: 50%; transform: translateY(-50%); color: var(--c); pointer-events: none; font-size: 0.7rem; }
-
-.btn {
-  font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase;
-  padding: 0.6rem 1.6rem; cursor: pointer; transition: all 0.2s; background: none;
-  border: 1px solid var(--c); color: var(--c); white-space: nowrap;
-}
-.btn:hover { background: var(--c-dim); }
-.btn:disabled { opacity: 0.4; cursor: not-allowed; }
-
-.filter-tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.75rem; }
-.filter-tab {
-  font-family: var(--mono); font-size: 0.6rem; letter-spacing: 0.1em; text-transform: uppercase;
-  padding: 0.25rem 0.65rem; border: 1px solid var(--border); background: var(--bg3);
-  color: var(--text-dim); cursor: pointer; transition: all 0.15s;
-}
-.filter-tab:hover { border-color: var(--c); color: var(--c); }
-.filter-tab.active { border-color: var(--c); color: var(--c); background: var(--c-dim); }
-
-.error-msg { font-family: var(--mono); font-size: 0.72rem; color: var(--red); margin-top: 0.6rem; }
-
-/* Loading */
-.loading-wrap { text-align: center; padding: 2rem; display: none; }
-.spinner { width: 32px; height: 32px; border: 2px solid var(--border-c); border-top-color: var(--c); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 1rem; }
-@keyframes spin { to { transform: rotate(360deg); } }
-.loading-text { font-family: var(--mono); font-size: 0.75rem; color: var(--text-faint); letter-spacing: 0.1em; }
-
-/* Results header */
-.results-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem; }
-.results-count { font-family: var(--mono); font-size: 0.68rem; color: var(--text-faint); letter-spacing: 0.1em; }
-
-/* CVE Cards */
-.cve-list { display: flex; flex-direction: column; gap: 0.75rem; }
-.cve-card { background: var(--bg3); border: 1px solid var(--border); overflow: hidden; }
-.cve-card-header { display: flex; align-items: flex-start; gap: 1rem; padding: 1rem 1.2rem; cursor: pointer; }
-.cve-card-header:hover { background: rgba(255,255,255,0.02); }
-.cve-id {
-  font-family: var(--mono); font-size: 0.85rem; color: var(--cyan); letter-spacing: 0.06em;
-  text-decoration: none; white-space: nowrap; flex-shrink: 0;
-}
-.cve-id:hover { color: var(--c); }
-.cve-score-badge {
-  font-family: var(--mono); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em;
-  padding: 0.2rem 0.6rem; border-radius: 2px; flex-shrink: 0; text-align: center;
-  min-width: 52px;
-}
+.filter-tabs { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.844rem; }
+.loading-wrap { text-align: center; padding: 2.25rem; display: none; }
+.loading-text { font-family: var(--font-mono); font-size: 0.844rem; color: var(--text-muted); letter-spacing: 0.1em; }
+.results-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.125rem; flex-wrap: wrap; gap: 0.562rem; }
+.results-count { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--text-muted); letter-spacing: 0.1em; }
+.cve-list { display: flex; flex-direction: column; gap: 0.844rem; }
+.cve-card { background: var(--surface-2); border: 1px solid var(--border-subtle); overflow: hidden; }
+.cve-card-header { display: flex; align-items: flex-start; gap: 1.125rem; padding: 1.125rem 1.35rem; cursor: pointer; }
+.cve-card-header:hover { background: var(--surface-3); }
+.cve-id { font-family: var(--font-mono); font-size: 0.956rem; color: var(--neon); letter-spacing: 0.06em; text-decoration: none; white-space: nowrap; flex-shrink: 0; }
+.cve-id:hover { color: var(--gold-light); }
+.cve-score-badge { font-family: var(--font-mono); font-size: var(--fs-label); font-weight: 700; letter-spacing: 0.06em; padding: 0.225rem 0.675rem; border-radius: 2px; flex-shrink: 0; text-align: center; min-width: 52px; }
 .sev-critical { background: rgba(255,77,77,0.15); color: var(--red); border: 1px solid rgba(255,77,77,0.3); }
-.sev-high     { background: rgba(255,119,34,0.12); color: var(--orange); border: 1px solid rgba(255,119,34,0.3); }
-.sev-medium   { background: rgba(255,215,0,0.1);  color: var(--yellow); border: 1px solid rgba(255,215,0,0.3); }
-.sev-low      { background: rgba(0,255,136,0.08); color: var(--green); border: 1px solid rgba(0,255,136,0.2); }
-.sev-none     { background: rgba(245,242,236,0.05); color: var(--text-faint); border: 1px solid var(--border); }
+.sev-high { background: rgba(255,119,34,0.12); color: var(--amber); border: 1px solid rgba(255,119,34,0.3); }
+.sev-medium { background: rgba(255,215,0,0.1); color: var(--gold-light); border: 1px solid rgba(255,215,0,0.3); }
+.sev-low { background: rgba(0,255,136,0.08); color: var(--green); border: 1px solid rgba(0,255,136,0.2); }
+.sev-none { background: rgba(245,242,236,0.05); color: var(--text-muted); border: 1px solid var(--border-subtle); }
 .cve-meta { flex: 1; min-width: 0; }
-.cve-desc-short { font-family: var(--mono); font-size: 0.72rem; color: var(--text-dim); line-height: 1.5; margin-bottom: 0.3rem; word-break: break-word; }
-.cve-date { font-family: var(--mono); font-size: 0.6rem; color: var(--text-faint); }
-.expand-icon { font-family: var(--mono); font-size: 0.7rem; color: var(--text-faint); flex-shrink: 0; }
-
-.cve-card-body { padding: 0 1.2rem 1rem; display: none; border-top: 1px solid var(--border); }
-.cve-card-body.open { display: block; padding-top: 1rem; }
-.cve-full-desc { font-family: var(--mono); font-size: 0.72rem; color: var(--text-dim); line-height: 1.6; margin-bottom: 0.75rem; }
-.cve-vector { font-family: var(--mono); font-size: 0.68rem; color: var(--c); margin-bottom: 0.75rem; word-break: break-all; }
-.cve-refs-title { font-family: var(--mono); font-size: 0.6rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--text-faint); margin-bottom: 0.4rem; }
-.cve-refs-list a { display: block; font-family: var(--mono); font-size: 0.65rem; color: var(--cyan); text-decoration: none; margin-bottom: 0.2rem; word-break: break-all; }
-.cve-refs-list a:hover { color: var(--c); }
-.cve-ref-blocked { display: block; font-family: var(--mono); font-size: 0.65rem; color: var(--text-dim); text-decoration: line-through; margin-bottom: 0.2rem; word-break: break-all; }
-
-/* Pagination */
-.pagination { display: flex; align-items: center; justify-content: center; gap: 0.75rem; margin-top: 1.5rem; }
-.page-btn {
-  font-family: var(--mono); font-size: 0.65rem; letter-spacing: 0.1em; text-transform: uppercase;
-  padding: 0.4rem 1rem; border: 1px solid var(--border-c); background: none; color: var(--c);
-  cursor: pointer; transition: all 0.2s;
-}
-.page-btn:hover:not(:disabled) { background: var(--c-dim); }
-.page-btn:disabled { opacity: 0.3; cursor: not-allowed; }
-.page-info { font-family: var(--mono); font-size: 0.65rem; color: var(--text-faint); }
-
-footer { text-align: center; padding: 1.5rem; font-family: var(--mono); font-size: 0.62rem; color: var(--text-faint); letter-spacing: 0.12em; border-top: 1px solid var(--border); }
-
+.cve-desc-short { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--text-muted); line-height: 1.5; margin-bottom: 0.337rem; word-break: break-word; }
+.cve-date { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--text-muted); }
+.expand-icon { display: inline-flex; align-items: center; justify-content: center; min-width: 36px; min-height: 36px; background: none; border: 1px solid var(--border-ui-neutral); font-family: var(--font-mono); font-size: var(--fs-ui); color: var(--text); flex-shrink: 0; cursor: pointer; }
+.expand-icon:hover { border-color: var(--gold-light); color: var(--gold-light); }
+.cve-card-body { padding: 0 1.35rem 1.125rem; display: none; border-top: 1px solid var(--border-subtle); }
+.cve-card-body.open { display: block; padding-top: 1.125rem; }
+.cve-full-desc { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--text-muted); line-height: 1.6; margin-bottom: 0.844rem; }
+.cve-vector { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--gold-light); margin-bottom: 0.844rem; word-break: break-all; }
+.cve-refs-title { font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: 0.15em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.45rem; }
+.cve-refs-list a { display: block; font-family: var(--font-mono); font-size: var(--fs-label); color: var(--neon); text-decoration: none; margin-bottom: 0.225rem; word-break: break-all; }
+.cve-refs-list a:hover { color: var(--gold-light); }
+.cve-ref-blocked { display: block; font-family: var(--font-mono); font-size: var(--fs-label); color: var(--text-muted); text-decoration: line-through; margin-bottom: 0.225rem; word-break: break-all; }
+.pagination { display: flex; align-items: center; justify-content: center; gap: 0.844rem; margin-top: 1.688rem; }
+.page-info { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--text-muted); }
 @media (max-width: 600px) {
-  nav { padding: 1rem 1.25rem; }
-  .hero { padding: 3rem 1.25rem 2.5rem; }
-  .main { padding: 2rem 1rem 4rem; }
-  .panel { padding: 1.25rem; }
-  .input-row { flex-direction: column; }
-  .search-input { min-width: 0; }
   .cve-card-header { flex-wrap: wrap; }
 }
-
-
-html { font-size: 18px; }
-
 </style>
-<link rel="stylesheet" href="tools.css">
 </head>
 <body>
 
-<nav>
-  <a class="nav-back" href="index.html">← tools</a>
-  <span class="nav-center">temple tools</span>
-  <span class="nav-right">cve</span>
-</nav>
+<a class="skip-link" href="#main">Skip to content</a>
 
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="site-wordmark" href="/">Brian Temple</a>
+    <nav class="site-nav" aria-label="Primary">
+      <ul class="site-nav__list">
+        <li class="site-nav__item--home"><a class="site-nav__link" href="/">Portfolio</a></li>
+        <li><a class="site-nav__link" href="/career.html">Career</a></li>
+        <li><a class="site-nav__link" href="/ai-security.html">AI Security</a></li>
+        <li><a class="site-nav__link" href="/tools/">Tools</a></li>
+        <li><a class="site-nav__link" href="/#game-section">Lab</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
 <div class="hero">
-  <div class="hero-label">// temple tools — vulnerability intelligence</div>
-  <div class="hero-title">CVE INTEL</div>
+  <a class="tool-back" href="/tools/"><span aria-hidden="true">←</span> Temple Tools</a>
+    <div class="hero-label">// temple tools — vulnerability intelligence</div>
+  <h1 class="hero-title">CVE INTEL</h1>
   <div class="hero-sub">nvd api v2 · cvss scoring · severity filtering · vulnerability details</div>
 </div>
 
 <div class="main">
 
   <div class="panel">
-    <div class="panel-title">Search Vulnerabilities</div>
+    <h2 class="panel-title" id="cve-input-lbl">Search Vulnerabilities</h2>
     <div class="input-row">
-      <input class="search-input" id="cve-input" type="text"
+      <input class="search-input" id="cve-input" aria-labelledby="cve-input-lbl" type="text"
         placeholder="CVE-2021-44228 or keyword: log4j, apache, rce..."
         spellcheck="false" onkeydown="if(event.key==='Enter')search()">
       <button class="btn" id="search-btn" onclick="search()">Search</button>
     </div>
     <div class="controls-row">
       <div class="select-wrap">
+        <label class="visually-hidden" for="sev-filter">Severity</label>
         <select id="sev-filter">
           <option value="">All Severities</option>
           <option value="CRITICAL">Critical</option>
@@ -217,6 +119,7 @@ html { font-size: 18px; }
         </select>
       </div>
       <div class="select-wrap">
+        <label class="visually-hidden" for="per-page">Results per page</label>
         <select id="per-page">
           <option value="10">10 per page</option>
           <option value="20" selected>20 per page</option>
@@ -239,13 +142,29 @@ html { font-size: 18px; }
         <div class="pagination" id="top-pagination"></div>
       </div>
       <div class="cve-list" id="cve-list"></div>
-      <div class="pagination" id="bot-pagination" style="margin-top:1.5rem;"></div>
+      <div class="pagination" id="bot-pagination" style="margin-top:1.688rem;"></div>
     </div>
   </div>
 
 </div>
 
-<footer>temple tools — cve intelligence &nbsp;·&nbsp; data from NVD / NIST &nbsp;·&nbsp; <a href="index.html" style="color:var(--c);text-decoration:none;">← all tools</a></footer>
+</main>
+
+<footer class="site-footer">
+  <div class="site-footer__inner">
+    <nav class="site-footer__nav" aria-label="Footer">
+      <ul>
+        <li><a href="/">Portfolio</a></li>
+        <li><a href="/career.html">Career</a></li>
+        <li><a href="/ai-security.html">AI Security</a></li>
+        <li><a href="/tools/">Tools</a></li>
+        <li><a href="/#contact">Contact</a></li>
+      </ul>
+    </nav>
+    <p class="site-footer__note">temple tools — cve intelligence &nbsp;·&nbsp; data from NVD / NIST &nbsp;·&nbsp; <a href="index.html">← all tools</a></p>
+    <p class="site-footer__legal">&copy; 2026 Brian Temple &nbsp;&middot;&nbsp; Towaco, New Jersey</p>
+  </div>
+</footer>
 
 <script src="../assets/js/escape.js"></script>
 <script>
@@ -350,7 +269,7 @@ function renderResults() {
   const list = document.getElementById('cve-list');
 
   if (!currentData.length) {
-    list.innerHTML = '<div style="font-family:var(--mono);font-size:0.8rem;color:var(--text-faint);padding:2rem;text-align:center;">No results found.</div>';
+    list.innerHTML = '<div style="font-family:var(--font-mono);font-size:0.9rem;color:var(--text-muted);padding:2.25rem;text-align:center;">No results found.</div>';
     document.getElementById('results-count').textContent = 'No results';
     document.getElementById('top-pagination').innerHTML = '';
     document.getElementById('bot-pagination').innerHTML = '';
@@ -377,12 +296,12 @@ function renderResults() {
       <div class="cve-card">
         <div class="cve-card-header" onclick="toggleCard(${i})">
           <a class="cve-id" href="${nvdLink}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">${escHtml(cve.id)}</a>
-          <div class="cve-score-badge ${sevCls}">${scoreStr}<br><span style="font-size:0.55rem;">${escHtml(cvss.severity||'N/A')}</span></div>
+          <div class="cve-score-badge ${sevCls}">${scoreStr}<br><span style="font-size:var(--fs-label);">${escHtml(cvss.severity||'N/A')}</span></div>
           <div class="cve-meta">
             <div class="cve-desc-short">${escHtml(shortDesc)}</div>
             <div class="cve-date">Published: ${escHtml(pubDate)}</div>
           </div>
-          <div class="expand-icon" id="expand-icon-${i}">▸</div>
+          <button type="button" class="expand-icon" id="expand-icon-${i}" aria-expanded="false" aria-controls="cve-body-${i}" aria-label="Details for ${escHtml(cve.id)}" onclick="event.stopPropagation();toggleCard(${i})">▸</button>
         </div>
         <div class="cve-card-body" id="cve-body-${i}">
           <div class="cve-full-desc">${escHtml(desc)}</div>
@@ -410,9 +329,9 @@ function buildPagination(q) {
   const page = Math.floor(currentStart / currentPerPage) + 1;
   const totalPages = Math.ceil(totalResults / currentPerPage);
   return `
-    <button class="page-btn" onclick="search(${currentStart - currentPerPage})" ${prevDisabled ? 'disabled' : ''}>← Prev</button>
+    <button class="btn btn-sm page-btn" onclick="search(${currentStart - currentPerPage})" ${prevDisabled ? 'disabled' : ''}>← Prev</button>
     <span class="page-info">Page ${page} / ${totalPages}</span>
-    <button class="page-btn" onclick="search(${currentStart + currentPerPage})" ${nextDisabled ? 'disabled' : ''}>Next →</button>
+    <button class="btn btn-sm page-btn" onclick="search(${currentStart + currentPerPage})" ${nextDisabled ? 'disabled' : ''}>Next →</button>
   `;
 }
 
@@ -421,6 +340,7 @@ function toggleCard(i) {
   const icon = document.getElementById('expand-icon-' + i);
   const open = body.classList.toggle('open');
   icon.textContent = open ? '▾' : '▸';
+  icon.setAttribute('aria-expanded', String(open));
 }
 
 const escHtml = window.esc; // shared helper from escape.js
