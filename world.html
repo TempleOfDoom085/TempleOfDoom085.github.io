@@ -25,6 +25,8 @@
 <meta name="twitter:description" content="REALM - a modular open-world 3D sandbox with procedural terrain, a day/night cycle, weather, vehicles and quests.">
 <meta name="twitter:image" content="https://templeofdoom085.github.io/img/og-image.jpg">
 <title>REALM — Open World</title>
+<link rel="stylesheet" href="/assets/css/tokens.css">
+<link rel="stylesheet" href="/assets/css/shell.css">
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Courier New',monospace;color:#fff}
@@ -35,8 +37,6 @@ nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:cen
   padding:.45rem 1.4rem;background:rgba(0,0,0,.38);backdrop-filter:blur(14px);
   border-bottom:1px solid rgba(255,255,255,.07);pointer-events:none}
 nav a{pointer-events:all}
-.nb{font-size:.58rem;letter-spacing:.14em;color:rgba(255,255,255,.45);text-decoration:none;transition:color .2s}
-.nb:hover{color:#fff}
 .nt{position:absolute;left:50%;transform:translateX(-50%);font-size:.6rem;letter-spacing:.28em;color:rgba(255,255,255,.35);text-transform:uppercase}
 
 /* HUD */
@@ -120,16 +120,24 @@ nav a{pointer-events:all}
 #pause h2{font-size:1.4rem;letter-spacing:.4em;color:#fff;margin-bottom:.6rem}
 #pause p{font-size:.62rem;letter-spacing:.25em;color:rgba(255,255,255,.6)}
 #fatal{max-width:420px;text-align:center;line-height:1.8;color:rgba(255,160,160,.85);margin-top:1rem}
+
+/* SITE SHELL: back link (styles in /assets/css/shell.css); shop rows are buttons */
+nav{z-index:210} /* above the title, pause, shop and death overlays so the way back is always visible */
+.nt{font-size:var(--fs-label);color:rgba(255,255,255,.7)}
+button.shop-row{font:inherit;font-size:.68rem;color:inherit;background:none;text-align:left}
+@media(max-width:600px){.nt{display:none}}
 </style>
 </head>
 <body>
+<a class="skip-link" href="#main">Skip to content</a>
 
-<canvas id="c"></canvas>
-
-<nav>
-  <a href="/" class="nb">← PORTFOLIO</a>
+<nav aria-label="Site">
+  <a class="back-link" href="/"><span aria-hidden="true">←</span> Portfolio</a>
   <div class="nt">REALM — OPEN WORLD</div>
 </nav>
+
+<main id="main">
+<canvas id="c"></canvas>
 
 <!-- HIT FLASH -->
 <div id="hit-flash" style="position:fixed;inset:0;background:#ff0000;pointer-events:none;opacity:0;transition:opacity 0.28s;z-index:150;"></div>
@@ -202,12 +210,13 @@ nav a{pointer-events:all}
 <!-- SHOP -->
 <div id="shop">
   <h2>🛒 SHOP</h2>
-  <div class="shop-row" onclick="buyItem('health')"><span>Health Pack ❤️</span><span class="shop-price">$100</span></div>
-  <div class="shop-row" onclick="buyItem('pistol')"><span>Pistol 🔫 (24 rounds)</span><span class="shop-price">$250</span></div>
-  <div class="shop-row" onclick="buyItem('sword')"><span>Sword ⚔️</span><span class="shop-price">$350</span></div>
-  <div class="shop-row" onclick="buyItem('bike')"><span>Spawn Motorbike 🏍️</span><span class="shop-price">$500</span></div>
+  <button type="button" class="shop-row" onclick="buyItem('health')"><span>Health Pack ❤️</span><span class="shop-price">$100</span></button>
+  <button type="button" class="shop-row" onclick="buyItem('pistol')"><span>Pistol 🔫 (24 rounds)</span><span class="shop-price">$250</span></button>
+  <button type="button" class="shop-row" onclick="buyItem('sword')"><span>Sword ⚔️</span><span class="shop-price">$350</span></button>
+  <button type="button" class="shop-row" onclick="buyItem('bike')"><span>Spawn Motorbike 🏍️</span><span class="shop-price">$500</span></button>
   <button id="shop-close" onclick="_closeShop()">CLOSE SHOP</button>
 </div>
+</main>
 
 <script type="importmap">
 {"imports":{"three":"/vendor/three-r158/build/three.module.min.js","three/addons/":"/vendor/three-r158/examples/jsm/"}}

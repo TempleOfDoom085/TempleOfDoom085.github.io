@@ -26,59 +26,50 @@
 <meta name="twitter:image" content="https://templeofdoom085.github.io/img/og-image.jpg">
 <title>Live Hacker Feed — Brian Temple</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/tokens.css">
+<link rel="stylesheet" href="/assets/css/shell.css">
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+/* Colours, type and spacing come from /assets/css/tokens.css */
 :root{
-  --ink:#0e0e0e;--panel:#0d1117;--gold:#b8933a;--gold2:#d4a84b;
-  --neon:#00d4ff;--green:#00ff88;--red:#ff2244;--orange:#ff8c00;--purple:#b96eff;
-  --paper:#f5f2ec;--dim:rgba(245,242,236,0.35);--faint:rgba(245,242,236,0.12);
-  --mono:'DM Mono',monospace;--serif:'Cormorant Garamond',Georgia,serif;
+  --panel:#0d1117;--orange:var(--amber);--purple:var(--violet);
+  --dim:var(--text-muted);
 }
 html{scroll-behavior:smooth}
-body{font-family:var(--mono);background:var(--ink);color:var(--paper);overflow-x:hidden;cursor:none}
-::-webkit-scrollbar{width:3px}::-webkit-scrollbar-track{background:var(--ink)}::-webkit-scrollbar-thumb{background:var(--gold)}
+body{font-family:var(--font-mono);background:var(--ink);color:var(--paper);overflow-x:hidden}
 
-/* CURSOR */
-#cursor{position:fixed;pointer-events:none;z-index:99999;width:8px;height:8px;
-  border-radius:50%;background:rgba(184,147,58,0.9);box-shadow:0 0 8px rgba(184,147,58,0.5);
-  transform:translate(-50%,-50%);transition:width .1s,height .1s}
-body.ch #cursor{width:13px;height:13px}
-
-/* NAV */
-nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;
-  justify-content:space-between;padding:.75rem 2rem;
-  background:rgba(14,14,14,0.95);backdrop-filter:blur(12px);
-  border-bottom:1px solid rgba(184,147,58,0.18)}
-.nav-back{font-size:.65rem;letter-spacing:.16em;color:rgba(0,212,255,.7);text-decoration:none;transition:color .2s}
-.nav-back:hover{color:var(--neon)}
-.nav-center{position:absolute;left:50%;transform:translateX(-50%);text-align:center}
-.nav-title{display:block;font-size:.78rem;font-weight:400;letter-spacing:.35em;color:rgba(245,242,236,.9);text-transform:uppercase}
-.nav-sub{display:block;font-size:.5rem;letter-spacing:.28em;color:rgba(0,212,255,.4);text-transform:uppercase}
-.nav-refresh{font-size:.6rem;letter-spacing:.14em;padding:.35rem .9rem;border:1px solid rgba(0,212,255,.25);
-  color:rgba(0,212,255,.65);background:transparent;cursor:none;transition:all .2s}
-.nav-refresh:hover{border-color:var(--neon);color:var(--neon);background:rgba(0,212,255,.05)}
+/* PAGE INTRO (title + refresh controls) */
+.feed-intro{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--space-4);flex-wrap:wrap;
+  padding:var(--space-6) 2rem var(--space-5);border-bottom:1px solid var(--border-subtle)}
+.nav-title{font-family:var(--font-serif);font-size:clamp(2rem,5vw,3rem);font-weight:var(--fw-light);line-height:var(--lh-tight);color:var(--text-strong)}
+.nav-sub{margin-top:var(--space-2);font-size:var(--fs-label);letter-spacing:var(--ls-label);color:var(--neon);text-transform:uppercase}
+.feed-actions{display:flex;gap:var(--space-2);flex-wrap:wrap}
+.nav-refresh{min-height:var(--tap-min);font-family:var(--font-mono);font-size:var(--fs-ui);letter-spacing:.1em;padding:0 var(--space-4);border:1px solid var(--neon-a35);
+  color:var(--neon);background:transparent;cursor:pointer;transition:all .2s}
+.nav-refresh:hover{border-color:var(--neon);background:var(--neon-a06)}
+.nav-refresh.is-paused{border-color:var(--gold);color:var(--gold-light)}
 
 /* STATS BAR */
-.stats-bar{margin-top:3.5rem;padding:1rem 2rem;
+.stats-bar{padding:1rem 2rem;
   background:rgba(0,212,255,.03);border-bottom:1px solid rgba(0,212,255,.08);
   display:flex;gap:2.5rem;flex-wrap:wrap;align-items:center}
 .stat-item{display:flex;flex-direction:column;gap:.15rem}
-.stat-val{font-size:.95rem;color:var(--neon);letter-spacing:.05em}
-.stat-lbl{font-size:.52rem;letter-spacing:.22em;text-transform:uppercase;color:var(--dim)}
-.status-live{display:flex;align-items:center;gap:.45rem;font-size:.6rem;letter-spacing:.2em;color:var(--green);margin-left:auto}
+.stat-val{font-size:1.125rem;color:var(--neon);letter-spacing:.05em}
+.stat-lbl{font-size:var(--fs-label);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.status-live{display:flex;align-items:center;gap:.45rem;font-size:var(--fs-label);letter-spacing:.16em;color:var(--green);margin-left:auto}
 .pulse-dot{width:7px;height:7px;border-radius:50%;background:var(--green);
-  box-shadow:0 0 6px rgba(0,255,136,.6);animation:pdot 2s ease-in-out infinite}
+  box-shadow:0 0 6px rgba(74,217,138,.6);animation:pdot 2s ease-in-out infinite}
 @keyframes pdot{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.5);opacity:.6}}
 
 /* FILTERS */
 .filters{padding:.8rem 2rem;display:flex;gap:.5rem;flex-wrap:wrap;
   border-bottom:1px solid rgba(255,255,255,.04)}
-.filter-btn{font-family:var(--mono);font-size:.58rem;letter-spacing:.16em;padding:.3rem .75rem;
-  border:1px solid rgba(255,255,255,.1);color:var(--dim);background:transparent;cursor:none;transition:all .2s}
-.filter-btn.active,.filter-btn:hover{border-color:var(--gold);color:var(--gold);background:rgba(184,147,58,.06)}
+.filter-btn{min-height:var(--tap-min);font-family:var(--font-mono);font-size:var(--fs-label);letter-spacing:.1em;padding:0 .9rem;
+  border:1px solid var(--border-ui-neutral);color:var(--text);background:transparent;cursor:pointer;transition:all .2s}
+.filter-btn.active,.filter-btn:hover{border-color:var(--gold);color:var(--gold-light);background:var(--gold-a06)}
 
 /* BOOT SEQUENCE */
-#boot{padding:2rem;font-size:.72rem;color:var(--green);line-height:2}
+#boot{padding:2rem;font-size:var(--fs-ui);color:var(--green);line-height:2}
 .boot-line{opacity:0;animation:bootIn .3s forwards}
 @keyframes bootIn{to{opacity:1}}
 
@@ -86,96 +77,97 @@ nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:cen
 #feed-wrap{position:relative;min-height:60vh;overflow:hidden}
 #feed{padding:1rem 2rem 4rem;display:flex;flex-direction:column;gap:0}
 .feed-line{display:flex;align-items:flex-start;gap:1rem;padding:.55rem .75rem;
-  border-left:2px solid transparent;font-size:.68rem;line-height:1.5;
+  border-left:2px solid transparent;font-size:var(--fs-ui);line-height:1.5;
   animation:lineIn .4s ease forwards;opacity:0;transition:border-color .6s}
 .feed-line.glow{border-left-color:var(--green)}
 @keyframes lineIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
-.feed-time{color:var(--dim);min-width:5rem;flex-shrink:0;font-size:.6rem}
-.feed-badge{font-size:.55rem;letter-spacing:.12em;padding:.15rem .5rem;
-  border:1px solid;min-width:5.5rem;text-align:center;flex-shrink:0}
-.badge-push{color:var(--green);border-color:rgba(0,255,136,.3);background:rgba(0,255,136,.05)}
-.badge-create{color:var(--neon);border-color:rgba(0,212,255,.3);background:rgba(0,212,255,.05)}
-.badge-star{color:var(--gold2);border-color:rgba(212,168,75,.3);background:rgba(212,168,75,.05)}
-.badge-pr{color:var(--purple);border-color:rgba(185,110,255,.3);background:rgba(185,110,255,.05)}
-.badge-issue{color:var(--red);border-color:rgba(255,34,68,.3);background:rgba(255,34,68,.05)}
-.badge-fork{color:var(--orange);border-color:rgba(255,140,0,.3);background:rgba(255,140,0,.05)}
-.badge-delete{color:var(--dim);border-color:rgba(255,255,255,.1)}
-.badge-other{color:var(--dim);border-color:rgba(255,255,255,.08)}
-.feed-repo{color:var(--gold);margin-right:.3rem}
-.feed-desc{color:rgba(245,242,236,.65)}
-.feed-commit{color:rgba(245,242,236,.4);font-size:.62rem;margin-top:.15rem;padding-left:.3rem;
-  border-left:1px solid rgba(255,255,255,.08)}
+.feed-time{color:var(--dim);min-width:6rem;flex-shrink:0;font-size:var(--fs-label)}
+.feed-badge{font-size:var(--fs-label);letter-spacing:.08em;padding:.15rem .5rem;
+  border:1px solid;min-width:6.5rem;text-align:center;flex-shrink:0}
+.badge-push{color:var(--green);border-color:rgba(74,217,138,.35);background:rgba(74,217,138,.05)}
+.badge-create{color:var(--neon);border-color:var(--neon-a35);background:var(--neon-a06)}
+.badge-star{color:var(--gold-light);border-color:var(--gold-a35);background:var(--gold-a06)}
+.badge-pr{color:var(--purple);border-color:rgba(169,139,255,.35);background:rgba(169,139,255,.05)}
+.badge-issue{color:var(--red);border-color:rgba(239,107,97,.35);background:rgba(239,107,97,.05)}
+.badge-fork{color:var(--orange);border-color:rgba(232,163,58,.35);background:rgba(232,163,58,.05)}
+.badge-delete{color:var(--dim);border-color:var(--border-neutral)}
+.badge-other{color:var(--dim);border-color:var(--border-neutral)}
+.feed-repo{color:var(--gold-light);margin-right:.3rem}
+.feed-desc{color:var(--text)}
+.feed-commit{color:var(--text-muted);font-size:var(--fs-label);margin-top:.15rem;padding-left:.3rem;
+  border-left:1px solid rgba(255,255,255,.12)}
+.feed-note{font-size:var(--fs-label);color:var(--text-muted);letter-spacing:.08em;padding:.5rem 2rem}
 
 /* SCANLINES */
 #scanlines{position:fixed;inset:0;pointer-events:none;z-index:5;opacity:.025;
   background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.5) 2px,rgba(0,0,0,.5) 4px)}
 #vignette{position:fixed;inset:0;pointer-events:none;z-index:4;
-  background:radial-gradient(ellipse at center,transparent 50%,rgba(0,0,0,.55) 100%)}
+  background:radial-gradient(ellipse at center,transparent 60%,rgba(0,0,0,.35) 100%)}
 
 /* EMPTY / ERROR */
-.feed-empty{padding:3rem 2rem;text-align:center;color:var(--dim);font-size:.72rem;line-height:2}
-.feed-empty span{display:block;font-size:1.5rem;margin-bottom:.75rem;opacity:.3}
+.feed-empty{padding:3rem 2rem;text-align:center;color:var(--dim);font-size:var(--fs-ui);line-height:2}
+.feed-empty span{display:block;font-size:1.5rem;margin-bottom:.75rem}
 
-footer{padding:1.5rem 2rem;border-top:1px solid rgba(184,147,58,.08);
-  font-size:.58rem;letter-spacing:.12em;color:rgba(245,242,236,.18);text-align:center}
-
-@media(pointer:coarse){body{cursor:auto}#cursor{display:none!important}}
 @media(max-width:600px){
-  nav{padding:.65rem 1rem}
-  .nav-center{position:static;transform:none;flex:1;margin:0 .5rem}
-  .nav-title{font-size:.65rem;letter-spacing:.18em}
-  .nav-sub{display:none}
-  .nav-refresh{padding:.3rem .6rem;font-size:.55rem;white-space:nowrap}
+  .feed-intro{padding:var(--space-5) 1rem var(--space-4)}
   .stats-bar{padding:.75rem 1rem;gap:1.2rem}
-  .stat-val{font-size:.8rem}
-  .status-live{margin-left:0;width:100%;padding-top:.5rem;border-top:1px solid rgba(0,255,136,.1)}
+  .stat-val{font-size:1rem}
+  .status-live{margin-left:0;width:100%;padding-top:.5rem;border-top:1px solid rgba(74,217,138,.15)}
   .filters{padding:.6rem 1rem}
   #feed{padding:.75rem 1rem 4rem}
   .feed-line{flex-wrap:wrap;gap:.4rem;padding:.5rem .4rem}
-  .feed-time{min-width:auto;width:100%;font-size:.55rem;opacity:.7}
-  .feed-badge{min-width:4.5rem;font-size:.52rem}
-  .feed-desc{font-size:.62rem}
-  footer{padding:1rem}
+  .feed-time{min-width:auto;width:100%}
+  .feed-badge{min-width:5.5rem}
+  .feed-note{padding:.5rem 1rem}
 }
 
-/* ── REDUCED MOTION ──────────────────────────────────────────────────────────
-   Honours the OS "reduce motion" setting: stops the ambient animation and the
-   custom cursor, and gives the native pointer back. */
+/* Reduced motion: feed rows and boot lines show at once. */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 1ms !important;
-    animation-iteration-count: 1 !important;
-    animation-delay: 0ms !important;
-    transition-duration: 1ms !important;
-    transition-delay: 0ms !important;
-  }
-  html { scroll-behavior: auto; }
-  body, a, button, [role="button"], input, textarea, select { cursor: auto !important; }
-  #cursor, #cursor-ring, .cursor-trail { display: none !important; }
+  .feed-line,.boot-line{opacity:1;animation:none}
 }
 </style>
+
 </head>
 <body>
 
-<div id="cursor"></div>
-<div id="scanlines"></div>
-<div id="vignette"></div>
+<a class="skip-link" href="#main">Skip to content</a>
 
-<nav>
-  <a href="/" class="nav-back">← PORTFOLIO</a>
-  <div class="nav-center">
-    <span class="nav-title">Live Hacker Feed</span>
-    <span class="nav-sub">GitHub Activity Stream</span>
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="site-wordmark" href="/">Brian Temple</a>
+    <nav class="site-nav" aria-label="Primary">
+      <ul class="site-nav__list">
+        <li class="site-nav__item--home"><a class="site-nav__link" href="/">Portfolio</a></li>
+        <li><a class="site-nav__link" href="/career.html">Career</a></li>
+        <li><a class="site-nav__link" href="/ai-security.html">AI Security</a></li>
+        <li><a class="site-nav__link" href="/tools/">Tools</a></li>
+        <li><a class="site-nav__link" href="/#game-section">Lab</a></li>
+      </ul>
+    </nav>
   </div>
-  <button class="nav-refresh" onclick="loadFeed(true)">↻ REFRESH</button>
-</nav>
+</header>
+
+<div id="scanlines" aria-hidden="true"></div>
+<div id="vignette" aria-hidden="true"></div>
+
+<main id="main">
+<div class="feed-intro">
+  <div>
+    <h1 class="nav-title">Live Hacker Feed</h1>
+    <p class="nav-sub">GitHub Activity Stream</p>
+  </div>
+  <div class="feed-actions">
+    <button class="nav-refresh" type="button" onclick="loadFeed(true)">↻ REFRESH</button>
+    <button class="nav-refresh" type="button" id="autoToggle">Pause auto-refresh</button>
+  </div>
+</div>
 
 <div class="stats-bar" id="statsBar">
   <div class="stat-item"><div class="stat-val" id="st-events">—</div><div class="stat-lbl">Events Loaded</div></div>
   <div class="stat-item"><div class="stat-val" id="st-repos">—</div><div class="stat-lbl">Repos Active</div></div>
   <div class="stat-item"><div class="stat-val" id="st-last">—</div><div class="stat-lbl">Last Push</div></div>
   <div class="stat-item"><div class="stat-val" id="st-commits">—</div><div class="stat-lbl">Commits Tracked</div></div>
-  <div class="status-live"><span class="pulse-dot"></span>SIGNAL LIVE</div>
+  <div class="status-live"><span class="pulse-dot" aria-hidden="true"></span>SIGNAL LIVE</div>
 </div>
 
 <div class="filters" id="filters">
@@ -192,18 +184,27 @@ footer{padding:1.5rem 2rem;border-top:1px solid rgba(184,147,58,.08);
   <div id="boot"></div>
   <div id="feed"></div>
 </div>
+</main>
 
-<footer>© 2026 Brian Temple &nbsp;·&nbsp; Powered by GitHub Events API &nbsp;·&nbsp; Auto-refreshes every 5 min &nbsp;·&nbsp; templeofDoom085.github.io</footer>
+<footer class="site-footer">
+  <div class="site-footer__inner">
+    <nav class="site-footer__nav" aria-label="Footer">
+      <ul>
+        <li><a href="/">Portfolio</a></li>
+        <li><a href="/career.html">Career</a></li>
+        <li><a href="/ai-security.html">AI Security</a></li>
+        <li><a href="/tools/">Tools</a></li>
+        <li><a href="/#contact">Contact</a></li>
+      </ul>
+    </nav>
+    <p class="site-footer__note">Powered by GitHub Events API &nbsp;&middot;&nbsp; Auto-refreshes every 5 min</p>
+    <p class="site-footer__legal">&copy; 2026 Brian Temple &nbsp;&middot;&nbsp; Towaco, New Jersey</p>
+  </div>
+</footer>
 
 <script src="/assets/js/escape.js"></script>
 <script>
-// ── CURSOR ──
-const cur = document.getElementById('cursor');
-document.addEventListener('mousemove', e => { cur.style.left=e.clientX+'px'; cur.style.top=e.clientY+'px'; });
-document.querySelectorAll('a,button').forEach(el => {
-  el.addEventListener('mouseenter', () => document.body.classList.add('ch'));
-  el.addEventListener('mouseleave', () => document.body.classList.remove('ch'));
-});
+const motionOK = window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
 
 // ── STATE ──
 let allEvents = [];
@@ -230,7 +231,7 @@ function runBoot(cb) {
     d.style.animationDelay = (i * 0.32) + 's';
     bootEl.appendChild(d);
   });
-  setTimeout(cb, BOOT_LINES.length * 320 + 400);
+  setTimeout(cb, motionOK ? BOOT_LINES.length * 320 + 400 : 0);
 }
 
 // ── TIME HELPERS ──
@@ -253,7 +254,7 @@ function parseEvent(ev) {
       badge = 'PUSH'; badgeClass = 'badge-push';
       const branch = (ev.payload.ref||'').replace('refs/heads/','');
       const n = ev.payload.commits ? ev.payload.commits.length : 0;
-      desc = html`${n} commit${n!==1?'s':''} → <span style="color:rgba(0,212,255,.6)">${branch}</span>`;
+      desc = html`${n} commit${n!==1?'s':''} → <span style="color:var(--neon)">${branch}</span>`;
       if (ev.payload.commits) {
         commits = ev.payload.commits.slice(0,2).map(c =>
           String(c.message||'').split('\n')[0].slice(0,72)
@@ -262,7 +263,7 @@ function parseEvent(ev) {
       break;
     case 'CreateEvent':
       badge = 'CREATE'; badgeClass = 'badge-create';
-      desc = html`Created ${ev.payload.ref_type} <span style="color:rgba(0,212,255,.6)">${ev.payload.ref||repo}</span>`;
+      desc = html`Created ${ev.payload.ref_type} <span style="color:var(--neon)">${ev.payload.ref||repo}</span>`;
       break;
     case 'WatchEvent':
       badge = 'STAR'; badgeClass = 'badge-star';
@@ -270,11 +271,11 @@ function parseEvent(ev) {
       break;
     case 'ForkEvent':
       badge = 'FORK'; badgeClass = 'badge-fork';
-      desc = html`Forked to <span style="color:var(--gold)">${(ev.payload.forkee||{}).full_name||'...'}</span>`;
+      desc = html`Forked to <span style="color:var(--gold-light)">${(ev.payload.forkee||{}).full_name||'...'}</span>`;
       break;
     case 'DeleteEvent':
       badge = 'DELETE'; badgeClass = 'badge-delete';
-      desc = html`Deleted ${ev.payload.ref_type} <span style="opacity:.5">${ev.payload.ref}</span>`;
+      desc = html`Deleted ${ev.payload.ref_type} <span style="color:var(--text-muted)">${ev.payload.ref}</span>`;
       break;
     case 'PullRequestEvent':
       badge = 'PR'; badgeClass = 'badge-pr';
@@ -315,8 +316,8 @@ function renderFeed(events) {
         ${ev.commits.map(c=>raw(html`<div class="feed-commit">${c}</div>`))}
       </div>`;
     feedEl.appendChild(row);
-    // green glow fade
-    setTimeout(() => {
+    // green glow fade (decoration: skipped under reduced motion)
+    if (motionOK) setTimeout(() => {
       row.classList.add('glow');
       setTimeout(() => row.classList.remove('glow'), 800);
     }, i * 45 + 100);
@@ -354,7 +355,7 @@ async function loadFeed(manual = false) {
   if (!manual) {
     runBoot(() => doFetch());
   } else {
-    feedEl.innerHTML = '<div class="feed-empty" style="padding:1.5rem 2rem"><span style="font-size:.7rem;opacity:1">↻ Refreshing...</span></div>';
+    feedEl.innerHTML = '<div class="feed-empty" style="padding:1.5rem 2rem"><span style="font-size:var(--fs-ui)">↻ Refreshing...</span></div>';
     doFetch();
   }
 }
@@ -376,7 +377,7 @@ async function doFetch() {
     renderFeed(allEvents);
     // subtle indicator
     const note = document.createElement('div');
-    note.style.cssText = 'font-size:.55rem;color:rgba(245,242,236,.2);letter-spacing:.1em;padding:.5rem 2rem';
+    note.className = 'feed-note';
     note.textContent = '// cached feed — API rate limit reached';
     feedEl.prepend(note);
   }
@@ -391,7 +392,17 @@ function setFilter(f, btn) {
 }
 
 // ── AUTO REFRESH ──
-setInterval(() => { if (!hovered) loadFeed(true); }, 5 * 60 * 1000);
+// WCAG 2.2.2: a visible switch stops the 5-minute auto-refresh. Off by default
+// when the OS asks for reduced motion.
+let autoRefresh = motionOK;
+const autoBtn = document.getElementById('autoToggle');
+function syncAuto() {
+  autoBtn.classList.toggle('is-paused', !autoRefresh);
+  autoBtn.textContent = autoRefresh ? 'Pause auto-refresh' : 'Resume auto-refresh';
+}
+autoBtn.addEventListener('click', () => { autoRefresh = !autoRefresh; syncAuto(); });
+syncAuto();
+setInterval(() => { if (autoRefresh && !hovered) loadFeed(true); }, 5 * 60 * 1000);
 
 // ── INIT ──
 loadFeed();

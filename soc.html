@@ -28,45 +28,53 @@
 <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <script src="/vendor/three/three.min.js"></script>
 <script src="/assets/js/escape.js"></script>
+<link rel="stylesheet" href="/assets/css/tokens.css">
+<link rel="stylesheet" href="/assets/css/shell.css">
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+/* Colours and type sizes come from /assets/css/tokens.css (light migration:
+   the dashboard keeps its own mono face and layout). */
 :root{
-  --ink:#0a0a0c;--panel:#0d1117;--gold:#b8933a;--neon:#00d4ff;
-  --green:#00ff88;--red:#ff2244;--orange:#ff8c00;--yellow:#ffcc00;
-  --purple:#b96eff;--paper:#f5f2ec;--dim:rgba(245,242,236,.45);
+  --ink:#0a0a0c;--panel:#0d1117;
+  --orange:var(--amber);--yellow:#ffcc00;--purple:var(--violet);
+  --dim:var(--text-muted);
   --mono:'Share Tech Mono','DM Mono',monospace;
+  --hdr-h:52px;
 }
 html,body{height:100%;background:var(--ink);color:var(--paper);font-family:var(--mono);overflow:hidden}
 a{color:var(--neon);text-decoration:none}
-button{font-family:var(--mono);cursor:pointer;border:none;background:none}
+button{font-family:var(--mono);cursor:pointer;border:none;background:none;color:inherit}
 
 /* ── HEADER ── */
 #hdr{
-  position:sticky;top:0;height:42px;display:flex;align-items:center;
+  position:sticky;top:0;min-height:var(--hdr-h);display:flex;align-items:center;
   padding:0 1rem;gap:1rem;
-  background:rgba(10,10,12,0.98);border-bottom:1px solid var(--gold);
+  background:var(--ink);border-bottom:1px solid var(--gold);
   z-index:100;justify-content:space-between;
 }
-.hdr-left{font-size:.6rem;letter-spacing:.22em;color:var(--gold);text-transform:uppercase}
-.hdr-center{display:flex;align-items:center;gap:.5rem;font-size:.55rem;letter-spacing:.18em}
+.hdr-left{font-size:var(--fs-label);font-weight:400;letter-spacing:.16em;color:var(--gold-light);text-transform:uppercase}
+.hdr-center{display:flex;align-items:center;gap:.5rem;font-size:var(--fs-label);letter-spacing:.18em}
 .live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);
   animation:pulse-dot 1.2s ease-in-out infinite}
 @keyframes pulse-dot{0%,100%{opacity:1;box-shadow:0 0 4px var(--green)}50%{opacity:.4;box-shadow:none}}
-.hdr-right{display:flex;align-items:center;gap:1rem;font-size:.55rem;letter-spacing:.12em}
-.alert-badge{background:var(--red);color:#fff;padding:2px 7px;border-radius:2px;font-size:.52rem;letter-spacing:.1em}
+body.soc-paused .live-dot,body.soc-paused .ac-dot.active{animation:none}
+.hdr-right{display:flex;align-items:center;gap:.75rem;font-size:var(--fs-label);letter-spacing:.12em}
+.alert-badge{background:var(--red);color:var(--text-on-accent);padding:2px 7px;border-radius:2px;font-size:var(--fs-label);letter-spacing:.1em}
 #clock{color:var(--neon);font-variant-numeric:tabular-nums}
-.back-link{color:rgba(245,242,236,.35);font-size:.5rem;letter-spacing:.18em;
-  text-transform:uppercase;transition:color .2s}
-.back-link:hover{color:var(--neon)}
+.soc-pause{min-height:36px;padding:0 .75rem;border:1px solid var(--border-ui-neutral);color:var(--text);
+  font-size:var(--fs-label);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
+.soc-pause:hover{border-color:var(--neon);color:var(--neon)}
+.soc-pause.is-paused{border-color:var(--gold);color:var(--gold-light)}
+#hdr .back-link{min-height:36px;font-size:var(--fs-label)}
 
 /* ── GRID ── */
 .soc-grid{
   display:grid;
-  grid-template-columns:1fr 1fr 320px;
+  grid-template-columns:1fr 1fr 340px;
   grid-template-rows:1fr 1fr;
   gap:1px;
   background:rgba(255,255,255,.04);
-  height:calc(100vh - 42px);
+  height:calc(100vh - var(--hdr-h));
 }
 .panel{background:var(--ink);overflow:hidden;position:relative;display:flex;flex-direction:column}
 .panel-globe  {grid-column:1;grid-row:1}
@@ -75,28 +83,28 @@ button{font-family:var(--mono);cursor:pointer;border:none;background:none}
 .panel-network{grid-column:1;grid-row:2}
 .panel-siem   {grid-column:2;grid-row:2}
 
-/* ── PANEL HEADERS ── */
+/* ── PANEL HEADERS ── (height is read by the canvas code: keep 32px) */
 .ph{
-  display:flex;justify-content:space-between;align-items:center;
-  padding:.45rem 1rem;
+  display:flex;justify-content:space-between;align-items:center;gap:.5rem;
+  height:32px;padding:0 1rem;
   background:rgba(255,255,255,.03);
   border-bottom:1px solid rgba(255,255,255,.06);
-  font-size:.52rem;letter-spacing:.2em;text-transform:uppercase;
+  font-size:var(--fs-label);letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;
   flex-shrink:0;
 }
-.ph-title{color:var(--paper)}
-.ph-status{font-size:.48rem;letter-spacing:.15em}
+.ph-title{color:var(--paper);font-size:inherit;font-weight:400}
+.ph-status{font-size:var(--fs-label);letter-spacing:.1em}
 .ph-status.active{color:var(--green)}
 .ph-status.live{color:var(--neon)}
 .ph-count{background:rgba(0,212,255,.15);color:var(--neon);
-  padding:1px 6px;border-radius:2px;font-size:.48rem}
+  padding:1px 6px;border-radius:2px;font-size:var(--fs-label)}
 
 /* ── GLOBE PANEL ── */
 #globeCanvas{width:100%;flex:1;display:block;min-height:0}
 .globe-counter{
   position:absolute;bottom:.75rem;left:1rem;
-  font-size:.52rem;letter-spacing:.15em;color:rgba(255,34,68,.8);
-  text-shadow:0 0 8px rgba(255,34,68,.4);
+  font-size:var(--fs-label);letter-spacing:.12em;color:var(--red);
+  background:rgba(10,10,12,.8);padding:2px 6px;
 }
 
 /* ── CVE PANEL ── */
@@ -105,70 +113,71 @@ button{font-family:var(--mono);cursor:pointer;border:none;background:none}
 .cve-list::-webkit-scrollbar-track{background:transparent}
 .cve-list::-webkit-scrollbar-thumb{background:rgba(0,212,255,.2);border-radius:2px}
 .cve-row{
-  display:grid;grid-template-columns:40px 1fr auto;gap:.5rem;
-  padding:.35rem 1rem;align-items:center;
+  display:grid;grid-template-columns:3rem 1fr auto;gap:.5rem;
+  padding:.4rem 1rem;align-items:center;
   border-bottom:1px solid rgba(255,255,255,.03);
-  transition:background .15s;font-size:.55rem;
+  transition:background .15s;font-size:var(--fs-label);
 }
 .cve-row:hover{background:rgba(255,255,255,.03)}
 .cve-row.flash{animation:cve-flash .6s ease}
 @keyframes cve-flash{0%{background:rgba(0,212,255,.2)}100%{background:transparent}}
 .cvss-badge{
   display:inline-block;text-align:center;
-  padding:2px 5px;border-radius:2px;font-size:.52rem;font-weight:700;
-  letter-spacing:.05em;color:#fff;
+  padding:2px 5px;border-radius:2px;font-size:var(--fs-label);font-weight:700;
+  letter-spacing:.05em;color:var(--paper);
 }
 .cve-info{min-width:0}
-.cve-id{color:var(--gold);letter-spacing:.08em;font-size:.52rem}
-.cve-desc{color:var(--dim);font-size:.5rem;letter-spacing:.05em;
+.cve-id{color:var(--gold-light);letter-spacing:.06em;font-size:var(--fs-label)}
+.cve-desc{color:var(--dim);font-size:var(--fs-label);letter-spacing:.02em;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.cve-desc a{text-decoration:underline}
 .cve-meta{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
-.cve-sev{font-size:.44rem;letter-spacing:.12em;padding:1px 5px;border-radius:2px}
-.cve-age{font-size:.44rem;color:var(--dim);letter-spacing:.06em}
+.cve-sev{font-size:var(--fs-label);letter-spacing:.08em;padding:1px 5px;border-radius:2px}
+.cve-age{font-size:var(--fs-label);color:var(--dim);letter-spacing:.04em}
 
 /* ── ALERTS PANEL ── */
 .alerts-list{padding:.5rem}
 .alert-card{
   border:1px solid rgba(255,255,255,.07);
   border-radius:3px;margin-bottom:.5rem;
-  overflow:hidden;font-size:.53rem;
+  overflow:hidden;font-size:var(--fs-label);
 }
 .alert-card[data-p="P1"]{border-left:3px solid var(--red)}
 .alert-card[data-p="P2"]{border-left:3px solid var(--orange)}
 .alert-card[data-p="P3"]{border-left:3px solid var(--yellow)}
 .alert-card[data-p="P4"]{border-left:3px solid var(--green)}
 .ac-head{
-  display:flex;align-items:center;gap:.5rem;
+  display:flex;align-items:center;flex-wrap:wrap;gap:.35rem .5rem;
   padding:.4rem .6rem;background:rgba(255,255,255,.03);
 }
 .ac-priority{
-  font-size:.48rem;letter-spacing:.1em;padding:2px 5px;
+  font-size:var(--fs-label);letter-spacing:.08em;padding:2px 5px;
   border-radius:2px;font-weight:700;
 }
-.p1-badge{background:rgba(255,34,68,.25);color:var(--red)}
-.p2-badge{background:rgba(255,140,0,.25);color:var(--orange)}
-.p3-badge{background:rgba(255,204,0,.25);color:var(--yellow)}
-.p4-badge{background:rgba(0,255,136,.25);color:var(--green)}
-.ac-status{display:flex;align-items:center;gap:.3rem;font-size:.48rem;margin-left:auto}
+.p1-badge{background:rgba(239,107,97,.2);color:var(--red)}
+.p2-badge{background:rgba(232,163,58,.2);color:var(--orange)}
+.p3-badge{background:rgba(255,204,0,.18);color:var(--yellow)}
+.p4-badge{background:rgba(74,217,138,.18);color:var(--green)}
+.ac-status{display:flex;align-items:center;gap:.3rem;font-size:var(--fs-label);margin-left:auto}
 .ac-dot{width:6px;height:6px;border-radius:50%;display:inline-block}
 .ac-dot.active{background:var(--red);animation:pulse-dot 1s infinite}
 .ac-dot.investigating{background:var(--yellow)}
 .ac-dot.closed{background:rgba(255,255,255,.2)}
-.ac-timer{color:var(--dim);font-size:.48rem;margin-left:.4rem;font-variant-numeric:tabular-nums}
+.ac-timer{color:var(--dim);font-size:var(--fs-label);margin-left:.4rem;font-variant-numeric:tabular-nums}
 .ac-body{padding:.4rem .6rem}
 .ac-title{letter-spacing:.08em;color:var(--paper);margin-bottom:.25rem}
-.ac-meta{color:var(--dim);font-size:.48rem;letter-spacing:.05em;margin-bottom:.4rem}
-.ac-actions{display:flex;gap:.35rem}
+.ac-meta{color:var(--dim);font-size:var(--fs-label);letter-spacing:.02em;margin-bottom:.4rem}
+.ac-actions{display:flex;flex-wrap:wrap;gap:.35rem}
 .ac-btn{
-  font-family:var(--mono);font-size:.44rem;letter-spacing:.1em;text-transform:uppercase;
-  padding:3px 7px;border-radius:2px;cursor:pointer;
-  border:1px solid rgba(255,255,255,.15);color:var(--paper);
+  font-family:var(--mono);font-size:var(--fs-label);letter-spacing:.08em;text-transform:uppercase;
+  min-height:32px;padding:0 .6rem;border-radius:2px;cursor:pointer;
+  border:1px solid var(--border-ui-neutral);color:var(--paper);
   background:rgba(255,255,255,.04);transition:all .15s;
 }
 .ac-btn:hover{background:rgba(0,212,255,.12);border-color:var(--neon);color:var(--neon)}
-.ac-btn.btn-close:hover{background:rgba(255,34,68,.12);border-color:var(--red);color:var(--red)}
+.ac-btn.btn-close:hover{background:rgba(239,107,97,.12);border-color:var(--red);color:var(--red)}
 .sparkline-wrap{padding:.5rem 1rem 1rem;flex-shrink:0}
-.sparkline-label{font-size:.48rem;letter-spacing:.18em;color:var(--dim);margin-bottom:.4rem}
+.sparkline-label{font-size:var(--fs-label);letter-spacing:.14em;color:var(--dim);margin-bottom:.4rem}
 #sparkCanvas{width:100%;height:40px;display:block}
 
 /* ── NETWORK PANEL ── */
@@ -177,73 +186,65 @@ button{font-family:var(--mono);cursor:pointer;border:none;background:none}
 /* ── SIEM PANEL ── */
 .siem-feed{
   flex:1;overflow-y:auto;padding:.3rem 0;
-  font-size:.5rem;letter-spacing:.06em;
+  font-size:var(--fs-label);letter-spacing:.02em;
 }
 .siem-feed::-webkit-scrollbar{width:3px}
 .siem-feed::-webkit-scrollbar-thumb{background:rgba(0,212,255,.2)}
 .siem-row{
-  display:grid;grid-template-columns:80px 110px 1fr;gap:.5rem;
+  display:grid;grid-template-columns:12.5ch 10.5ch 1fr;gap:.5rem;align-items:center;
   padding:.22rem 1rem;border-bottom:1px solid rgba(255,255,255,.025);
 }
 .siem-time{color:var(--dim)}
-.siem-type{font-size:.46rem;letter-spacing:.1em;padding:1px 5px;border-radius:2px}
+.siem-type{font-size:var(--fs-label);letter-spacing:.04em;padding:1px 5px;border-radius:2px;justify-self:start}
 .siem-detail{color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.siem-AUTH_FAIL .siem-type{background:rgba(255,204,0,.2);color:var(--yellow)}
-.siem-PORT_SCAN .siem-type{background:rgba(255,140,0,.2);color:var(--orange)}
-.siem-MALWARE   .siem-type{background:rgba(255,34,68,.2);color:var(--red)}
-.siem-LOGIN_OK  .siem-type{background:rgba(0,255,136,.15);color:var(--green)}
-.siem-FIREWALL  .siem-type{background:rgba(0,212,255,.15);color:var(--neon)}
-.siem-LATERAL   .siem-type{background:rgba(185,110,255,.2);color:var(--purple)}
-.siem-PRIV_ESC  .siem-type{background:rgba(255,34,68,.25);color:var(--red)}
-.siem-DNS       .siem-type{background:rgba(245,242,236,.1);color:var(--dim)}
+.siem-AUTH_FAIL .siem-type{background:rgba(255,204,0,.16);color:var(--yellow)}
+.siem-PORT_SCAN .siem-type{background:rgba(232,163,58,.16);color:var(--orange)}
+.siem-MALWARE   .siem-type{background:rgba(239,107,97,.16);color:var(--red)}
+.siem-LOGIN_OK  .siem-type{background:rgba(74,217,138,.12);color:var(--green)}
+.siem-FIREWALL  .siem-type{background:rgba(0,212,255,.12);color:var(--neon)}
+.siem-LATERAL   .siem-type{background:rgba(169,139,255,.16);color:var(--purple)}
+.siem-PRIV_ESC  .siem-type{background:rgba(239,107,97,.2);color:var(--red)}
+.siem-DNS       .siem-type{background:rgba(245,242,236,.08);color:var(--dim)}
 
 /* ── MOBILE ── */
 @media(max-width:900px){
   html,body{overflow:auto}
+  #hdr{flex-wrap:wrap;gap:.25rem .75rem;padding:.5rem 1rem}
+  .hdr-left{flex:1 1 100%;letter-spacing:.08em}
+  .hdr-right{flex-wrap:wrap;gap:.5rem}
   .soc-grid{display:flex;flex-direction:column;height:auto}
   .panel{height:55vw;min-height:300px}
   .panel-alerts{height:auto;min-height:400px}
   .panel-globe{height:55vw}
+  .siem-row{grid-template-columns:12.5ch 1fr;}
+  .siem-detail{grid-column:1/-1}
 }
 @media(max-width:480px){
   .panel-globe{display:none}
 }
-
-/* ── REDUCED MOTION ──────────────────────────────────────────────────────────
-   Honours the OS "reduce motion" setting: stops the ambient animation and the
-   custom cursor, and gives the native pointer back. */
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 1ms !important;
-    animation-iteration-count: 1 !important;
-    animation-delay: 0ms !important;
-    transition-duration: 1ms !important;
-    transition-delay: 0ms !important;
-  }
-  html { scroll-behavior: auto; }
-  body, a, button, [role="button"], input, textarea, select { cursor: auto !important; }
-  #cursor, #cursor-ring, .cursor-trail { display: none !important; }
-}
 </style>
+
 </head>
 <body>
+<a class="skip-link" href="#main">Skip to content</a>
 
 <!-- HEADER -->
 <header id="hdr">
-  <div class="hdr-left">◈ Brian Temple // Security Ops Center</div>
+  <h1 class="hdr-left"><span aria-hidden="true">◈</span> Brian Temple // Security Ops Center</h1>
   <div class="hdr-center">
-    <span class="live-dot"></span>
+    <span class="live-dot" aria-hidden="true"></span>
     <span style="color:var(--green);letter-spacing:.18em">LIVE</span>
   </div>
   <div class="hdr-right">
     <span class="alert-badge" id="alertBadge">ALERTS: 3</span>
     <span id="clock">00:00:00</span>
-    <a href="index.html" class="back-link">← PORTFOLIO</a>
+    <button type="button" class="soc-pause" id="socPause">Pause feeds</button>
+    <a href="/" class="back-link"><span aria-hidden="true">←</span> Portfolio</a>
   </div>
 </header>
 
 <!-- GRID -->
-<div class="soc-grid">
+<main id="main" class="soc-grid">
 
   <!-- PANEL 1: Threat Globe -->
   <div class="panel panel-globe">
@@ -251,7 +252,7 @@ button{font-family:var(--mono);cursor:pointer;border:none;background:none}
       <span class="ph-title">THREAT INTELLIGENCE</span>
       <span class="ph-status active">● ACTIVE</span>
     </div>
-    <canvas id="globeCanvas"></canvas>
+    <canvas id="globeCanvas" aria-hidden="true"></canvas>
     <div class="globe-counter" id="globeCounter">ATTACKS: 1,247</div>
   </div>
 
@@ -261,11 +262,11 @@ button{font-family:var(--mono);cursor:pointer;border:none;background:none}
       <span class="ph-title">LIVE CVE FEED</span>
       <span class="ph-status live" id="cveStatus">● LOADING</span>
     </div>
-    <div class="cve-list" id="cveList"></div>
+    <div class="cve-list" id="cveList" tabindex="0" role="region" aria-label="CVE feed"></div>
   </div>
 
   <!-- PANEL 3: Active Alerts (right, spans both rows) -->
-  <div class="panel panel-alerts">
+  <div class="panel panel-alerts" tabindex="0" role="region" aria-label="Active alerts">
     <div class="ph">
       <span class="ph-title">ACTIVE ALERTS</span>
       <span class="ph-count" id="alertCount">8</span>
@@ -273,7 +274,7 @@ button{font-family:var(--mono);cursor:pointer;border:none;background:none}
     <div class="alerts-list" id="alertsList"></div>
     <div class="sparkline-wrap">
       <div class="sparkline-label">ALERT VOLUME · 24H</div>
-      <canvas id="sparkCanvas"></canvas>
+      <canvas id="sparkCanvas" aria-hidden="true"></canvas>
     </div>
   </div>
 
@@ -283,7 +284,7 @@ button{font-family:var(--mono);cursor:pointer;border:none;background:none}
       <span class="ph-title">NETWORK TOPOLOGY</span>
       <span class="ph-status active">● MONITORING</span>
     </div>
-    <canvas id="netCanvas"></canvas>
+    <canvas id="netCanvas" aria-hidden="true"></canvas>
   </div>
 
   <!-- PANEL 5: SIEM Events -->
@@ -292,13 +293,31 @@ button{font-family:var(--mono);cursor:pointer;border:none;background:none}
       <span class="ph-title">SIEM EVENTS</span>
       <span class="ph-status live">● STREAMING</span>
     </div>
-    <div class="siem-feed" id="siemFeed"></div>
+    <div class="siem-feed" id="siemFeed" tabindex="0" role="region" aria-label="SIEM events"></div>
   </div>
 
-</div>
+</main>
 
 <script>
 'use strict';
+
+// ── PAUSE CONTROL ──
+// One switch for everything that moves or updates on its own (globe, network,
+// SIEM stream, alert timers). Starts paused when the OS asks for reduced motion.
+var SOC={paused:window.matchMedia('(prefers-reduced-motion: reduce)').matches,resume:[]};
+(function(){
+  var btn=document.getElementById('socPause');
+  function sync(){
+    btn.classList.toggle('is-paused',SOC.paused);
+    btn.textContent=SOC.paused?'Resume feeds':'Pause feeds';
+    document.body.classList.toggle('soc-paused',SOC.paused);
+  }
+  btn.addEventListener('click',function(){
+    SOC.paused=!SOC.paused;sync();
+    if(!SOC.paused)SOC.resume.forEach(function(f){f();});
+  });
+  sync();
+})();
 
 // ── CLOCK ──
 (function(){
@@ -396,8 +415,10 @@ button{font-family:var(--mono);cursor:pointer;border:none;background:none}
     arcs.push({line:line,dot:dot,curve:curve,t:0,speed:0.008+Math.random()*0.006,life:0});
   }
 
-  var lastArc=0;
+  var lastArc=0,globeRunning=false;
   function animateGlobe(){
+    if(SOC.paused){globeRunning=false;renderer.render(scene,camera);return;}
+    globeRunning=true;
     requestAnimationFrame(animateGlobe);
     var now=Date.now();
     if(now-lastArc>2500){lastArc=now;addArc();}
@@ -412,11 +433,13 @@ button{font-family:var(--mono);cursor:pointer;border:none;background:none}
     renderer.render(scene,camera);
   }
   animateGlobe();
+  SOC.resume.push(function(){if(!globeRunning)animateGlobe();});
 
   new ResizeObserver(function(){
     W=panel.clientWidth;H=panel.clientHeight-32;
     if(H<1)return;
     renderer.setSize(W,H);camera.aspect=W/H;camera.updateProjectionMatrix();
+    if(!globeRunning)renderer.render(scene,camera);
   }).observe(panel);
 })();
 
@@ -428,11 +451,11 @@ button{font-family:var(--mono);cursor:pointer;border:none;background:none}
   var hasLive=false;
 
   function sevColor(s){
-    if(s==='UNSCORED')return{bg:'rgba(245,242,236,.1)',c:'var(--dim)'};
-    if(s==='CRITICAL'||s>=9)return{bg:'rgba(255,34,68,.25)',c:'#ff2244'};
-    if(s==='HIGH'||s>=7)return{bg:'rgba(255,140,0,.25)',c:'#ff8c00'};
-    if(s==='MEDIUM'||s>=4)return{bg:'rgba(255,204,0,.2)',c:'#ffcc00'};
-    return{bg:'rgba(0,255,136,.15)',c:'#00ff88'};
+    if(s==='UNSCORED')return{bg:'rgba(245,242,236,.08)',c:'var(--dim)'};
+    if(s==='CRITICAL'||s>=9)return{bg:'rgba(239,107,97,.2)',c:'var(--red)'};
+    if(s==='HIGH'||s>=7)return{bg:'rgba(232,163,58,.2)',c:'var(--amber)'};
+    if(s==='MEDIUM'||s>=4)return{bg:'rgba(255,204,0,.16)',c:'var(--yellow)'};
+    return{bg:'rgba(74,217,138,.12)',c:'var(--green)'};
   }
 
   // NVD text is third-party data: every field is escaped before it reaches innerHTML.
@@ -566,10 +589,10 @@ button{font-family:var(--mono);cursor:pointer;border:none;background:none}
     card.innerHTML=
       '<div class="ac-head">'+
         '<span class="ac-priority '+pBadge+'">'+inc.p+'</span>'+
-        '<span class="ac-priority" style="font-size:.42rem;letter-spacing:.08em;color:var(--dim)">'+inc.title+'</span>'+
+        '<span class="ac-priority" style="font-weight:400;letter-spacing:.04em;color:var(--paper)">'+inc.title+'</span>'+
         '<div class="ac-status" style="margin-left:auto">'+
           '<span class="ac-dot '+dotClass+'" data-dot="'+idx+'"></span>'+
-          '<span style="font-size:.44rem;letter-spacing:.08em" data-status="'+idx+'">'+statusLabel+'</span>'+
+          '<span style="letter-spacing:.06em" data-status="'+idx+'">'+statusLabel+'</span>'+
           '<span class="ac-timer" data-timer="'+idx+'">'+fmtTime(seconds)+'</span>'+
         '</div>'+
       '</div>'+
@@ -587,6 +610,7 @@ button{font-family:var(--mono);cursor:pointer;border:none;background:none}
 
   // Update timers
   setInterval(function(){
+    if(SOC.paused)return;
     timers.forEach(function(s,i){
       var el=document.querySelector('[data-timer="'+i+'"]');
       if(el){timers[i]++;el.textContent=fmtTime(timers[i]);}
@@ -660,7 +684,7 @@ button{font-family:var(--mono);cursor:pointer;border:none;background:none}
 
   var TYPE_COLOR={
     router:'#b8933a',firewall:'#ff2244',server:'#00d4ff',
-    db:'#b96eff',dns:'#00ff88',ids:'#ff8c00',ws:'rgba(245,242,236,.4)'
+    db:'#b96eff',dns:'#00ff88',ids:'#ff8c00',ws:'#a39e95'
   };
 
   // Initialize with spread positions
@@ -674,11 +698,16 @@ button{font-family:var(--mono);cursor:pointer;border:none;background:none}
     nodes.forEach(function(n){n.px=n.x*pw;n.py=n.y*ph;});
   }
   resize();
-  new ResizeObserver(resize).observe(panel);
+  new ResizeObserver(function(){resize();if(!netRunning&&typeof settleNet==='function')settleNet();}).observe(panel);
 
-  var t=0;
+  var t=0,netRunning=false;
+  function netLoop(){
+    if(SOC.paused){netRunning=false;return;}
+    netRunning=true;drawNet();requestAnimationFrame(netLoop);
+  }
+  // Paused (or reduced motion): run the layout to rest, then draw one still frame.
+  function settleNet(){for(var i=0;i<240;i++)drawNet();}
   function drawNet(){
-    requestAnimationFrame(drawNet);
     t+=0.01;
     var W=canvas.width,H=canvas.height;
     ctx.clearRect(0,0,W,H);
@@ -739,13 +768,14 @@ button{font-family:var(--mono);cursor:pointer;border:none;background:none}
       if(n.comp){ctx.strokeStyle='rgba(255,34,68,.8)';ctx.lineWidth=1.5;ctx.stroke();}
 
       // Label
-      ctx.fillStyle=n.comp?'rgba(255,34,68,.9)':'rgba(245,242,236,.45)';
-      ctx.font='8px "Share Tech Mono",monospace';
+      ctx.fillStyle=n.comp?'#ef6b61':'#a39e95';
+      ctx.font='12px "Share Tech Mono",monospace';
       ctx.textAlign='center';
-      ctx.fillText(n.id,n.px,n.py+r+9);
+      ctx.fillText(n.id,n.px,n.py+r+13);
     });
   }
-  drawNet();
+  if(SOC.paused)settleNet();else netLoop();
+  SOC.resume.push(function(){if(!netRunning)netLoop();});
 })();
 
 // ── SIEM STREAM ──
@@ -776,8 +806,8 @@ button{font-family:var(--mono);cursor:pointer;border:none;background:none}
 
   var MAX_ROWS=80;
 
-  function addRow(){
-    if(paused)return;
+  function addRow(force){
+    if(!force&&(paused||SOC.paused))return;
     var ev=EVENTS[Math.floor(Math.random()*EVENTS.length)];
     var det=ev.details[Math.floor(Math.random()*ev.details.length)];
     var now=new Date();
@@ -798,7 +828,7 @@ button{font-family:var(--mono);cursor:pointer;border:none;background:none}
 
   setInterval(addRow,750+Math.random()*400);
   // Prime with some rows
-  for(var i=0;i<12;i++)addRow();
+  for(var i=0;i<12;i++)addRow(true);
 })();
 
 </script>

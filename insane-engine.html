@@ -26,6 +26,8 @@
 <meta name="twitter:image" content="https://templeofdoom085.github.io/img/og-image.jpg">
 <title>CINEMATIC ENGINE — Brian Temple</title>
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/tokens.css">
+<link rel="stylesheet" href="/assets/css/shell.css">
 <style>
   *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
   html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Share Tech Mono',monospace}
@@ -33,25 +35,32 @@
   nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;
     padding:0.65rem 1.8rem;background:rgba(0,0,0,0.45);backdrop-filter:blur(20px);
     border-bottom:1px solid rgba(0,204,255,0.1)}
-  .nb{font-size:.68rem;letter-spacing:.14em;color:rgba(0,204,255,.7);text-decoration:none;transition:color .2s}
-  .nb:hover{color:#00ccff}
   .nt{position:absolute;left:50%;transform:translateX(-50%);text-align:center}
-  .nt span:first-child{display:block;font-family:'Rajdhani',sans-serif;font-size:.82rem;font-weight:700;letter-spacing:.38em;color:rgba(255,255,255,.9);text-transform:uppercase}
-  .nt span:last-child{display:block;font-size:.55rem;letter-spacing:.28em;color:rgba(0,204,255,.4);text-transform:uppercase}
+  .nt .nt-title{display:block;font-family:'Rajdhani',sans-serif;font-size:.82rem;font-weight:700;letter-spacing:.38em;color:rgba(255,255,255,.9);text-transform:uppercase}
+  .nt span{display:block;font-size:var(--fs-label);letter-spacing:.2em;color:rgba(0,204,255,.75);text-transform:uppercase}
   .cl{position:fixed;font-size:.46rem;letter-spacing:.2em;color:rgba(0,204,255,.13);text-transform:uppercase;pointer-events:none;z-index:50}
-  .cl.tl{top:3.5rem;left:1.2rem}.cl.br{bottom:1.2rem;right:1.2rem;text-align:right}.cl.bl{bottom:1.2rem;left:1.2rem}
+  .cl.tl{top:5.25rem;left:1.2rem}.cl.br{bottom:1.2rem;right:1.2rem;text-align:right}.cl.bl{bottom:1.2rem;left:1.2rem}
   #fps{color:rgba(0,204,255,.28)}
+  /* site shell: back link styles live in /assets/css/shell.css */
+  @media(max-width:600px){
+    .nt{position:static;transform:none;margin-left:auto;text-align:right}
+    .nt .nt-title{font-size:.8125rem;letter-spacing:.2em}
+    .nt span{display:none}
+  }
 </style>
 </head>
 <body>
-<nav>
-  <a href="/" class="nb">← PORTFOLIO</a>
-  <div class="nt"><span>CINEMATIC ENGINE</span><span>DEEP FIELD RENDERER · v6.0</span></div>
+<a class="skip-link" href="#main">Skip to content</a>
+<nav aria-label="Site">
+  <a class="back-link" href="/"><span aria-hidden="true">←</span> Portfolio</a>
+  <div class="nt"><h1 class="nt-title">CINEMATIC ENGINE</h1><span>DEEP FIELD RENDERER · v6.0</span></div>
 </nav>
-<canvas id="c"></canvas>
+<main id="main">
+<canvas id="c" aria-hidden="true"></canvas>
 <div class="cl tl">DEEP FIELD SURVEY<br><span id="stars">SOURCES: —</span></div>
 <div class="cl bl">MOVE MOUSE TO PARALLAX</div>
 <div class="cl br"><span id="fps">—</span><br>VOLUMETRIC DUST · TRUE EXTINCTION<br>BLACKBODY SPD · Hα / OIII · ASINH</div>
+</main>
 <script src="/vendor/three/three.min.js"></script>
 <script src="/vendor/three/LuminosityHighPassShader.js"></script>
 <script src="/vendor/three/CopyShader.js"></script>

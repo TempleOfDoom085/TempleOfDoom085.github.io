@@ -26,15 +26,12 @@
 <meta name="twitter:image" content="https://templeofdoom085.github.io/img/og-image.jpg">
 <title>CTF Writeups — Brian Temple</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/tokens.css">
+<link rel="stylesheet" href="/assets/css/shell.css">
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+/* Colours, type and spacing come from /assets/css/tokens.css */
 :root {
-  --ink: #0e0e0e; --paper: #f5f2ec; --cream: #ede9e0;
-  --gold: #b8933a; --gold-light: #d4a84b; --gold2: #f0c040;
-  --cyber: #0f1623; --neon: #00d4ff; --neon-dim: rgba(0,212,255,0.12);
-  --crimson: #8B0000;
-  --serif: 'Cormorant Garamond', Georgia, serif;
-  --mono: 'DM Mono', monospace;
 
   /* Category colors */
   --cat-web:     #00d4ff;
@@ -46,7 +43,7 @@
   --cat-network: #4d9fff;
 }
 html { scroll-behavior: smooth; }
-body { font-family: var(--serif); background: var(--ink); color: var(--paper); line-height: 1.75; overflow-x: hidden; font-size: 17px; }
+body { font-family: var(--font-serif); background: var(--ink); color: var(--paper); line-height: 1.75; overflow-x: hidden; font-size: var(--fs-body); }
 
 /* SCROLLBAR */
 ::-webkit-scrollbar { width: 4px; }
@@ -57,31 +54,16 @@ body { font-family: var(--serif); background: var(--ink); color: var(--paper); l
 .back-to-top {
   position: fixed; bottom: 2rem; right: 2rem; width: 44px; height: 44px;
   background: rgba(184,147,58,0.15); border: 1px solid rgba(184,147,58,0.3);
-  color: var(--gold); font-size: 1.2rem; cursor: pointer; z-index: 90;
+  color: var(--gold-light); font-size: 1.2rem; cursor: pointer; z-index: var(--z-sticky);
   display: none; align-items: center; justify-content: center;
   transition: all 0.3s; backdrop-filter: blur(8px);
 }
 .back-to-top:hover { background: rgba(184,147,58,0.3); border-color: var(--gold); }
 .back-to-top.show { display: flex; }
 
-/* NAV */
-nav {
-  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
-  display: flex; justify-content: space-between; align-items: center;
-  padding: 1.2rem 3rem;
-  background: rgba(14,14,14,0.92); backdrop-filter: blur(12px);
-  border-bottom: 1px solid rgba(184,147,58,0.15);
-}
-.nav-logo { font-family: var(--mono); font-size: 1rem; letter-spacing: 0.2em; color: var(--gold); font-weight: 300; text-decoration: none; }
-.nav-links { display: flex; gap: 2rem; list-style: none; flex-wrap: wrap; }
-.nav-links a { color: rgba(245,242,236,0.6); text-decoration: none; font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.15em; text-transform: uppercase; transition: color 0.2s; }
-.nav-links a:hover { color: var(--gold); }
-.nav-links a.active { color: var(--gold); }
-
 /* PAGE HEADER */
 .page-header {
-  padding-top: 70px;
-  background: var(--cyber);
+  background: var(--navy);
   position: relative;
   overflow: hidden;
 }
@@ -97,7 +79,7 @@ nav {
   position: relative; z-index: 1;
 }
 .page-tag {
-  font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.25em;
+  font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: var(--ls-label);
   text-transform: uppercase; color: var(--neon); margin-bottom: 1rem; display: block;
 }
 .page-title {
@@ -105,7 +87,7 @@ nav {
 }
 .page-title em { font-style: italic; color: var(--gold-light); }
 .page-subtitle {
-  font-size: 1.1rem; font-weight: 300; color: rgba(245,242,236,0.55); max-width: 580px; line-height: 1.9;
+  font-size: var(--fs-lead); font-weight: 300; color: var(--text-muted); max-width: 580px; line-height: 1.9;
 }
 
 /* STATS BAR */
@@ -121,13 +103,13 @@ nav {
 }
 .stat-item { display: flex; align-items: baseline; gap: 0.6rem; }
 .stat-val {
-  font-family: var(--mono); font-size: 1.5rem; color: var(--gold2);
+  font-family: var(--font-mono); font-size: 1.5rem; color: var(--gold-bright);
   font-weight: 400; line-height: 1;
   text-shadow: 0 0 16px rgba(240,192,64,0.4);
 }
 .stat-lbl {
-  font-family: var(--mono); font-size: 0.65rem; letter-spacing: 0.15em;
-  text-transform: uppercase; color: rgba(245,242,236,0.35);
+  font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: var(--ls-label);
+  text-transform: uppercase; color: var(--text-muted);
 }
 .stat-sep {
   width: 1px; height: 2rem; background: rgba(184,147,58,0.2);
@@ -147,29 +129,29 @@ nav {
 }
 .search-icon {
   position: absolute; left: 1rem; top: 50%; transform: translateY(-50%);
-  font-family: var(--mono); font-size: 0.75rem; color: rgba(245,242,236,0.3);
+  font-family: var(--font-mono); font-size: var(--fs-ui); color: var(--text-muted);
   pointer-events: none;
 }
 .search-input {
-  width: 100%; background: rgba(255,255,255,0.04); border: 1px solid rgba(184,147,58,0.18);
-  color: var(--paper); font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.06em;
-  padding: 0.65rem 1rem 0.65rem 2.5rem; outline: none; transition: border-color 0.2s;
+  width: 100%; min-height: var(--tap-min); background: var(--surface-1); border: 1px solid var(--border-ui);
+  color: var(--paper); font-family: var(--font-mono); font-size: var(--fs-ui); letter-spacing: 0.06em;
+  padding: 0.65rem 1rem 0.65rem 2.5rem; transition: border-color 0.2s;
 }
-.search-input::placeholder { color: rgba(245,242,236,0.25); }
-.search-input:focus { border-color: rgba(184,147,58,0.45); }
+.search-input::placeholder { color: var(--text-muted); }
+.search-input:focus { border-color: var(--gold); }
 
 .sort-wrap { display: flex; align-items: center; gap: 0.5rem; }
 .sort-label {
-  font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.12em;
-  text-transform: uppercase; color: rgba(245,242,236,0.3);
+  font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: var(--ls-label);
+  text-transform: uppercase; color: var(--text-muted);
 }
 .sort-select {
-  background: rgba(255,255,255,0.04); border: 1px solid rgba(184,147,58,0.18);
-  color: var(--paper); font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.05em;
-  padding: 0.55rem 0.9rem; outline: none; cursor: pointer; transition: border-color 0.2s;
+  min-height: var(--tap-min); background: var(--surface-1); border: 1px solid var(--border-ui);
+  color: var(--paper); font-family: var(--font-mono); font-size: var(--fs-ui); letter-spacing: 0.05em;
+  padding: 0.55rem 0.9rem; cursor: pointer; transition: border-color 0.2s;
   -webkit-appearance: none; appearance: none;
 }
-.sort-select:focus { border-color: rgba(184,147,58,0.45); }
+.sort-select:focus { border-color: var(--gold); }
 
 /* FILTER PILLS */
 .filter-row {
@@ -177,16 +159,16 @@ nav {
   margin-bottom: 2rem;
 }
 .filter-pill {
-  font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase;
-  padding: 0.35rem 0.85rem; border: 1px solid rgba(245,242,236,0.12);
-  color: rgba(245,242,236,0.45); cursor: pointer; background: none;
+  font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: 0.12em; text-transform: uppercase;
+  min-height: var(--tap-min); padding: 0.35rem 0.85rem; border: 1px solid var(--border-ui-neutral);
+  color: var(--text); cursor: pointer; background: none;
   transition: all 0.2s;
 }
-.filter-pill:hover { color: var(--paper); border-color: rgba(245,242,236,0.35); }
+.filter-pill:hover { color: var(--paper); border-color: var(--text-muted); }
 .filter-pill.active { color: var(--ink); background: var(--gold); border-color: var(--gold); }
 .filter-pill[data-cat="Web"].active    { background: var(--cat-web);     border-color: var(--cat-web);     color: #000; }
-.filter-pill[data-cat="Crypto"].active { background: var(--cat-crypto);  border-color: var(--cat-crypto);  color: #fff; }
-.filter-pill[data-cat="Pwn"].active    { background: var(--cat-pwn);     border-color: var(--cat-pwn);     color: #fff; }
+.filter-pill[data-cat="Crypto"].active { background: var(--cat-crypto);  border-color: var(--cat-crypto);  color: #000; }
+.filter-pill[data-cat="Pwn"].active    { background: var(--cat-pwn);     border-color: var(--cat-pwn);     color: #000; }
 .filter-pill[data-cat="Stego"].active  { background: var(--cat-stego);   border-color: var(--cat-stego);   color: #000; }
 .filter-pill[data-cat="Misc"].active   { background: var(--cat-misc);    border-color: var(--cat-misc);    color: #000; }
 .filter-pill[data-cat="Reverse"].active{ background: var(--cat-reverse); border-color: var(--cat-reverse); color: #000; }
@@ -194,8 +176,8 @@ nav {
 
 /* RESULTS COUNT */
 .results-meta {
-  font-family: var(--mono); font-size: 0.65rem; letter-spacing: 0.12em;
-  color: rgba(245,242,236,0.3); margin-bottom: 1.5rem; text-transform: uppercase;
+  font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: 0.12em;
+  color: var(--text-muted); margin-bottom: 1.5rem; text-transform: uppercase;
 }
 .results-meta span { color: var(--gold); }
 
@@ -243,12 +225,12 @@ nav {
 /* CARD HEADER ROW */
 .card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
 .card-ctf-name {
-  font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.2em;
-  text-transform: uppercase; color: rgba(245,242,236,0.4); margin-bottom: 0.3rem;
+  font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: var(--ls-label);
+  text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.3rem;
 }
 .card-challenge-name { font-size: 1.35rem; font-weight: 300; line-height: 1.2; }
 .card-badge {
-  font-family: var(--mono); font-size: 0.6rem; letter-spacing: 0.14em;
+  font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: 0.1em;
   text-transform: uppercase; padding: 0.28rem 0.75rem; border: 1px solid;
   white-space: nowrap; flex-shrink: 0; margin-top: 0.1rem;
 }
@@ -263,17 +245,17 @@ nav {
 /* META ROW */
 .card-meta { display: flex; gap: 1.5rem; flex-wrap: wrap; }
 .card-meta-item {
-  font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.1em;
-  color: rgba(245,242,236,0.35); display: flex; align-items: center; gap: 0.35rem;
+  font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: 0.1em;
+  color: var(--text-muted); display: flex; align-items: center; gap: 0.35rem;
 }
-.card-meta-item .meta-val { color: var(--gold); font-weight: 400; }
+.card-meta-item .meta-val { color: var(--gold-light); font-weight: 400; }
 .diff-Hard   { color: #ff6b6b !important; }
 .diff-Medium { color: #ffa94d !important; }
 .diff-Easy   { color: #69db7c !important; }
 
 /* APPROACH */
 .card-approach {
-  font-size: 0.98rem; font-weight: 300; color: rgba(245,242,236,0.6);
+  font-size: var(--fs-small); font-weight: 400; color: var(--text);
   line-height: 1.85; border-left: 2px solid rgba(184,147,58,0.2);
   padding-left: 1rem;
 }
@@ -281,19 +263,19 @@ nav {
 /* TECHNIQUE TAGS */
 .card-tags { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .card-tag {
-  font-family: var(--mono); font-size: 0.58rem; letter-spacing: 0.08em;
-  padding: 0.22rem 0.6rem; border: 1px solid rgba(245,242,236,0.1);
-  color: rgba(245,242,236,0.45); transition: all 0.2s;
+  font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: 0.06em;
+  padding: 0.22rem 0.6rem; border: 1px solid var(--border-neutral);
+  color: var(--text-muted); transition: all 0.2s;
 }
-.writeup-card:hover .card-tag { border-color: rgba(245,242,236,0.15); color: rgba(245,242,236,0.6); }
+.writeup-card:hover .card-tag { border-color: var(--border-ui-neutral); color: var(--text); }
 
 /* READ MORE */
 .card-footer { margin-top: auto; display: flex; justify-content: flex-end; }
 .read-more-wrap { position: relative; display: inline-block; }
 .read-more-btn {
-  font-family: var(--mono); font-size: 0.65rem; letter-spacing: 0.15em; text-transform: uppercase;
-  padding: 0.55rem 1.4rem; border: 1px solid rgba(184,147,58,0.25);
-  color: rgba(184,147,58,0.5); background: none; cursor: not-allowed;
+  font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: 0.15em; text-transform: uppercase;
+  min-height: var(--tap-min); padding: 0.55rem 1.4rem; border: 1px solid var(--border);
+  color: var(--text-muted); background: none; cursor: not-allowed;
   transition: all 0.2s; position: relative;
 }
 .read-more-btn::after {
@@ -306,9 +288,9 @@ nav {
 }
 .tooltip {
   position: absolute; bottom: calc(100% + 8px); right: 0;
-  font-family: var(--mono); font-size: 0.6rem; letter-spacing: 0.1em;
+  font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: 0.1em;
   text-transform: uppercase; white-space: nowrap;
-  background: rgba(14,14,14,0.95); border: 1px solid rgba(184,147,58,0.25);
+  background: var(--surface-3); border: 1px solid rgba(184,147,58,0.25);
   color: var(--gold-light); padding: 0.4rem 0.85rem;
   opacity: 0; pointer-events: none; transform: translateY(4px);
   transition: opacity 0.2s, transform 0.2s;
@@ -325,25 +307,15 @@ nav {
 }
 .empty-state.show { display: block; }
 .empty-state-icon { font-size: 2.5rem; margin-bottom: 1rem; opacity: 0.4; }
-.empty-state-title { font-size: 1.4rem; font-weight: 300; color: rgba(245,242,236,0.4); margin-bottom: 0.5rem; }
-.empty-state-sub { font-family: var(--mono); font-size: 0.7rem; color: rgba(245,242,236,0.2); letter-spacing: 0.1em; }
+.empty-state-title { font-size: 1.4rem; font-weight: 300; color: var(--text-muted); margin-bottom: 0.5rem; }
+.empty-state-sub { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--text-muted); letter-spacing: 0.1em; }
 
 /* FADE IN */
 .fade-in { opacity: 0; transform: translateY(20px); transition: opacity 0.55s ease, transform 0.55s ease; }
 .fade-in.visible { opacity: 1; transform: translateY(0); }
 
-/* FOOTER */
-footer {
-  text-align: center; padding: 2rem;
-  border-top: 1px solid rgba(184,147,58,0.1);
-  font-family: var(--mono); font-size: 0.68rem;
-  color: rgba(245,242,236,0.2); letter-spacing: 0.1em;
-}
-
 /* RESPONSIVE */
 @media (max-width: 768px) {
-  nav { padding: 1rem 1.5rem; }
-  .nav-links { gap: 1rem; }
   .page-header-inner { padding: 3.5rem 1.5rem 2.5rem; }
   .stats-bar-inner { gap: 1.5rem; }
   .stat-sep { display: none; }
@@ -353,75 +325,38 @@ footer {
   .sort-wrap { justify-content: flex-end; }
 }
 
-/* ── GOLD CURSOR ── */
-body { cursor: none; }
-a, button, [role="button"], input, textarea, select { cursor: none; }
-#cursor {
-  position: fixed; pointer-events: none; z-index: 99999;
-  width: 8px; height: 8px;
-  transform: translate(-50%, -50%);
-  background: rgba(184,147,58,0.95);
-  border-radius: 50%;
-  box-shadow: 0 0 8px rgba(184,147,58,0.5);
-  transition: width 0.12s ease, height 0.12s ease;
-}
-body.cursor-hover #cursor { width: 12px; height: 12px; box-shadow: 0 0 14px rgba(184,147,58,0.7); }
-@keyframes trailFade {
-  0%   { opacity: 0.75; transform: translate(-50%,-50%) scale(1); }
-  100% { opacity: 0;    transform: translate(-50%, calc(-50% - 22px)) scale(0.1); }
-}
-.cursor-trail {
-  position: fixed; width: 5px; height: 5px; border-radius: 50%;
-  background: rgba(184,147,58,0.7); pointer-events: none; z-index: 99998;
-  animation: trailFade 0.55s forwards;
-}
-@media (max-width: 768px) {
-  body { cursor: auto !important; }
-  a, button, [role="button"], input, textarea, select { cursor: auto !important; }
-  #cursor, .cursor-trail { display: none !important; }
-}
-
-html { font-size: 18px; }
-
-/* ── REDUCED MOTION ──────────────────────────────────────────────────────────
-   Honours the OS "reduce motion" setting: stops the ambient animation and the
-   custom cursor, and gives the native pointer back. */
+/* Reduced motion: cards never wait on the fade-in. */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 1ms !important;
-    animation-iteration-count: 1 !important;
-    animation-delay: 0ms !important;
-    transition-duration: 1ms !important;
-    transition-delay: 0ms !important;
-  }
-  html { scroll-behavior: auto; }
-  body, a, button, [role="button"], input, textarea, select { cursor: auto !important; }
-  #cursor, #cursor-ring, .cursor-trail { display: none !important; }
+  .fade-in { opacity: 1; transform: none; }
+  .writeup-card:hover { transform: none; }
 }
 </style>
 </head>
 <body>
 
-<button class="back-to-top" id="backToTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
 
-<nav>
-  <a href="/" class="nav-logo">BRIAN TEMPLE</a>
-  <ul class="nav-links">
-    <li><a href="/#about">About</a></li>
-    <li><a href="/#experience">Experience</a></li>
-    <li><a href="/#skills">Skills</a></li>
-    <li><a href="/#projects">Projects</a></li>
-    <li><a href="/#certs">Certs</a></li>
-    <li><a href="/#education">Education</a></li>
-    <li><a href="/#all-skills">All Skills</a></li>
-    <li><a href="/#volunteering">Volunteer</a></li>
-    <li><a href="/ctf-writeups.html" class="active">CTF Writeups</a></li>
-    <li><a href="/#contact">Contact</a></li>
-  </ul>
-</nav>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="site-wordmark" href="/">Brian Temple</a>
+    <nav class="site-nav" aria-label="Primary">
+      <ul class="site-nav__list">
+        <li class="site-nav__item--home"><a class="site-nav__link" href="/">Portfolio</a></li>
+        <li><a class="site-nav__link" href="/career.html">Career</a></li>
+        <li><a class="site-nav__link" href="/ai-security.html">AI Security</a></li>
+        <li><a class="site-nav__link" href="/tools/">Tools</a></li>
+        <li><a class="site-nav__link" href="/#game-section">Lab</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+
 
 <!-- PAGE HEADER -->
-<header class="page-header">
+<div class="page-header">
   <div class="page-header-inner">
     <span class="page-tag">// Capture The Flag — Writeups &amp; Analysis</span>
     <h1 class="page-title">CTF <em>Writeups</em></h1>
@@ -445,19 +380,19 @@ html { font-size: 18px; }
       </div>
     </div>
   </div>
-</header>
+</div>
 
 <!-- MAIN -->
-<main class="main">
+<div class="main">
 
   <!-- CONTROLS -->
   <div class="controls">
     <div class="search-wrap">
-      <span class="search-icon">⌕</span>
-      <input class="search-input" id="searchInput" type="text" placeholder="Search challenges, CTFs, techniques..." autocomplete="off">
+      <span class="search-icon" aria-hidden="true">⌕</span>
+      <input class="search-input" id="searchInput" type="search" aria-label="Search writeups" placeholder="Search challenges, CTFs, techniques..." autocomplete="off">
     </div>
     <div class="sort-wrap">
-      <span class="sort-label">Sort</span>
+      <label class="sort-label" for="sortSelect">Sort</label>
       <select class="sort-select" id="sortSelect">
         <option value="newest">Newest First</option>
         <option value="points">Points — High to Low</option>
@@ -479,7 +414,7 @@ html { font-size: 18px; }
   </div>
 
   <!-- RESULTS META -->
-  <div class="results-meta" id="resultsMeta"><span>8</span> writeups found</div>
+  <div class="results-meta" id="resultsMeta" role="status"><span>8</span> writeups found</div>
 
   <!-- GRID -->
   <div class="writeups-grid" id="writeupsGrid"></div>
@@ -491,9 +426,25 @@ html { font-size: 18px; }
     <div class="empty-state-sub">Try a different category or search term</div>
   </div>
 
+</div>
 </main>
 
-<footer>&copy; 2026 Brian Temple &nbsp;·&nbsp; Towaco, New Jersey &nbsp;·&nbsp; Deus Vult</footer>
+<footer class="site-footer">
+  <div class="site-footer__inner">
+    <nav class="site-footer__nav" aria-label="Footer">
+      <ul>
+        <li><a href="/">Portfolio</a></li>
+        <li><a href="/career.html">Career</a></li>
+        <li><a href="/ai-security.html">AI Security</a></li>
+        <li><a href="/tools/">Tools</a></li>
+        <li><a href="/#contact">Contact</a></li>
+      </ul>
+    </nav>
+    <p class="site-footer__legal">&copy; 2026 Brian Temple &nbsp;&middot;&nbsp; Towaco, New Jersey &nbsp;&middot;&nbsp; Deus Vult</p>
+  </div>
+</footer>
+
+<button class="back-to-top" id="backToTop" type="button" aria-label="Back to top">↑</button>
 
 <script>
 const writeups = [
@@ -603,7 +554,7 @@ function renderBadge(cat) {
 }
 
 function renderCard(w) {
-  const pts = w.points > 0 ? `<span class="meta-val">${w.points} pts</span>` : `<span class="meta-val" style="color:rgba(245,242,236,0.35);">—</span>`;
+  const pts = w.points > 0 ? `<span class="meta-val">${w.points} pts</span>` : `<span class="meta-val" style="color:var(--text-muted);">—</span>`;
   const diffClass = `diff-${w.difficulty}`;
   const label = w.label || w.category;
   return `
@@ -712,6 +663,10 @@ document.getElementById('searchInput').addEventListener('input', render);
 document.getElementById('sortSelect').addEventListener('change', render);
 
 // Back to top
+const motionOK = window.matchMedia('(prefers-reduced-motion: no-preference)');
+document.getElementById('backToTop').addEventListener('click', () => {
+  window.scrollTo({ top: 0, behavior: motionOK.matches ? 'smooth' : 'auto' });
+});
 window.addEventListener('scroll', () => {
   const btn = document.getElementById('backToTop');
   btn.classList.toggle('show', window.scrollY > 400);
@@ -720,33 +675,12 @@ window.addEventListener('scroll', () => {
 // Initial render
 render();
 </script>
-<div id="cursor"></div>
-<script>
-(function(){
-  const c = document.getElementById('cursor');
-  if(!c) return;
-  let t = 0;
-  document.addEventListener('mousemove', e => {
-    c.style.left = e.clientX + 'px'; c.style.top = e.clientY + 'px';
-    const now = Date.now();
-    if(now - t > 40){ t = now;
-      const p = document.createElement('div'); p.className = 'cursor-trail';
-      p.style.left = e.clientX + 'px'; p.style.top = e.clientY + 'px';
-      document.body.appendChild(p); setTimeout(() => p.remove(), 560);
-    }
-  });
-  document.addEventListener('mouseleave', () => c.style.opacity = '0');
-  document.addEventListener('mouseenter', () => c.style.opacity = '1');
-  document.querySelectorAll('a,button,[role="button"]').forEach(el => {
-    el.addEventListener('mouseenter', () => document.body.classList.add('cursor-hover'));
-    el.addEventListener('mouseleave', () => document.body.classList.remove('cursor-hover'));
-  });
-})();
-</script>
 
 <script>
 /* ── GOLD PARTICLE BURST ON CLICK ─────────────────────────────────────── */
 (function(){
+  // Decoration only: skip for touch, and when the visitor prefers reduced motion.
+  if (!window.matchMedia('(pointer: fine) and (prefers-reduced-motion: no-preference)').matches) return;
   var COLORS = ['rgba(184,147,58,0.95)','rgba(212,180,88,0.9)','rgba(255,215,80,0.85)','rgba(201,168,76,0.8)'];
   document.addEventListener('click', function(e){
     var N = 20;

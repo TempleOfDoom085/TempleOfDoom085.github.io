@@ -26,163 +26,141 @@
 <meta name="twitter:image" content="https://templeofdoom085.github.io/img/og-image.jpg">
 <title>Cyber Attack Visualizer — Brian Temple</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/tokens.css">
+<link rel="stylesheet" href="/assets/css/shell.css">
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{
-  --ink:#0e0e0e;--panel:#0d1117;--gold:#b8933a;--gold2:#d4a84b;
-  --neon:#00d4ff;--green:#00ff88;--red:#ff2244;--orange:#ff8c00;
-  --paper:#f5f2ec;--dim:rgba(245,242,236,.45);--faint:rgba(245,242,236,.12);
-  --mono:'DM Mono',monospace;--serif:'Cormorant Garamond',Georgia,serif;
-}
+/* Colours, type and spacing come from /assets/css/tokens.css */
 html{scroll-behavior:smooth}
-body{font-family:var(--mono);background:var(--ink);color:var(--paper);overflow-x:hidden;min-height:100vh}
-::-webkit-scrollbar{width:3px}::-webkit-scrollbar-track{background:var(--ink)}::-webkit-scrollbar-thumb{background:var(--gold)}
-#cursor{position:fixed;pointer-events:none;z-index:99999;width:8px;height:8px;border-radius:50%;background:rgba(184,147,58,.9);box-shadow:0 0 8px rgba(184,147,58,.5);transform:translate(-50%,-50%);transition:width .1s,height .1s;display:none}
-@media(pointer:fine){#cursor{display:block}body{cursor:none}a,button{cursor:none}}
-body.ch #cursor{width:13px;height:13px}
-nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:.75rem 1.5rem;background:rgba(14,14,14,.96);backdrop-filter:blur(12px);border-bottom:1px solid rgba(184,147,58,.18)}
-.nav-back{font-size:.62rem;letter-spacing:.14em;color:rgba(0,212,255,.7);text-decoration:none;transition:color .2s;white-space:nowrap}
-.nav-back:hover{color:var(--neon)}
-.nav-center{position:absolute;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none}
-.nav-title{display:block;font-size:.72rem;font-weight:400;letter-spacing:.3em;color:rgba(245,242,236,.9);text-transform:uppercase}
-.nav-sub{display:block;font-size:.48rem;letter-spacing:.22em;color:rgba(0,212,255,.4);text-transform:uppercase}
-main{padding-top:4.5rem;max-width:960px;margin:0 auto;padding-bottom:5rem;padding-left:1rem;padding-right:1rem}
-.page-header{padding:2rem 0 1.5rem;text-align:center}
-.page-tag{font-family:var(--mono);font-size:.58rem;letter-spacing:.22em;color:rgba(0,212,255,.55)}
-.page-title{font-family:var(--serif);font-size:clamp(1.8rem,5vw,3rem);font-weight:300;margin:.4rem 0 .6rem;line-height:1.1}
-.page-title em{font-style:italic;color:var(--gold2)}
-.page-sub{font-size:.68rem;color:var(--dim);line-height:1.7;max-width:500px;margin:0 auto}
-.toc{display:flex;justify-content:center;gap:.6rem;flex-wrap:wrap;margin:1.5rem 0}
-.toc-btn{font-size:.58rem;letter-spacing:.14em;padding:.3rem .8rem;border:1px solid rgba(255,255,255,.1);color:var(--dim);background:transparent;text-decoration:none;transition:all .2s}
-.toc-btn.sql{border-color:rgba(0,212,255,.25);color:rgba(0,212,255,.6)}
-.toc-btn.sql:hover{border-color:var(--neon);color:var(--neon);background:rgba(0,212,255,.05)}
-.toc-btn.xss{border-color:rgba(255,140,0,.25);color:rgba(255,140,0,.6)}
-.toc-btn.xss:hover{border-color:var(--orange);color:var(--orange);background:rgba(255,140,0,.05)}
-.toc-btn.bof{border-color:rgba(255,34,68,.25);color:rgba(255,34,68,.6)}
-.toc-btn.bof:hover{border-color:var(--red);color:var(--red);background:rgba(255,34,68,.05)}
-.attack-section{background:var(--panel);border:1px solid rgba(255,255,255,.06);margin-bottom:2.5rem;overflow:hidden}
-.attack-header{padding:1.4rem 1.5rem 1rem;border-bottom:1px solid rgba(255,255,255,.05);display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:.5rem}
-.attack-name{font-family:var(--serif);font-size:clamp(1.2rem,3vw,1.8rem);font-weight:300}
-.attack-badges{display:flex;gap:.4rem;align-items:center;flex-wrap:wrap}
-.badge{font-size:.5rem;letter-spacing:.18em;padding:.2rem .55rem;border:1px solid}
-.badge-cat{color:var(--dim);border-color:rgba(255,255,255,.12)}
-.badge-sev-high{color:#ffaa00;border-color:rgba(255,170,0,.3);background:rgba(255,170,0,.05)}
-.badge-sev-crit{color:var(--red);border-color:rgba(255,34,68,.3);background:rgba(255,34,68,.05)}
-.badge-live{color:var(--green);border-color:rgba(0,255,136,.3);animation:lbadge 2s ease infinite}
-@keyframes lbadge{0%,100%{opacity:1}50%{opacity:.5}}
-.diagram{padding:1.5rem;min-height:160px;position:relative;display:flex;flex-direction:column;gap:1rem}
-.actors{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:nowrap;position:relative}
-.actor{flex:1;min-width:0;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);padding:.7rem .5rem;text-align:center;transition:border-color .4s,box-shadow .4s,background .4s;position:relative}
-.actor-icon{font-size:1.4rem;display:block;margin-bottom:.25rem}
-.actor-name{font-size:.55rem;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);display:block}
-.actor-status{font-size:.52rem;color:var(--faint);margin-top:.2rem;min-height:1.2em;transition:color .4s}
-.actor.active{border-color:rgba(0,212,255,.5);box-shadow:0 0 20px rgba(0,212,255,.1);background:rgba(0,212,255,.04)}
-.actor.danger{border-color:rgba(255,34,68,.5);box-shadow:0 0 20px rgba(255,34,68,.12);background:rgba(255,34,68,.04)}
-.actor.danger .actor-status{color:rgba(255,68,85,.75)}
-.actor.success{border-color:rgba(255,34,68,.7);box-shadow:0 0 25px rgba(255,34,68,.2);background:rgba(255,34,68,.08)}
+body{font-family:var(--font-serif);background:var(--ink);color:var(--text);overflow-x:hidden;min-height:100vh;display:flex;flex-direction:column}
+.av-main{flex:1;width:100%;max-width:960px;margin:0 auto;padding:0 var(--gutter) var(--space-8)}
+.page-header{padding:var(--space-7) 0 var(--space-5);text-align:center}
+.page-tag{font-family:var(--font-mono);font-size:var(--fs-label);letter-spacing:var(--ls-label);color:var(--neon)}
+.page-title{font-family:var(--font-serif);font-size:var(--fs-h1);font-weight:var(--fw-light);color:var(--text-strong);margin:var(--space-2) 0 var(--space-3);line-height:var(--lh-tight)}
+.page-title em{font-style:italic;color:var(--gold-light)}
+.page-sub{font-size:var(--fs-lead);color:var(--text-muted);line-height:1.6;max-width:34em;margin:0 auto}
+.toc{display:flex;justify-content:center;gap:var(--space-2) var(--space-3);flex-wrap:wrap;margin:var(--space-5) 0 var(--space-7)}
+.toc-btn{display:inline-flex;align-items:center;min-height:var(--tap-min);font-family:var(--font-mono);font-size:var(--fs-ui);letter-spacing:0.08em;padding:0 var(--space-4);border:1px solid var(--border-ui-neutral);color:var(--text);background:transparent;text-decoration:none;transition:background-color var(--dur-fast) ease,border-color var(--dur-fast) ease,color var(--dur-fast) ease}
+.toc-btn.sql{border-color:var(--neon-a35);color:var(--neon)}
+.toc-btn.sql:hover{border-color:var(--neon);background:var(--neon-a12)}
+.toc-btn.xss{border-color:rgba(232,163,58,.45);color:var(--amber)}
+.toc-btn.xss:hover{border-color:var(--amber);background:rgba(232,163,58,.12)}
+.toc-btn.bof{border-color:rgba(239,107,97,.45);color:var(--red)}
+.toc-btn.bof:hover{border-color:var(--red);background:rgba(239,107,97,.12)}
+.attack-section{background:var(--surface-1);border:1px solid var(--border-subtle);margin-bottom:var(--space-7);overflow:hidden}
+.attack-header{padding:var(--space-5) var(--space-5) var(--space-4);border-bottom:1px solid var(--border-neutral);display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:var(--space-2)}
+.attack-name{font-family:var(--font-serif);font-size:clamp(1.5rem,3vw,2rem);font-weight:var(--fw-light);color:var(--text-strong);line-height:var(--lh-snug);margin-top:var(--space-2)}
+.attack-badges{display:flex;gap:var(--space-2);align-items:center;flex-wrap:wrap}
+.badge{font-family:var(--font-mono);font-size:var(--fs-label);letter-spacing:0.1em;padding:var(--space-1) var(--space-2);border:1px solid}
+.badge-cat{color:var(--text-muted);border-color:var(--border-neutral)}
+.badge-sev-high{color:var(--amber);border-color:rgba(232,163,58,.4);background:rgba(232,163,58,.06)}
+.badge-sev-crit{color:var(--red);border-color:rgba(239,107,97,.4);background:rgba(239,107,97,.06)}
+.badge-live{color:var(--green);border-color:rgba(74,217,138,.4)}
+@media (prefers-reduced-motion: no-preference){.badge-live{animation:lbadge 2s ease infinite}}
+@keyframes lbadge{0%,100%{opacity:1}50%{opacity:.6}}
+.diagram{padding:var(--space-5);min-height:160px;position:relative;display:flex;flex-direction:column;gap:var(--space-4)}
+.actors{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);flex-wrap:nowrap;position:relative}
+.actor{flex:1;min-width:0;background:var(--surface-2);border:1px solid var(--border-neutral);padding:var(--space-3) var(--space-2);text-align:center;transition:border-color .4s,box-shadow .4s,background-color .4s;position:relative}
+.actor-icon{font-size:1.4rem;display:block;margin-bottom:var(--space-1)}
+.actor-name{font-family:var(--font-mono);font-size:var(--fs-label);letter-spacing:0.08em;text-transform:uppercase;color:var(--text);display:block}
+.actor-status{font-family:var(--font-mono);font-size:var(--fs-label);color:var(--text-muted);margin-top:var(--space-1);min-height:1.4em;transition:color .4s;overflow-wrap:anywhere}
+.actor.active{border-color:var(--neon-a35);box-shadow:0 0 20px var(--neon-a06);background:#13202a}
+.actor.danger{border-color:rgba(239,107,97,.55);box-shadow:0 0 20px rgba(239,107,97,.08);background:#221a1d}
+.actor.danger .actor-status{color:var(--red)}
+.actor.success{border-color:var(--red);box-shadow:0 0 25px rgba(239,107,97,.15);background:#2a1a1c}
+.actor.success .actor-status{color:var(--text-strong)}
 .arrow-wrap{display:flex;align-items:center;justify-content:center;flex-shrink:0;position:relative;width:2.5rem}
-.arrow{font-size:.9rem;color:rgba(255,255,255,.15);transition:color .4s}
+.arrow{font-size:1rem;color:var(--text-muted);transition:color .4s}
 .arrow.active{color:var(--neon)}
-.arrow.danger{color:var(--red);animation:arrowPulse .6s ease infinite alternate}
-@keyframes arrowPulse{from{opacity:.5}to{opacity:1}}
+.arrow.danger{color:var(--red)}
+@media (prefers-reduced-motion: no-preference){.arrow.danger{animation:arrowPulse .6s ease infinite alternate}}
+@keyframes arrowPulse{from{opacity:.55}to{opacity:1}}
 .packet{position:absolute;width:10px;height:10px;border-radius:50%;top:50%;transform:translateY(-50%);opacity:0;transition:none}
-.packet.travel{animation:travelPacket .7s ease forwards}
+@media (prefers-reduced-motion: no-preference){.packet.travel{animation:travelPacket .7s ease forwards}}
 @keyframes travelPacket{0%{left:0;opacity:1}100%{left:calc(100% - 10px);opacity:0}}
-.code-block{background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.07);padding:.75rem 1rem;font-size:.62rem;line-height:1.7;overflow-x:auto;position:relative}
+.code-block{font-family:var(--font-mono);background:var(--ink-deep);border:1px solid var(--border-neutral);padding:var(--space-3) var(--space-4);font-size:var(--fs-ui);line-height:1.7;color:var(--text);overflow-x:auto;position:relative;white-space:pre-wrap;overflow-wrap:anywhere}
 .code-block .kw{color:var(--neon)}
-.code-block .str{color:var(--gold2)}
-.code-block .bad{color:var(--red);font-weight:400;background:rgba(255,34,68,.12);padding:0 2px}
-.code-block .comment{color:rgba(255,255,255,.25)}
+.code-block .str{color:var(--gold-light)}
+.code-block .bad{color:var(--red);font-weight:400;background:rgba(239,107,97,.1);padding:0 2px}
+.code-block .comment{color:var(--text-muted)}
 .code-block .ok{color:var(--green)}
-.code-label{font-size:.5rem;letter-spacing:.18em;color:var(--dim);margin-bottom:.3rem;text-transform:uppercase}
-.step-info{padding:1rem 1.5rem;border-top:1px solid rgba(255,255,255,.05)}
-.step-what{font-size:.68rem;line-height:1.65;color:rgba(245,242,236,.75);margin-bottom:.6rem;min-height:2.8em}
-.step-defend{font-size:.62rem;line-height:1.6;color:rgba(0,255,136,.7);padding:.6rem .8rem;border-left:2px solid rgba(0,255,136,.3);background:rgba(0,255,136,.03)}
-.controls{padding:.8rem 1.5rem;border-top:1px solid rgba(255,255,255,.04);display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
-.ctrl-btn{font-size:.6rem;letter-spacing:.12em;padding:.35rem .8rem;border:1px solid rgba(255,255,255,.1);color:var(--dim);background:transparent;cursor:pointer;transition:all .2s;font-family:var(--mono)}
-.ctrl-btn:hover,.ctrl-btn.active{border-color:var(--gold);color:var(--gold);background:rgba(184,147,58,.06)}
-.ctrl-btn:disabled{opacity:.25;pointer-events:none}
-.step-dots{display:flex;gap:.35rem;margin-left:auto}
-.step-dot{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.12);transition:background .3s}
-.step-dot.active{background:var(--gold)}
-.step-counter{font-size:.55rem;letter-spacing:.14em;color:var(--dim);white-space:nowrap}
-.memory-stack{display:flex;flex-direction:column;gap:2px;max-width:320px;margin:0 auto}
-.mem-row{display:flex;align-items:center;gap:.75rem;padding:.45rem .6rem;border:1px solid rgba(255,255,255,.06);transition:all .4s;position:relative;overflow:hidden}
-.mem-row .mem-label{font-size:.55rem;letter-spacing:.12em;width:120px;flex-shrink:0;color:var(--dim)}
+.code-label{font-family:var(--font-mono);font-size:var(--fs-label);letter-spacing:var(--ls-label);color:var(--text-muted);margin-bottom:var(--space-1);text-transform:uppercase}
+.step-info{padding:var(--space-4) var(--space-5);border-top:1px solid var(--border-neutral)}
+.step-what{font-size:var(--fs-body);line-height:1.6;color:var(--text);margin-bottom:var(--space-3);min-height:3.2em}
+.step-defend{font-size:var(--fs-small);line-height:1.6;color:var(--text);padding:var(--space-3) var(--space-4);border-left:2px solid var(--green);background:rgba(74,217,138,.05)}
+.controls{padding:var(--space-3) var(--space-5);border-top:1px solid var(--border-neutral);display:flex;align-items:center;gap:var(--space-2);flex-wrap:wrap}
+.ctrl-btn{min-height:var(--tap-min);font-family:var(--font-mono);font-size:var(--fs-ui);letter-spacing:0.08em;padding:0 var(--space-4);border:1px solid var(--border-ui-neutral);color:var(--text);background:transparent;cursor:pointer;transition:background-color var(--dur-fast) ease,border-color var(--dur-fast) ease,color var(--dur-fast) ease}
+.ctrl-btn:hover,.ctrl-btn.active{border-color:var(--gold);color:var(--gold-light);background:var(--gold-a06)}
+.ctrl-btn:disabled{opacity:.5;cursor:default}
+.step-dots{display:flex;gap:var(--space-2);margin-left:auto}
+.step-dot{width:8px;height:8px;border-radius:50%;background:var(--border-ui-neutral);transition:background-color .3s}
+.step-dot.active{background:var(--gold-light)}
+.step-counter{font-family:var(--font-mono);font-size:var(--fs-label);letter-spacing:0.08em;color:var(--text-muted);white-space:nowrap}
+.mem-caption{font-family:var(--font-mono);font-size:var(--fs-label);letter-spacing:var(--ls-label);color:var(--text-muted);text-transform:uppercase}
+.memory-stack{display:flex;flex-direction:column;gap:2px;width:100%;max-width:480px;margin:0 auto}
+.mem-row{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-2) var(--space-3);border:1px solid var(--border-neutral);transition:border-color .4s,background-color .4s;position:relative;overflow:hidden}
+.mem-row .mem-label{font-family:var(--font-mono);font-size:var(--fs-label);letter-spacing:0.06em;width:9.5rem;flex-shrink:0;color:var(--text)}
 .mem-row .mem-bytes{display:flex;gap:2px;flex:1;flex-wrap:wrap}
-.mem-byte{width:18px;height:18px;border:1px solid rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;font-size:.45rem;color:var(--dim);transition:all .35s;border-radius:2px;flex-shrink:0}
-.mem-byte.filled{background:rgba(0,255,136,.15);border-color:rgba(0,255,136,.4);color:var(--green)}
-.mem-byte.overflow{background:rgba(255,34,68,.18);border-color:rgba(255,34,68,.5);color:var(--red);animation:bytePulse .4s ease}
+.mem-byte{width:1.75rem;height:1.75rem;border:1px solid var(--border-neutral);display:flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-size:var(--fs-label);color:var(--text-muted);transition:background-color .35s,border-color .35s,color .35s;border-radius:2px;flex-shrink:0}
+.mem-byte.filled{background:rgba(74,217,138,.1);border-color:rgba(74,217,138,.5);color:var(--green)}
+.mem-byte.overflow{background:rgba(239,107,97,.12);border-color:rgba(239,107,97,.6);color:var(--red)}
+@media (prefers-reduced-motion: no-preference){.mem-byte.overflow{animation:bytePulse .4s ease}}
 @keyframes bytePulse{0%{transform:scale(1.3)}100%{transform:scale(1)}}
-.mem-row.corrupt{border-color:rgba(255,34,68,.5);background:rgba(255,34,68,.06)}
-.mem-row.target{border-color:rgba(0,212,255,.4);background:rgba(0,212,255,.03)}
-.mem-addr{font-size:.48rem;color:rgba(255,255,255,.15);width:55px;flex-shrink:0;font-family:var(--mono)}
-.shell-box{background:rgba(0,0,0,.6);border:1px solid rgba(0,255,136,.25);padding:.75rem 1rem;font-size:.7rem;color:var(--green);display:none}
-.shell-box.show{display:block;animation:shellIn .4s ease}
+.mem-row.corrupt{border-color:rgba(239,107,97,.55);background:rgba(239,107,97,.05)}
+.mem-row.target{border-color:var(--neon-a35);background:var(--neon-a06)}
+.mem-addr{font-family:var(--font-mono);font-size:var(--fs-label);color:var(--text-muted);width:3.75rem;flex-shrink:0}
+.shell-box{font-family:var(--font-mono);background:var(--ink-deep);border:1px solid rgba(74,217,138,.4);padding:var(--space-3) var(--space-4);font-size:var(--fs-ui);line-height:1.7;color:var(--green);display:none}
+.shell-box.show{display:block}
+@media (prefers-reduced-motion: no-preference){.shell-box.show,.badge-granted.show{animation:shellIn .4s ease}}
 @keyframes shellIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
-.badge-granted{display:none;text-align:center;padding:.6rem;background:rgba(255,34,68,.12);border:1px solid rgba(255,34,68,.4);color:var(--red);font-size:.72rem;letter-spacing:.18em;margin-top:.5rem}
-.badge-granted.show{display:block;animation:shellIn .5s ease}
-@media(pointer:coarse){body{cursor:auto}#cursor{display:none!important}}
+.badge-granted{display:none;text-align:center;padding:var(--space-3);background:rgba(239,107,97,.1);border:1px solid rgba(239,107,97,.5);color:var(--red);font-family:var(--font-mono);font-size:var(--fs-ui);letter-spacing:0.1em;margin-top:var(--space-2)}
+.badge-granted.show{display:block}
+.badge-granted.xss-granted{border-color:rgba(232,163,58,.5);color:var(--amber);background:rgba(232,163,58,.08)}
 @media(max-width:600px){
-  nav{padding:.65rem 1rem}
-  .nav-center{position:static;transform:none;flex:1;margin:0 .5rem}
-  .nav-title{font-size:.65rem;letter-spacing:.18em}
-  .nav-sub{display:none}
-  main{padding-top:4rem;padding-left:.75rem;padding-right:.75rem}
-  .page-title{font-size:1.6rem}
-  .page-sub{font-size:.62rem}
-  .toc{gap:.4rem}
-  .toc-btn{font-size:.52rem;padding:.25rem .6rem}
-  .actors{gap:.2rem}
-  .actor{padding:.45rem .25rem}
-  .actor-icon{font-size:.9rem}
-  .actor-name{font-size:.44rem}
-  .actor-status{font-size:.44rem}
-  .attack-header{padding:.85rem 1rem}
-  .attack-name{font-size:1.1rem}
-  .diagram{padding:.85rem .6rem}
-  .step-info{padding:.65rem .85rem}
-  .step-what{font-size:.62rem}
-  .step-defend{font-size:.58rem}
-  .controls{padding:.5rem .85rem;gap:.4rem}
-  .ctrl-btn{font-size:.55rem;padding:.3rem .6rem}
-  .step-counter{font-size:.5rem}
-  .arrow-wrap{width:1.25rem}
-  .arrow{font-size:.65rem}
-  .mem-byte{width:13px;height:13px;font-size:.38rem}
-  .mem-row .mem-label{width:72px;font-size:.46rem}
-  .mem-addr{font-size:.42rem;width:44px}
-  .code-block{font-size:.56rem}
-}
-footer{text-align:center;padding:1.5rem;border-top:1px solid rgba(184,147,58,.08);font-size:.58rem;letter-spacing:.1em;color:rgba(245,242,236,.18)}
-
-/* ── REDUCED MOTION ──────────────────────────────────────────────────────────
-   Honours the OS "reduce motion" setting: stops the ambient animation and the
-   custom cursor, and gives the native pointer back. */
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 1ms !important;
-    animation-iteration-count: 1 !important;
-    animation-delay: 0ms !important;
-    transition-duration: 1ms !important;
-    transition-delay: 0ms !important;
-  }
-  html { scroll-behavior: auto; }
-  body, a, button, [role="button"], input, textarea, select { cursor: auto !important; }
-  #cursor, #cursor-ring, .cursor-trail { display: none !important; }
+  .page-header{padding-top:var(--space-6)}
+  .attack-header{padding:var(--space-4)}
+  .diagram{padding:var(--space-4)}
+  .step-info{padding:var(--space-3) var(--space-4)}
+  .controls{padding:var(--space-3) var(--space-4)}
+  .ctrl-btn{padding:0 var(--space-3)}
+  .step-what{font-size:var(--fs-small);min-height:0}
+  .code-block{font-size:var(--fs-label);padding:var(--space-3)}
+  /* actors stack vertically so labels stay readable at 13px */
+  .actors{flex-direction:column;align-items:stretch;gap:0}
+  .actor{display:grid;grid-template-columns:2rem 1fr;grid-template-areas:"icon name" "icon status";column-gap:var(--space-3);text-align:left;padding:var(--space-2) var(--space-3)}
+  .actor-icon{grid-area:icon;align-self:center;margin:0;font-size:1.25rem;text-align:center}
+  .actor-name{grid-area:name}
+  .actor-status{grid-area:status;margin-top:0}
+  .arrow-wrap{width:auto;height:1.75rem}
+  .arrow{transform:rotate(90deg)}
+  .packet{display:none}
+  .mem-row{flex-wrap:wrap;row-gap:var(--space-1)}
+  .mem-row .mem-label{width:auto;flex:1}
+  .mem-row .mem-bytes{flex:0 0 100%}
+  .mem-byte{width:1.625rem;height:1.625rem}
 }
 </style>
+
 </head>
 <body>
-<div id="cursor"></div>
-<nav>
-  <a href="/" class="nav-back">← Portfolio</a>
-  <div class="nav-center">
-    <span class="nav-title">Attack Visualizer</span>
-    <span class="nav-sub">Educational Security Demos</span>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="site-wordmark" href="/">Brian Temple</a>
+    <nav class="site-nav" aria-label="Primary">
+      <ul class="site-nav__list">
+        <li class="site-nav__item--home"><a class="site-nav__link" href="/">Portfolio</a></li>
+        <li><a class="site-nav__link" href="/career.html">Career</a></li>
+        <li><a class="site-nav__link" href="/ai-security.html">AI Security</a></li>
+        <li><a class="site-nav__link" href="/tools/">Tools</a></li>
+        <li><a class="site-nav__link" href="/#game-section">Lab</a></li>
+      </ul>
+    </nav>
   </div>
-</nav>
-<main>
+</header>
+
+<main id="main" class="av-main">
   <div class="page-header">
     <span class="page-tag">// Cybersecurity Education</span>
     <h1 class="page-title">Cyber Attack <em>Visualizer</em></h1>
@@ -203,31 +181,31 @@ footer{text-align:center;padding:1.5rem;border-top:1px solid rgba(184,147,58,.08
           <span class="badge badge-sev-high">HIGH SEVERITY</span>
           <span class="badge badge-live">LIVE DEMO</span>
         </div>
-        <div class="attack-name">SQL Injection</div>
+        <h2 class="attack-name">SQL Injection</h2>
       </div>
     </div>
     <div class="diagram">
       <div class="actors" id="sqli-actors">
         <div class="actor" id="sqli-a0">
-          <span class="actor-icon">👤</span>
+          <span class="actor-icon" aria-hidden="true">👤</span>
           <span class="actor-name">User / Attacker</span>
           <span class="actor-status" id="sqli-s0">Idle</span>
         </div>
         <div class="arrow-wrap">
-          <div class="arrow" id="sqli-arr0">→</div>
+          <div class="arrow" aria-hidden="true" id="sqli-arr0">→</div>
           <div class="packet" id="sqli-p0" style="background:var(--neon)"></div>
         </div>
         <div class="actor" id="sqli-a1">
-          <span class="actor-icon">🖥</span>
+          <span class="actor-icon" aria-hidden="true">🖥</span>
           <span class="actor-name">Web Server</span>
           <span class="actor-status" id="sqli-s1">Waiting</span>
         </div>
         <div class="arrow-wrap">
-          <div class="arrow" id="sqli-arr1">→</div>
+          <div class="arrow" aria-hidden="true" id="sqli-arr1">→</div>
           <div class="packet" id="sqli-p1" style="background:var(--neon)"></div>
         </div>
         <div class="actor" id="sqli-a2">
-          <span class="actor-icon">🗄</span>
+          <span class="actor-icon" aria-hidden="true">🗄</span>
           <span class="actor-name">Database</span>
           <span class="actor-status" id="sqli-s2">Ready</span>
         </div>
@@ -239,7 +217,7 @@ footer{text-align:center;padding:1.5rem;border-top:1px solid rgba(184,147,58,.08
       <div class="badge-granted" id="sqli-granted">⚠ AUTHENTICATION BYPASSED — ADMIN ACCESS GRANTED</div>
     </div>
     <div class="step-info">
-      <div class="step-what" id="sqli-what">Press Play or Next to begin the simulation.</div>
+      <div class="step-what" id="sqli-what" aria-live="polite">Press Play or Next to begin the simulation.</div>
       <div class="step-defend" id="sqli-defend" style="display:none"></div>
     </div>
     <div class="controls">
@@ -248,7 +226,7 @@ footer{text-align:center;padding:1.5rem;border-top:1px solid rgba(184,147,58,.08
       <button class="ctrl-btn" id="sqli-auto" onclick="toggleAuto('sqli')">⏵ Auto</button>
       <button class="ctrl-btn" onclick="resetAtk('sqli')">↺ Reset</button>
       <span class="step-counter" id="sqli-counter">Step 0 / 6</span>
-      <div class="step-dots" id="sqli-dots"></div>
+      <div class="step-dots" id="sqli-dots" aria-hidden="true"></div>
     </div>
   </section>
 
@@ -261,31 +239,31 @@ footer{text-align:center;padding:1.5rem;border-top:1px solid rgba(184,147,58,.08
           <span class="badge badge-sev-high">HIGH SEVERITY</span>
           <span class="badge badge-live">LIVE DEMO</span>
         </div>
-        <div class="attack-name">Cross-Site Scripting (XSS)</div>
+        <h2 class="attack-name">Cross-Site Scripting (XSS)</h2>
       </div>
     </div>
     <div class="diagram">
       <div class="actors" id="xss-actors">
         <div class="actor" id="xss-a0">
-          <span class="actor-icon">😈</span>
+          <span class="actor-icon" aria-hidden="true">😈</span>
           <span class="actor-name">Attacker</span>
           <span class="actor-status" id="xss-s0">Idle</span>
         </div>
         <div class="arrow-wrap">
-          <div class="arrow" id="xss-arr0">→</div>
-          <div class="packet" id="xss-p0" style="background:var(--orange)"></div>
+          <div class="arrow" aria-hidden="true" id="xss-arr0">→</div>
+          <div class="packet" id="xss-p0" style="background:var(--amber)"></div>
         </div>
         <div class="actor" id="xss-a1">
-          <span class="actor-icon">🌐</span>
+          <span class="actor-icon" aria-hidden="true">🌐</span>
           <span class="actor-name">Website</span>
           <span class="actor-status" id="xss-s1">Running</span>
         </div>
         <div class="arrow-wrap">
-          <div class="arrow" id="xss-arr1">→</div>
-          <div class="packet" id="xss-p1" style="background:var(--orange)"></div>
+          <div class="arrow" aria-hidden="true" id="xss-arr1">→</div>
+          <div class="packet" id="xss-p1" style="background:var(--amber)"></div>
         </div>
         <div class="actor" id="xss-a2">
-          <span class="actor-icon">👤</span>
+          <span class="actor-icon" aria-hidden="true">👤</span>
           <span class="actor-name">Victim</span>
           <span class="actor-status" id="xss-s2">Browsing</span>
         </div>
@@ -294,10 +272,10 @@ footer{text-align:center;padding:1.5rem;border-top:1px solid rgba(184,147,58,.08
         <div class="code-label">Payload</div>
         <div class="code-block" id="xss-codeblock"></div>
       </div>
-      <div class="badge-granted" id="xss-granted" style="border-color:rgba(255,140,0,.4);color:var(--orange);background:rgba(255,140,0,.08)">🍪 SESSION COOKIE STOLEN — ACCOUNT HIJACKED</div>
+      <div class="badge-granted xss-granted" id="xss-granted">🍪 SESSION COOKIE STOLEN — ACCOUNT HIJACKED</div>
     </div>
     <div class="step-info">
-      <div class="step-what" id="xss-what">Press Play or Next to begin the simulation.</div>
+      <div class="step-what" id="xss-what" aria-live="polite">Press Play or Next to begin the simulation.</div>
       <div class="step-defend" id="xss-defend" style="display:none"></div>
     </div>
     <div class="controls">
@@ -306,7 +284,7 @@ footer{text-align:center;padding:1.5rem;border-top:1px solid rgba(184,147,58,.08
       <button class="ctrl-btn" id="xss-auto" onclick="toggleAuto('xss')">⏵ Auto</button>
       <button class="ctrl-btn" onclick="resetAtk('xss')">↺ Reset</button>
       <span class="step-counter" id="xss-counter">Step 0 / 6</span>
-      <div class="step-dots" id="xss-dots"></div>
+      <div class="step-dots" id="xss-dots" aria-hidden="true"></div>
     </div>
   </section>
 
@@ -319,11 +297,11 @@ footer{text-align:center;padding:1.5rem;border-top:1px solid rgba(184,147,58,.08
           <span class="badge badge-sev-crit">CRITICAL</span>
           <span class="badge badge-live">LIVE DEMO</span>
         </div>
-        <div class="attack-name">Buffer Overflow</div>
+        <h2 class="attack-name">Buffer Overflow</h2>
       </div>
     </div>
     <div class="diagram">
-      <div style="font-size:.55rem;letter-spacing:.16em;color:var(--dim);margin-bottom:.75rem;text-transform:uppercase">Memory Stack</div>
+      <div class="mem-caption">Memory Stack</div>
       <div class="memory-stack" id="bof-stack">
         <div class="mem-row" id="bof-row-ret">
           <span class="mem-addr">rbp+8</span>
@@ -344,7 +322,7 @@ footer{text-align:center;padding:1.5rem;border-top:1px solid rgba(184,147,58,.08
       <div class="shell-box" id="bof-shell">$ id; uid=0(root) gid=0(root) groups=0(root)<br>$ whoami; root<br>$ cat /etc/shadow | head -3</div>
     </div>
     <div class="step-info">
-      <div class="step-what" id="bof-what">Press Play or Next to begin the simulation.</div>
+      <div class="step-what" id="bof-what" aria-live="polite">Press Play or Next to begin the simulation.</div>
       <div class="step-defend" id="bof-defend" style="display:none"></div>
     </div>
     <div class="controls">
@@ -353,20 +331,28 @@ footer{text-align:center;padding:1.5rem;border-top:1px solid rgba(184,147,58,.08
       <button class="ctrl-btn" id="bof-auto" onclick="toggleAuto('bof')">⏵ Auto</button>
       <button class="ctrl-btn" onclick="resetAtk('bof')">↺ Reset</button>
       <span class="step-counter" id="bof-counter">Step 0 / 6</span>
-      <div class="step-dots" id="bof-dots"></div>
+      <div class="step-dots" id="bof-dots" aria-hidden="true"></div>
     </div>
   </section>
 </main>
-<footer>© 2026 Brian Temple · Attack Visualizer · Educational Use Only · <a href="/" style="color:inherit;text-decoration:none">templeofDoom085.github.io</a></footer>
-<script>
-// CURSOR
-const cur=document.getElementById('cursor');
-document.addEventListener('mousemove',e=>{cur.style.left=e.clientX+'px';cur.style.top=e.clientY+'px';});
-document.querySelectorAll('a,button').forEach(el=>{
-  el.addEventListener('mouseenter',()=>document.body.classList.add('ch'));
-  el.addEventListener('mouseleave',()=>document.body.classList.remove('ch'));
-});
 
+<footer class="site-footer">
+  <div class="site-footer__inner">
+    <nav class="site-footer__nav" aria-label="Footer">
+      <ul>
+        <li><a href="/">Portfolio</a></li>
+        <li><a href="/career.html">Career</a></li>
+        <li><a href="/ai-security.html">AI Security</a></li>
+        <li><a href="/tools/">Tools</a></li>
+        <li><a href="/#contact">Contact</a></li>
+      </ul>
+    </nav>
+    <p class="site-footer__note">Attack Visualizer &middot; Educational Use Only</p>
+    <p class="site-footer__legal">&copy; 2026 Brian Temple &nbsp;&middot;&nbsp; Towaco, New Jersey</p>
+  </div>
+</footer>
+
+<script>
 // ── ATTACK DEFINITIONS ──
 const ATTACKS = {
   sqli: {
@@ -558,7 +544,9 @@ function toggleAuto(atk){
     }, 2500);
   }
 }
-// Scroll auto-start
+// Scroll auto-start: only when the visitor hasn't asked for reduced motion.
+// Prev / Next / Auto still work either way.
+const motionOK = window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
 const obs = new IntersectionObserver(entries=>{
   entries.forEach(e=>{
     if(e.isIntersecting){
@@ -570,7 +558,7 @@ const obs = new IntersectionObserver(entries=>{
     }
   });
 },{threshold:0.4});
-document.querySelectorAll('.attack-section').forEach(s=>obs.observe(s));
+if(motionOK) document.querySelectorAll('.attack-section').forEach(s=>obs.observe(s));
 </script>
 </body>
 </html>
