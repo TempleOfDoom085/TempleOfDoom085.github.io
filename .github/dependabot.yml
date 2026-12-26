@@ -1,0 +1,21 @@
+version: 2
+updates:
+  # Workflow actions are pinned by commit SHA; Dependabot bumps the SHA and the version comment.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  # CI tooling only (root package.json: Playwright, html-validate) and Shadow Keep.
+  - package-ecosystem: npm
+    directories:
+      - /
+      - /shadow-keep
+    schedule:
+      interval: weekly
+    groups:
+      tooling:
+        patterns: ["*"]

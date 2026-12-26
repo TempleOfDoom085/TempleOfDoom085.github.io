@@ -1,0 +1,19 @@
+{
+  "name": "templeofdoom085-site-tooling",
+  "private": true,
+  "description": "Dev and CI tooling only. The site itself has no build step and no runtime dependencies.",
+  "scripts": {
+    "serve": "python3 -m http.server 8080",
+    "check": "npm run check:js && npm run check:inline && npm run check:site",
+    "check:js": "node scripts/check_js.mjs",
+    "check:inline": "node scripts/check_inline_js.mjs",
+    "check:site": "python3 scripts/check_site.py",
+    "smoke": "node scripts/smoke.mjs",
+    "test:shadow-keep": "npm --prefix shadow-keep test",
+    "lint:html": "html-validate --config scripts/htmlvalidate.json \"*.html\" \"tools/*.html\" \"shadow-keep/index.html\""
+  },
+  "devDependencies": {
+    "html-validate": "11.30.0",
+    "playwright": "1.66.1"
+  }
+}

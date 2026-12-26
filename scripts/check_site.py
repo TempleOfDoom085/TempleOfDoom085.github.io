@@ -25,7 +25,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = 'https://templeofdoom085.github.io'
 # Pages that exist on purpose but shouldn't be in the sitemap.
 SITEMAP_EXCLUDE = {'404.html', 'offline.html'}
-SKIP_DIRS = {'.git', 'node_modules', 'vendor', 'docs', 'scripts', '.github'}
+# dist/ is Shadow Keep's local build output (shadow-keep/build.mjs claude); test-results/ and
+# playwright-report/ are Playwright output. None of them are part of the site.
+SKIP_DIRS = {'.git', 'node_modules', 'vendor', 'docs', 'scripts', '.github', 'dist', 'test-results', 'playwright-report'}
 
 errors = []
 

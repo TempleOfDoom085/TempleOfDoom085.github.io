@@ -9,34 +9,111 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Actions are pinned to full commit SHAs; Dependabot (.github/dependabot.yml) keeps them current.
 jobs:
   check:
+    name: Static checks
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # Full history: sitemap <lastmod> is checked against each page's last commit.
           fetch-depth: 0
+          persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 24
+          cache: npm
 
-      - name: JavaScript syntax
-        run: |
-          set -e
-          for f in sw.js assets/js/*.js tools/tools.js game3d/*.js $(find src -name '*.js'); do
-            node --check "$f"
-          done
+      - name: JavaScript syntax (classic scripts and ES modules)
+        run: node scripts/check_js.mjs
+
+      - name: Inline <script> syntax
+        run: node scripts/check_inline_js.mjs
 
       - name: Links, service worker, sitemap, page metadata
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE: ${{ github.event.before }}
         run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            python3 scripts/check_site.py --base "origin/${{ github.base_ref }}"
-          elif [ "${{ github.event_name }}" = "push" ] && [ -n "${{ github.event.before }}" ] \
-               && ! echo "${{ github.event.before }}" | grep -qE '^0+$'; then
+          if [ "$EVENT" = "pull_request" ]; then
+            python3 scripts/check_site.py --base "origin/$BASE_REF"
+          elif [ "$EVENT" = "push" ] && [ -n "$BEFORE" ] && ! echo "$BEFORE" | grep -qE '^0+$'; then
             # Direct pushes to main also have to bump the SW cache when precached files change.
-            python3 scripts/check_site.py --base "${{ github.event.before }}"
+            python3 scripts/check_site.py --base "$BEFORE"
           else
             python3 scripts/check_site.py
           fi
+
+      - name: Install tooling
+        run: npm ci --no-audit --no-fund
+
+      # Report only for now: the existing pages have ~290 errors. Make it blocking once they're fixed.
+      - name: HTML validation (report only)
+        run: npm run -s lint:html || echo "::warning::html-validate found problems (report only, not blocking yet)"
+
+  smoke:
+    name: Browser smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Open every page (fails on page errors and same-origin 404s)
+        run: node scripts/smoke.mjs
+
+  shadow-keep:
+    name: Shadow Keep build and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: shadow-keep
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Install
+        # Shadow Keep has no dependencies yet; npm ci needs a lockfile to run.
+        run: if [ -f package-lock.json ]; then npm ci --no-audit --no-fund; fi
+
+      - name: Build
+        run: npm run build
+
+      - name: Committed index.html matches the build from src/
+        run: |
+          git diff --exit-code -- index.html || {
+            echo "::error file=shadow-keep/index.html::shadow-keep/index.html is out of date. Run 'cd shadow-keep && node build.mjs github' and commit the result."
+            exit 1
+          }
+
+      - name: Tests
+        run: npm test
+
+      - name: Remove build output
+        if: always()
+        run: rm -rf dist

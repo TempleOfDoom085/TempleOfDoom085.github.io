@@ -13,6 +13,11 @@ node_modules/
 .venv/
 __pycache__/
 *.log
+dist/
+test-results/
+playwright-report/
+.env
+.env.*
 
 # Local dev config
 .claude/
