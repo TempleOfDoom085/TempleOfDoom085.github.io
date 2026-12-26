@@ -82,7 +82,10 @@
   function buildParticles() {
     settled = false;
     label.classList.remove('visible');
-    if (settleTimer) clearTimeout(settleTimer);
+    if (settleTimer) { clearTimeout(settleTimer); settleTimer = null; }
+    /* a resize mid-explosion: the new particles sit on the text, so just hide */
+    canvas.classList.remove('ptc-active');
+    if (anim) anim.stop();
 
     var targets = sampleText();
     particles = [];
@@ -92,10 +95,11 @@
       particles.push({
         targetX: t.x,
         targetY: t.y,
-        x:  Math.random() * canvas.width,
-        y:  Math.random() * canvas.height,
-        vx: (Math.random() - 0.5) * 6,
-        vy: (Math.random() - 0.5) * 6,
+        /* start settled on the text: the canvas is invisible until a click */
+        x:  t.x,
+        y:  t.y,
+        vx: 0,
+        vy: 0,
         size:  1.5 + Math.random() * 1.5,
         color: COLORS[Math.floor(Math.random() * COLORS.length)]
       });
@@ -108,11 +112,14 @@
       settled = true;
       // fade canvas back out after explosion settles
       canvas.classList.remove('ptc-active');
+      // ...and stop drawing once the 0.3s opacity fade is over
+      settleTimer = setTimeout(function () { settleTimer = null; anim.stop(); }, 400);
     }, 2400);
   }
 
   /* ── explode on hero click ── */
   function handleHeroClick() {
+    if (window.Motion && Motion.reduced) return;
     exploded = true;
     settled  = false;
     canvas.classList.add('ptc-active'); // flash visible for explosion
@@ -124,6 +131,7 @@
       p.vy = (8 + Math.random() * 12) * (Math.random() < 0.5 ? 1 : -1);
     }
 
+    anim.start();
     scheduleSettle();
   }
 
@@ -149,17 +157,17 @@
       ctx.fillStyle = p.color;
       ctx.fill();
     }
-
-    requestAnimationFrame(tick);
   }
 
   /* ── hero click listener (pointer-events:none on canvas, so attach to hero) ── */
   hero.addEventListener('click', handleHeroClick);
 
   /* ── init ── */
+  /* The 2,000-particle loop only runs from a click until the canvas has faded
+     out again (it used to draw every frame while invisible). */
+  var anim = Motion.loop(tick, { el: canvas, name: 'particle-text', paused: true });
   window.addEventListener('resize', resize);
   resize();
-  tick();
 })();
 
 /* ── CYBERPUNK AMBIENT SOUND ENGINE ── */
@@ -506,9 +514,6 @@
 
   var COL_W = 16;
   var cols = [];
-  var lastFrame = 0;
-  var rafId = null;
-  var running = false;
 
   function randomSym() {
     return SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)];
@@ -578,24 +583,19 @@
     }
   }
 
-  function loop(ts) {
-    if (!running) return;
-    if (ts - lastFrame >= 33) {
-      lastFrame = ts;
-      drawFrame();
-    }
-    rafId = requestAnimationFrame(loop);
-  }
+  /* ~30fps while on; under reduced motion a single still frame of rain instead */
+  var rain = Motion.loop(drawFrame, {
+    el: canvas, name: 'code-rain', fps: 30, paused: true,
+    still: function () { for (var i = 0; i < 40; i++) drawFrame(); }
+  });
 
   function startRain() {
     initCols();
-    running = true;
-    rafId = requestAnimationFrame(loop);
+    rain.start();
   }
 
   function stopRainLoop() {
-    running = false;
-    if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+    rain.stop();
   }
 
   window.toggleRain = function () {
@@ -625,7 +625,7 @@
   };
 
   window.addEventListener('resize', function () {
-    if (active) { initCols(); }
+    if (active) { initCols(); if (!rain.active) rain.frame(); }
   });
 
   // The R hotkey is routed through the global dispatcher in main.js.

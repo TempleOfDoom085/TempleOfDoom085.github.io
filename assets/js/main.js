@@ -204,8 +204,6 @@ window.addEventListener('scroll', () => {
       ctx.fillStyle = `rgba(${r},${g},${b},${opacity})`;
       ctx.fill();
     });
-
-    requestAnimationFrame(draw);
   }
 
   const hero = canvas.parentElement;
@@ -216,13 +214,16 @@ window.addEventListener('scroll', () => {
   }, { passive: true });
   hero.addEventListener('mouseleave', () => { mx = -999; my = -999; }, { passive: true });
   hero.addEventListener('click', e => {
+    if (Motion.reduced) return;
     const rect = canvas.getBoundingClientRect();
     pulses.push({ x: e.clientX - rect.left, y: e.clientY - rect.top, r: 10, op: 0.9 });
   });
 
-  window.addEventListener('resize', resize, { passive: true });
   init();
-  draw();
+  // Runs only while the hero is on screen and the tab is visible; one still frame
+  // under reduced motion.
+  const net = Motion.loop(draw, { el: canvas, name: 'hero-network', still: true });
+  window.addEventListener('resize', () => { resize(); if (!net.active) net.frame(); }, { passive: true });
 })();
 
 // ── Card specular highlight (the cards themselves don't move) ──
@@ -279,7 +280,11 @@ const staggerObserver = new IntersectionObserver((entries) => {
 }, { threshold: 0 });
 document.querySelectorAll('.stagger-children').forEach(el => staggerObserver.observe(el));
 
-// ── v12.0: CINEMATIC ENGINE ──
+// ── v12.0: CINEMATIC ENGINE — cursor decoration + click burst ──
+// The native pointer stays visible: the gold dot and lagging ring are decoration
+// that follows it. The trail, the click ripples and the one gold burst are drawn on
+// #clickCanvas (no DOM nodes) by a single scheduler loop that only runs while
+// something is moving. Trail and burst are off under reduced motion and on touch.
 (function() {
   'use strict';
   const cursor = document.getElementById('cursor');
@@ -287,13 +292,19 @@ document.querySelectorAll('.stagger-children').forEach(el => staggerObserver.obs
   const clickCv = document.getElementById('clickCanvas');
   if (!cursor || !ring) return;
 
+  const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
+  const fxAllowed = () => !Motion.reduced && finePointer.matches;
+  const BURST_COLORS = ['184,147,58', '212,180,88', '255,215,80', '201,168,76'];
+
   // --- State ---
   let mx = -200, my = -200;      // true mouse position
   let rx = -200, ry = -200;      // ring lerp position
   let trailT = 0;
-  let isHover = false;
+  let lastPointer = 'mouse';
   let magTarget = null;           // magnetic button target
-  const ripples = [];             // active click ripples
+  const ripples = [];             // click rings (frame-stepped)
+  const sparks  = [];             // gold burst particles (time-based)
+  const trail   = [];             // pointer trail dots (time-based)
 
   // --- Click canvas setup ---
   const cctx = clickCv ? clickCv.getContext('2d') : null;
@@ -305,9 +316,8 @@ document.querySelectorAll('.stagger-children').forEach(el => staggerObserver.obs
   resizeCC();
   window.addEventListener('resize', resizeCC, { passive: true });
 
-  // --- Lerp ring loop ---
-  function loop() {
-    // Magnetic pull: if near a button, snap cursor toward it
+  function frame(ts) {
+    // Magnetic pull: if near a button, snap the ring toward it
     let tx = mx, ty = my;
     if (magTarget) {
       const r = magTarget.getBoundingClientRect();
@@ -322,19 +332,29 @@ document.querySelectorAll('.stagger-children').forEach(el => staggerObserver.obs
       }
     }
 
-    // Dot follows exact mouse (no lerp on dot for precision feel)
+    // Dot follows exact mouse; ring lerps behind — elastic drag
     cursor.style.left = mx + 'px';
     cursor.style.top  = my + 'px';
-
-    // Ring lerps behind — elastic drag
     rx += (tx - rx) * 0.10;
     ry += (ty - ry) * 0.10;
     ring.style.left = rx + 'px';
     ring.style.top  = ry + 'px';
+    const ringSettled = Math.abs(tx - rx) < 0.1 && Math.abs(ty - ry) < 0.1;
 
-    // --- Draw ripples on click canvas ---
-    if (cctx && ripples.length) {
+    if (cctx) {
+      const now = performance.now();
       cctx.clearRect(0, 0, clickCv.width, clickCv.height);
+
+      // Trail: rises 18px, shrinks and fades over 0.5s
+      for (let i = trail.length - 1; i >= 0; i--) {
+        const d = trail[i], p = (now - d.t) / 500;
+        if (p >= 1) { trail.splice(i, 1); continue; }
+        cctx.beginPath();
+        cctx.arc(d.x, d.y - 18 * p, 2 * (1 - 0.92 * p), 0, Math.PI * 2);
+        cctx.fillStyle = `rgba(${d.c},${0.85 * (1 - p)})`;
+        cctx.fill();
+      }
+
       for (let i = ripples.length - 1; i >= 0; i--) {
         const rp = ripples[i];
         rp.r  += 6;
@@ -353,73 +373,69 @@ document.querySelectorAll('.stagger-children').forEach(el => staggerObserver.obs
         cctx.lineWidth = 0.8;
         cctx.stroke();
       }
-    } else if (cctx && !ripples.length) {
-      cctx.clearRect(0, 0, clickCv.width, clickCv.height);
+
+      // Gold burst: flies out, falls, fades
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const s = sparks[i], p = (now - s.t) / s.dur;
+        if (p >= 1) { sparks.splice(i, 1); continue; }
+        cctx.beginPath();
+        cctx.arc(s.x + s.vx * p, s.y + s.vy * p + 120 * p * p, s.size * (1 - p * 0.5) / 2, 0, Math.PI * 2);
+        cctx.fillStyle = `rgba(${s.c},${0.95 * (1 - p)})`;
+        cctx.fill();
+      }
     }
 
-    requestAnimationFrame(loop);
+    if (ringSettled && !ripples.length && !sparks.length && !trail.length) fx.stop();
   }
-  loop();
+  const fx = Motion.loop(frame, { name: 'cursor-fx', paused: true });
+
+  // --- Pointer type (touch taps also fire mouse events and click) ---
+  document.addEventListener('pointerdown', e => { lastPointer = e.pointerType; }, { passive: true });
 
   // --- Mouse move ---
   document.addEventListener('mousemove', e => {
+    if (!finePointer.matches) return;
     mx = e.clientX; my = e.clientY;
-
-    // Trail sparks (throttled)
-    const now = Date.now();
-    if (now - trailT > 38) {
+    const now = performance.now();
+    if (fxAllowed() && now - trailT > 38) {
       trailT = now;
-      const p = document.createElement('div');
-      p.className = 'cursor-trail';
       // Color gradient based on x position (left=cyan, right=gold)
       const blend = mx / window.innerWidth;
-      const r = Math.round(blend * 184 + (1 - blend) * 0);
+      const r = Math.round(blend * 184);
       const g = Math.round(blend * 147 + (1 - blend) * 212);
       const b = Math.round(blend * 58  + (1 - blend) * 255);
-      p.style.cssText = `left:${mx}px;top:${my}px;background:rgb(${r},${g},${b})`;
-      document.body.appendChild(p);
-      setTimeout(() => p.remove(), 520);
+      trail.push({ x: mx, y: my, t: now, c: `${r},${g},${b}` });
     }
+    fx.start();
   }, { passive: true });
 
-  // --- Click burst ---
+  // --- Click: dot pulse + ripple + one light gold burst ---
   document.addEventListener('click', e => {
     // Brief dot shrink
     document.body.classList.add('cursor-click');
     setTimeout(() => document.body.classList.remove('cursor-click'), 120);
 
-    // Ripple on canvas
-    const isGold = (e.clientX / window.innerWidth) > 0.5;
-    ripples.push({
-      x: e.clientX, y: e.clientY,
-      r: 4, op: 1,
-      c: isGold ? '184,147,58' : '0,212,255'
-    });
+    // Not for keyboard-activated clicks (no position), touch, or reduced motion
+    if (!fxAllowed() || e.detail === 0 || lastPointer === 'touch') return;
+    const x = e.clientX, y = e.clientY, now = performance.now();
+    const isGold = (x / window.innerWidth) > 0.5;
+    ripples.push({ x, y, r: 4, op: 1, c: isGold ? '184,147,58' : '0,212,255' });
     // Second ripple (offset timing)
-    setTimeout(() => {
-      ripples.push({ x: e.clientX, y: e.clientY, r: 2, op: 0.6, c: '245,242,236' });
-    }, 80);
+    setTimeout(() => { ripples.push({ x, y, r: 2, op: 0.6, c: '245,242,236' }); fx.start(); }, 80);
 
-    // DOM particle burst (6 sparks)
-    for (let i = 0; i < 6; i++) {
-      const spark = document.createElement('div');
-      const angle = (i / 6) * Math.PI * 2;
-      const dist  = 22 + Math.random() * 18;
-      const ex = e.clientX + Math.cos(angle) * dist;
-      const ey = e.clientY + Math.sin(angle) * dist;
-      spark.style.cssText = `position:fixed;pointer-events:none;z-index:99997;
-        width:3px;height:3px;border-radius:50%;
-        background:${i % 2 === 0 ? 'rgba(184,147,58,0.9)' : 'rgba(0,212,255,0.9)'};
-        left:${e.clientX}px;top:${e.clientY}px;
-        transition:left 0.35s cubic-bezier(0,0.8,0.4,1),top 0.35s cubic-bezier(0,0.8,0.4,1),opacity 0.35s ease`;
-      document.body.appendChild(spark);
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        spark.style.left    = ex + 'px';
-        spark.style.top     = ey + 'px';
-        spark.style.opacity = '0';
-      }));
-      setTimeout(() => spark.remove(), 380);
+    const N = 12;
+    for (let i = 0; i < N; i++) {
+      const angle = (i / N) * Math.PI * 2 + (Math.random() - 0.5) * 0.8;
+      const speed = 50 + Math.random() * 80;
+      sparks.push({
+        x, y, t: now,
+        vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+        size: 2 + Math.random() * 4,
+        dur: 500 + Math.random() * 300,
+        c: BURST_COLORS[Math.floor(Math.random() * BURST_COLORS.length)]
+      });
     }
+    fx.start();
   });
 
   // --- Hover state + magnetic ---
@@ -427,12 +443,10 @@ document.querySelectorAll('.stagger-children').forEach(el => staggerObserver.obs
     el.addEventListener('mouseenter', () => {
       document.body.classList.add('cursor-hover');
       magTarget = el;
-      isHover = true;
     });
     el.addEventListener('mouseleave', () => {
       document.body.classList.remove('cursor-hover');
       magTarget = null;
-      isHover = false;
     });
   });
 
@@ -480,16 +494,16 @@ document.querySelectorAll('.stagger-children').forEach(el => staggerObserver.obs
 (function() {
   const canvas = document.getElementById('auroraCanvas');
   if (!canvas) return;
-  // Skip on reduced-motion or mobile for perf
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const ctx = canvas.getContext('2d');
-  let W = canvas.width  = window.innerWidth;
-  let H = canvas.height = window.innerHeight;
-
-  window.addEventListener('resize', () => {
-    W = canvas.width  = window.innerWidth;
-    H = canvas.height = window.innerHeight;
-  }, { passive: true });
+  // The orbs are soft, faint radial gradients, so a quarter-resolution backing
+  // store stretched by CSS looks the same and costs ~1/16 of the fill.
+  const SCALE = 0.25;
+  let W, H;
+  function resize() {
+    W = canvas.width  = Math.ceil(window.innerWidth  * SCALE);
+    H = canvas.height = Math.ceil(window.innerHeight * SCALE);
+  }
+  resize();
 
   // Each orb: position, velocity, size, color
   const orbs = [
@@ -501,10 +515,11 @@ document.querySelectorAll('.stagger-children').forEach(el => staggerObserver.obs
     { px: 0.60, py: 0.40, vx:-0.00018, vy:-0.00022, r: 0.35, c: '0,200,255',  a: 0.022 },
   ];
 
-  function draw() {
+  function draw(ts, dt) {
+    const k = dt / 16.67;  // drift speed per 60fps frame, kept at the 30fps cap
     ctx.clearRect(0, 0, W, H);
     orbs.forEach(o => {
-      o.px += o.vx; o.py += o.vy;
+      o.px += o.vx * k; o.py += o.vy * k;
       if (o.px < -0.1 || o.px > 1.1) o.vx *= -1;
       if (o.py < -0.1 || o.py > 1.1) o.vy *= -1;
       const gx = o.px * W, gy = o.py * H, gr = o.r * Math.min(W, H);
@@ -515,9 +530,12 @@ document.querySelectorAll('.stagger-children').forEach(el => staggerObserver.obs
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, W, H);
     });
-    requestAnimationFrame(draw);
   }
-  draw();
+  // Fixed full-viewport backdrop: gated on tab visibility, reduced motion (one
+  // still frame) and on being displayed at all (CSS hides it on phones), capped
+  // at 30fps — the orbs drift a few px per second.
+  const aurora = Motion.loop(draw, { el: canvas, name: 'aurora', fps: 30, still: true });
+  window.addEventListener('resize', () => { resize(); if (!aurora.active) aurora.frame(); }, { passive: true });
 })();
 
 // ── v12.0: HERO PLASMA RIBBONS ──
@@ -531,6 +549,8 @@ document.querySelectorAll('.stagger-children').forEach(el => staggerObserver.obs
   // Create a second canvas layered between background and the particle canvas
   const plasma = document.createElement('canvas');
   plasma.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;';
+  plasma.id = 'heroPlasmaCanvas';
+  plasma.setAttribute('aria-hidden', 'true');
   heroEl.insertBefore(plasma, heroEl.firstChild);
   const ctx = plasma.getContext('2d');
   let W, H;
@@ -539,7 +559,6 @@ document.querySelectorAll('.stagger-children').forEach(el => staggerObserver.obs
     H = plasma.height = heroEl.offsetHeight;
   }
   resize();
-  window.addEventListener('resize', resize, { passive: true });
 
   const ribbons = [
     { freq: 0.0055, amp: 0.18, phase: 0.0, speed: 0.28, c: '0,212,255',  a: 0.10, w: 140 },
@@ -578,9 +597,9 @@ document.querySelectorAll('.stagger-children').forEach(el => staggerObserver.obs
       ctx.fillStyle = grad;
       ctx.fill();
     });
-    requestAnimationFrame(draw);
   }
-  requestAnimationFrame(draw);
+  const ribbonLoop = Motion.loop(draw, { el: plasma, name: 'hero-plasma', still: true });
+  window.addEventListener('resize', () => { resize(); if (!ribbonLoop.active) ribbonLoop.frame(); }, { passive: true });
 })();
 
 // ── v9.1: KONAMI CODE ──
@@ -617,6 +636,7 @@ function closeKonami() {
       const el     = entry.target;
       const target = parseInt(el.dataset.count, 10);
       const suffix = el.dataset.suffix || '';
+      if (Motion.reduced) { el.textContent = target + suffix; return; }
       const dur    = 1400;
       const start  = performance.now();
       function tick(now) {
@@ -904,6 +924,18 @@ function closeTerminal() { window._closeTerminal && window._closeTerminal(); }
   const leftPhrases  = ['intelligent', 'automated', 'resilient', 'scalable', 'secure'];
   const rightPhrases = ['technical', 'strategic', 'decisive', 'relentless', 'adaptive'];
 
+  // Only cycle while the hero is on screen in a visible tab, and never under
+  // reduced motion (the first word stays put).
+  const heroEl = document.querySelector('.hero');
+  let heroOnScreen = true;
+  if (heroEl && 'IntersectionObserver' in window) {
+    new IntersectionObserver(es => { heroOnScreen = es[es.length - 1].isIntersecting; }).observe(heroEl);
+  }
+  function whenAllowed(fn) {
+    if (!Motion.reduced && !document.hidden && heroOnScreen) fn();
+    else setTimeout(() => whenAllowed(fn), 1000);
+  }
+
   function cycle(elId, phrases, offset) {
     const el = document.getElementById(elId);
     if (!el) return;
@@ -924,10 +956,10 @@ function closeTerminal() { window._closeTerminal && window._closeTerminal(); }
     }
     function next() {
       idx = (idx + 1) % phrases.length;
-      setTimeout(() => typeOut(phrases[idx], () => setTimeout(() => eraseOut(next), 2600)), 320);
+      setTimeout(() => typeOut(phrases[idx], () => setTimeout(() => whenAllowed(() => eraseOut(next)), 2600)), 320);
     }
 
-    setTimeout(() => eraseOut(next), 2800 + offset);
+    setTimeout(() => whenAllowed(() => eraseOut(next)), 2800 + offset);
   }
 
   cycle('hero-cycle-left',  leftPhrases,  0);
@@ -955,6 +987,9 @@ function closeTerminal() { window._closeTerminal && window._closeTerminal(); }
     .catch(() => {});
 })();
 
+// Infinite CSS animations (label pulses, glows, the hero glitch) pause while off screen.
+window.addEventListener('load', () => Motion.pauseOffscreenCSS());
+
 /* ---- service worker registration ---- */
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
@@ -971,44 +1006,8 @@ if (window.innerWidth <= 768) {
   if (hint) hint.style.display = 'inline';
 }
 
-/* ── GOLD PARTICLE BURST ON CLICK ─────────────────────────────────────── */
-(function(){
-  var COLORS = ['rgba(184,147,58,0.95)','rgba(212,180,88,0.9)','rgba(255,215,80,0.85)','rgba(201,168,76,0.8)'];
-  document.addEventListener('click', function(e){
-    var N = 20;
-    for(var i = 0; i < N; i++){
-      (function(i){
-        var s = document.createElement('div');
-        var angle = (i / N) * Math.PI * 2 + (Math.random() - 0.5) * 0.8;
-        var speed = 50 + Math.random() * 80;
-        var size  = 2 + Math.random() * 4;
-        var color = COLORS[Math.floor(Math.random() * COLORS.length)];
-        s.style.cssText = 'position:fixed;pointer-events:none;z-index:99997;border-radius:50%;'
-          + 'width:' + size + 'px;height:' + size + 'px;'
-          + 'background:' + color + ';'
-          + 'left:' + e.clientX + 'px;top:' + e.clientY + 'px;'
-          + 'transform:translate(-50%,-50%);transition:none;';
-        document.body.appendChild(s);
-        var vx = Math.cos(angle) * speed;
-        var vy = Math.sin(angle) * speed;
-        var dur = 500 + Math.random() * 300;
-        var start = null;
-        function step(ts){
-          if(!start) start = ts;
-          var p = (ts - start) / dur;
-          if(p >= 1){ s.remove(); return; }
-          s.style.left = (e.clientX + vx * p) + 'px';
-          s.style.top  = (e.clientY + vy * p + 120 * p * p) + 'px';
-          s.style.opacity = 1 - p;
-          s.style.width  = (size * (1 - p * 0.5)) + 'px';
-          s.style.height = (size * (1 - p * 0.5)) + 'px';
-          requestAnimationFrame(step);
-        }
-        requestAnimationFrame(step);
-      })(i);
-    }
-  });
-})();
+/* The second click-burst system that used to live here (20 DOM nodes and 20 rAF
+   chains per click) was merged into the single canvas burst in the cinematic engine. */
 
 // ── ACCESSIBILITY: focus management for the terminal & command palette ──
 // Both overlays toggle a `.open` class and are display:none when closed, so they

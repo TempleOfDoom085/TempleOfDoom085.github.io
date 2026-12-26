@@ -1,9 +1,9 @@
-/* Shared chrome for Temple Tools pages: gold cursor + reduced-motion overrides.
-   Each tool keeps its own palette and layout inline. */
+/* Shared chrome for Temple Tools pages: gold cursor decoration + reduced-motion
+   overrides. Each tool keeps its own palette and layout inline. */
 
-/* ── GOLD CURSOR ── */
-body { cursor: none; }
-a, button, [role="button"], input, textarea, select { cursor: none; }
+/* ── GOLD CURSOR DECORATION ──
+   The native pointer stays visible; the dot only follows it (tools.js). Its trail
+   and click burst are drawn on a canvas by tools.js. */
 #cursor {
   position: fixed; pointer-events: none; z-index: 99999;
   width: 8px; height: 8px;
@@ -14,24 +14,13 @@ a, button, [role="button"], input, textarea, select { cursor: none; }
   transition: width 0.12s ease, height 0.12s ease;
 }
 body.cursor-hover #cursor { width: 12px; height: 12px; box-shadow: 0 0 14px rgba(184,147,58,0.7); }
-@keyframes trailFade {
-  0%   { opacity: 0.75; transform: translate(-50%,-50%) scale(1); }
-  100% { opacity: 0;    transform: translate(-50%, calc(-50% - 22px)) scale(0.1); }
-}
-.cursor-trail {
-  position: fixed; width: 5px; height: 5px; border-radius: 50%;
-  background: rgba(184,147,58,0.7); pointer-events: none; z-index: 99998;
-  animation: trailFade 0.55s forwards;
-}
-@media (max-width: 768px) {
-  body { cursor: auto !important; }
-  a, button, [role="button"], input, textarea, select { cursor: auto !important; }
-  #cursor, .cursor-trail { display: none !important; }
+@media (max-width: 768px), (hover: none), (pointer: coarse) {
+  #cursor { display: none !important; }
 }
 
 /* ── REDUCED MOTION ──────────────────────────────────────────────────────────
-   Honours the OS "reduce motion" setting: stops the ambient animation and the
-   custom cursor, and gives the native pointer back. */
+   Honours the OS "reduce motion" setting: stops the ambient animation and hides
+   the cursor decoration (tools.js also skips its trail and click burst). */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 1ms !important;
@@ -41,6 +30,5 @@ body.cursor-hover #cursor { width: 12px; height: 12px; box-shadow: 0 0 14px rgba
     transition-delay: 0ms !important;
   }
   html { scroll-behavior: auto; }
-  body, a, button, [role="button"], input, textarea, select { cursor: auto !important; }
-  #cursor, #cursor-ring, .cursor-trail { display: none !important; }
+  #cursor, #cursor-ring { display: none !important; }
 }

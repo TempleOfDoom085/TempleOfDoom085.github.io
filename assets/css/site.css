@@ -482,9 +482,10 @@ footer { text-align: center; padding: 2rem; border-top: 1px solid rgba(184,147,5
   .recipe-header { padding: 1.5rem; }
 }
 
-/* ── CUSTOM CURSOR ── */
-body { cursor: none; }
-a, button, [role="button"], input, textarea, select { cursor: none; }
+/* ── CURSOR DECORATION ──
+   The native pointer always stays visible (OS cursor sizes/high-contrast cursors
+   keep working); the gold dot and ring just follow it. Hidden on touch / no-hover
+   devices and under reduced motion. The trail is drawn on #clickCanvas by main.js. */
 #cursor {
   position: fixed; pointer-events: none; z-index: 99999;
   width: 7px; height: 7px;
@@ -525,14 +526,8 @@ body.cursor-click #cursor-ring {
   border-color: rgba(255,255,255,0.9);
   border-width: 2px;
 }
-@keyframes trailFade {
-  0%   { opacity: 0.85; transform: translate(-50%,-50%) scale(1); }
-  100% { opacity: 0;    transform: translate(-50%, calc(-50% - 18px)) scale(0.08); }
-}
-.cursor-trail {
-  position: fixed; width: 4px; height: 4px; border-radius: 50%;
-  pointer-events: none; z-index: 99996;
-  animation: trailFade 0.5s forwards;
+@media (hover: none), (pointer: coarse) {
+  #cursor, #cursor-ring { display: none !important; }
 }
 /* ── CARD SPECULAR SHINE ── */
 .skill-card, .project-item, .cert-card-full {
@@ -608,7 +603,7 @@ body.cursor-click #cursor-ring {
   font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.18em;
   text-transform: uppercase; border: 1px solid rgba(184,147,58,0.25);
   color: rgba(245,242,236,0.35); background: none; padding: 0.65rem 2rem;
-  cursor: none; transition: all 0.25s;
+  cursor: pointer; transition: all 0.25s;
 }
 #konami-overlay .close-konami:hover { border-color: var(--gold); color: var(--gold); }
 
@@ -824,9 +819,7 @@ body.cursor-click #cursor-ring {
 
 /* ── MOBILE OVERRIDES ── */
 @media (max-width: 768px) {
-  body { cursor: auto; }
-  a, button, [role="button"], input, textarea, select { cursor: auto; }
-  #cursor, #cursor-ring, .cursor-trail { display: none !important; }
+  #cursor, #cursor-ring { display: none !important; }
 
   .nav-hamburger { display: flex; }
   nav { padding: 1rem 1.2rem; position: relative; flex-wrap: wrap; }
@@ -1443,12 +1436,12 @@ html.stealth-mode #rain-indicator {
   /* Never leave revealed content stuck hidden. */
   .fade-in { opacity: 1 !important; transform: none !important; }
 
-  /* The custom cursor is itself a motion effect: give the pointer back. */
-  body, a, button, [role="button"], input, textarea, select { cursor: auto !important; }
-  #cursor, #cursor-ring, .cursor-trail { display: none !important; }
+  /* The following cursor decoration is itself motion. */
+  #cursor, #cursor-ring { display: none !important; }
 
-  /* Decorative canvases carry the ambient motion. */
-  #auroraCanvas, #clickCanvas, #heroBgCanvas, #particleTextCanvas { display: none !important; }
+  /* Click/explosion canvases only ever animate. The aurora, hero network and
+     plasma ribbons stay, drawn once as a still frame (assets/js/motion.js). */
+  #clickCanvas, #particleTextCanvas { display: none !important; }
 }
 
 /* ── SKIP LINK ───────────────────────────────────────────────────────────────

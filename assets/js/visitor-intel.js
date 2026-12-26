@@ -600,12 +600,16 @@ void main() {
     splat(0.5,  0.7,  0.0,  -0.04, 0.36, 0.7,  0.6);
   }, 400);
 
-  // ── Animation loop ──
-  function loop(ts) {
+  // ── Animation loop ── (shared scheduler: only while the hero is on screen in a
+  // visible tab and reduced motion is off; see assets/js/motion.js)
+  function frame(ts) {
     autoSplat(ts);
     simStep();
     render();
-    requestAnimationFrame(loop);
   }
-  requestAnimationFrame(loop);
+  if (window.Motion) {
+    Motion.loop(frame, { el: hero, name: 'hero-fluid' });
+  } else {
+    requestAnimationFrame(function loop(ts) { frame(ts); requestAnimationFrame(loop); });
+  }
 })();

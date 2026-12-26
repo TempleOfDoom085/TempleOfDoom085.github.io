@@ -584,8 +584,11 @@ html { font-size: 18px; }
   <a href="../index.html">← Back to Portfolio</a> &nbsp;&nbsp;·&nbsp;&nbsp; Temple Tools v4.0 &nbsp;&nbsp;·&nbsp;&nbsp; 24 Client-Side Security Tools
 </footer>
 
+<script src="../assets/js/motion.js"></script>
 <script>
 // ── HERO CANVAS ─────────────────────────────────────────────────
+// Both canvases run on the shared scheduler (assets/js/motion.js): paused while
+// off screen or in a hidden tab; a still frame under reduced motion.
 (function(){
   const c = document.getElementById('heroCanvas');
   const ctx = c.getContext('2d');
@@ -598,8 +601,7 @@ html { font-size: 18px; }
     drops=Array(cols).fill(0).map(()=>Math.random()*c.height/18*-1);
     colorIdx=Array(cols).fill(0).map(()=>Math.floor(Math.random()*colors.length));
   }
-  resize(); window.addEventListener('resize', resize);
-  setInterval(()=>{
+  function step(){
     ctx.fillStyle='rgba(10,10,12,0.07)'; ctx.fillRect(0,0,c.width,c.height);
     ctx.font='13px monospace';
     drops.forEach((y,i)=>{
@@ -608,7 +610,10 @@ html { font-size: 18px; }
       if(y>c.height/18+5&&Math.random()>0.97){ drops[i]=0; colorIdx[i]=Math.floor(Math.random()*colors.length); }
       else drops[i]=y+0.4;
     });
-  },50);
+  }
+  const still=()=>{ for(let i=0;i<60;i++) step(); };
+  const h=Motion.loop(step,{el:c,name:'tools-hero',fps:20,still:still});
+  resize(); window.addEventListener('resize',()=>{ resize(); if(!h.active) h.frame(); });
 })();
 </script>
 <script>
@@ -638,9 +643,7 @@ if ('serviceWorker' in navigator) {
     drops = [];
     for(var i = 0; i < cols; i++) drops[i] = Math.random() * -(c.height / COL_W);
   }
-  init();
-  window.addEventListener('resize', init);
-  setInterval(function(){
+  function step(){
     ctx.fillStyle = 'rgba(0,0,0,0.06)';
     ctx.fillRect(0, 0, c.width, c.height);
     ctx.font = '14px "Share Tech Mono", monospace';
@@ -650,9 +653,13 @@ if ('serviceWorker' in navigator) {
       var ch = CHARS[Math.floor(Math.random() * CHARS.length)];
       ctx.fillText(ch, i * COL_W, drops[i] * COL_W);
       if(drops[i] * COL_W > c.height && Math.random() > 0.97) drops[i] = 0;
-      drops[i] += 0.5;
+      drops[i] += 0.4167; // 0.5 rows per 60ms tick before, same speed at 20fps
     }
-  }, 60);
+  }
+  window.addEventListener('load', function(){ Motion.pauseOffscreenCSS(); });
+  var h = Motion.loop(step, { name: 'tools-matrix', fps: 20, still: function(){ for(var i = 0; i < 60; i++) step(); } });
+  init();
+  window.addEventListener('resize', function(){ init(); if(!h.active) h.frame(); });
 })();
 </script>
 
