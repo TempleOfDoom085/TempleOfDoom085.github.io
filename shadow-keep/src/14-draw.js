@@ -723,7 +723,7 @@ function drawOver() {
       F8,
       "center",
     );
-  if (t > 40 && (f >> 5) % 2) txt("PRESS A TO RESPAWN", 128, 182, "#ffffff", F8, "center");
+  if (t > 40 && (f >> 5) % 2) txt("PRESS " + keyA(1) + " TO RESPAWN", 128, 182, "#ffffff", F8, "center");
 }
 function drawCard() {
   const c = S.card,
@@ -1703,7 +1703,7 @@ function drawInventory() {
   if (S.cranium) txt("CRANIUM MODE", 150, 156, "#b07cff");
   txt("VENDORS " + S.vendorBest + "/8" + (S.vendorSeal ? " SEAL" : ""), 14, 166, "#ece8f7");
   txt("KO " + S.threats, 242, 166, "#ece8f7", F8, "right");
-  if ((S.frame >> 5) % 2) txt("PRESS A TO RESUME", 128, 182, "#f2c14e", F8, "center");
+  if ((S.frame >> 5) % 2) txt("PRESS " + keyA(1) + " TO RESUME", 128, 182, "#f2c14e", F8, "center");
 }
 function drawVendor() {
   const v = S.vg,
@@ -1737,7 +1737,7 @@ function drawVendor() {
     wrap("Third-party AI is your risk too. Validate what vendors ship, not what they claim.", 220).forEach(
       (l, i) => txt(l, 128, 128 + i * 11, "#9d96bb", F8, "center"),
     );
-    if (v.t > 40 && (f >> 5) % 2) txt("PRESS A TO CONTINUE", 128, 180, "#f2c14e", F8, "center");
+    if (v.t > 40 && (f >> 5) % 2) txt("PRESS " + keyA(1) + " TO CONTINUE", 128, 180, "#f2c14e", F8, "center");
     return;
   }
   // gate posts
@@ -1954,8 +1954,8 @@ function drawTitle() {
   }
   g.drawImage(PS.knight.down[(f >> 4) % 2 ? 1 : 3], 120, 138);
   if (PLAYER.tag) txt("PLAYER  " + PLAYER.tag, 128, 160, "#c9a8ff", F8, "center");
-  txt("B · HARD MODE: " + (S.hard ? "ON" : "OFF"), 128, 174, S.hard ? "#ff4d6d" : "#9d96bb", F8, "center");
-  if ((f >> 5) % 2) txt("PRESS A TO START", 128, 188, "#ffffff", F8, "center");
+  txt(keyB() + " · HARD MODE: " + (S.hard ? "ON" : "OFF"), 128, 174, S.hard ? "#ff4d6d" : "#9d96bb", F8, "center");
+  if ((f >> 5) % 2) txt("PRESS " + keyA(1) + " TO START", 128, 188, "#ffffff", F8, "center");
 }
 const SCENES = [
   "THE KINGDOM OF ENTERPRISE EMBRACED AI. EVERY TEAM WANTED IN.",
@@ -1992,7 +1992,7 @@ function drawControls() {
   wrap("GOAL: find all 6 shadow AI hidden in the kingdom, then face what waits in the Arena.", 228).forEach(
     (l, i) => txt(l, 128, 148 + i * 11, "#c9a8ff", F8, "center"),
   );
-  if (S.ctT > 20 && (f >> 4) % 2) txt("PRESS A TO BEGIN", 128, 186, "#f2c14e", F8, "center");
+  if (S.ctT > 20 && (f >> 4) % 2) txt("PRESS " + keyA(1) + " TO BEGIN", 128, 186, "#f2c14e", F8, "center");
 }
 function drawIntro() {
   const f = S.frame,
@@ -2053,7 +2053,7 @@ function drawIntro() {
     txt(l.slice(0, Math.max(0, shown.length - used)), 10, H - 28 + i * 11, "#ece8f7");
     return used + l.length + 1;
   }, 0);
-  if ((S.frame >> 4) % 2 || S.intro.t > 60) txt("PRESS A ▶", 248, H - 6, "#f2c14e", F8, "right");
+  if ((S.frame >> 4) % 2 || S.intro.t > 60) txt("PRESS " + keyA(1) + " ▶", 248, H - 6, "#f2c14e", F8, "right");
 }
 function drawReport() {
   const f = S.frame,
@@ -2099,7 +2099,7 @@ function drawReport() {
   }
   txt("DISCOVER · RED TEAM · GOVERN", 128, 176, "#b07cff", F8, "center");
   if (S.winT > 90)
-    txt((f >> 5) % 2 ? "CLAIM YOUR REPORT BELOW ▼" : "A: PLAY AGAIN", 128, 189, "#ece8f7", F8, "center");
+    txt((f >> 5) % 2 ? "CLAIM YOUR REPORT BELOW ▼" : keyA(1) + ": PLAY AGAIN", 128, 189, "#ece8f7", F8, "center");
 }
 const crt = document.createElement("canvas");
 crt.width = W;

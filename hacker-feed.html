@@ -190,6 +190,7 @@ footer{padding:1.5rem 2rem;border-top:1px solid rgba(184,147,58,.08);
 
 <footer>© 2026 Brian Temple &nbsp;·&nbsp; Powered by GitHub Events API &nbsp;·&nbsp; Auto-refreshes every 5 min &nbsp;·&nbsp; templeofDoom085.github.io</footer>
 
+<script src="/assets/js/escape.js"></script>
 <script>
 // ── CURSOR ──
 const cur = document.getElementById('cursor');
@@ -247,16 +248,16 @@ function parseEvent(ev) {
       badge = 'PUSH'; badgeClass = 'badge-push';
       const branch = (ev.payload.ref||'').replace('refs/heads/','');
       const n = ev.payload.commits ? ev.payload.commits.length : 0;
-      desc = `${n} commit${n!==1?'s':''} → <span style="color:rgba(0,212,255,.6)">${branch}</span>`;
+      desc = html`${n} commit${n!==1?'s':''} → <span style="color:rgba(0,212,255,.6)">${branch}</span>`;
       if (ev.payload.commits) {
         commits = ev.payload.commits.slice(0,2).map(c =>
-          c.message.split('\n')[0].slice(0,72)
+          String(c.message||'').split('\n')[0].slice(0,72)
         );
       }
       break;
     case 'CreateEvent':
       badge = 'CREATE'; badgeClass = 'badge-create';
-      desc = `Created ${ev.payload.ref_type} <span style="color:rgba(0,212,255,.6)">${ev.payload.ref||repo}</span>`;
+      desc = html`Created ${ev.payload.ref_type} <span style="color:rgba(0,212,255,.6)">${ev.payload.ref||repo}</span>`;
       break;
     case 'WatchEvent':
       badge = 'STAR'; badgeClass = 'badge-star';
@@ -264,25 +265,25 @@ function parseEvent(ev) {
       break;
     case 'ForkEvent':
       badge = 'FORK'; badgeClass = 'badge-fork';
-      desc = `Forked to <span style="color:var(--gold)">${(ev.payload.forkee||{}).full_name||'...'}</span>`;
+      desc = html`Forked to <span style="color:var(--gold)">${(ev.payload.forkee||{}).full_name||'...'}</span>`;
       break;
     case 'DeleteEvent':
       badge = 'DELETE'; badgeClass = 'badge-delete';
-      desc = `Deleted ${ev.payload.ref_type} <span style="opacity:.5">${ev.payload.ref}</span>`;
+      desc = html`Deleted ${ev.payload.ref_type} <span style="opacity:.5">${ev.payload.ref}</span>`;
       break;
     case 'PullRequestEvent':
       badge = 'PR'; badgeClass = 'badge-pr';
       const pr = ev.payload.pull_request||{};
-      desc = `${(ev.payload.action||'').toUpperCase()} — ${(pr.title||'').slice(0,60)}`;
+      desc = html`${(ev.payload.action||'').toUpperCase()} — ${(pr.title||'').slice(0,60)}`;
       break;
     case 'IssuesEvent':
       badge = 'ISSUE'; badgeClass = 'badge-issue';
       const iss = ev.payload.issue||{};
-      desc = `${(ev.payload.action||'').toUpperCase()} — ${(iss.title||'').slice(0,60)}`;
+      desc = html`${(ev.payload.action||'').toUpperCase()} — ${(iss.title||'').slice(0,60)}`;
       break;
     default:
       badge = ev.type.replace('Event','').toUpperCase().slice(0,8);
-      desc = ev.type.replace('Event','');
+      desc = esc(ev.type.replace('Event',''));
   }
   return { time, badge, badgeClass, repo, desc, commits, type: badge, raw: ev };
 }
@@ -299,13 +300,14 @@ function renderFeed(events) {
     const row = document.createElement('div');
     row.className = 'feed-line';
     row.style.animationDelay = (i * 0.045) + 's';
-    row.innerHTML = `
+    // ev.desc is pre-escaped markup from parseEvent; every other field is escaped here.
+    row.innerHTML = html`
       <span class="feed-time">${ev.time}</span>
       <span class="feed-badge ${ev.badgeClass}">${ev.badge}</span>
       <div>
         <span class="feed-repo">${ev.repo}</span>
-        <span class="feed-desc">${ev.desc}</span>
-        ${ev.commits.map(c=>`<div class="feed-commit">${c}</div>`).join('')}
+        <span class="feed-desc">${raw(ev.desc)}</span>
+        ${ev.commits.map(c=>raw(html`<div class="feed-commit">${c}</div>`))}
       </div>`;
     feedEl.appendChild(row);
     // green glow fade

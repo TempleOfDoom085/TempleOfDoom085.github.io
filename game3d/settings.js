@@ -146,7 +146,7 @@
   });
   let lastFocus = null;
   function open() { lastFocus = document.activeElement; wrap.classList.add('on'); wrap.querySelector('select, input').focus(); }
-  function close() { wrap.classList.remove('on'); if (needsReload) location.reload(); else if (lastFocus && lastFocus.focus) lastFocus.focus(); }
+  function close() { wrap.classList.remove('on'); if (needsReload) { if (window.ktSaveForReload) window.ktSaveForReload(); location.reload(); } else if (lastFocus && lastFocus.focus) lastFocus.focus(); }
   window.addEventListener('keydown', ev => {
     if (ev.key === 'F10') { ev.preventDefault(); ev.stopImmediatePropagation(); wrap.classList.contains('on') ? close() : open(); return; }
     if (!wrap.classList.contains('on')) return;

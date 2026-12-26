@@ -4,14 +4,19 @@ export class Particles {
   constructor(scene) {
     this.scene = scene;
     this.pool  = [];
+    // Shared unit sphere; each particle scales it and owns only its (fading) material
+    this._geo  = new THREE.SphereGeometry(1, 4, 4);
+  }
+
+  _mesh(size, color) {
+    const mesh = new THREE.Mesh(this._geo, new THREE.MeshLambertMaterial({ color, transparent: true }));
+    mesh.scale.setScalar(size);
+    return mesh;
   }
 
   burst(pos, color = 0xff4422, count = 16, speed = 8) {
     for (let i = 0; i < count; i++) {
-      const mesh = new THREE.Mesh(
-        new THREE.SphereGeometry(0.12, 4, 4),
-        new THREE.MeshLambertMaterial({ color, transparent: true })
-      );
+      const mesh = this._mesh(0.12, color);
       mesh.position.copy(pos);
       this.scene.add(mesh);
       const a = Math.random()*Math.PI*2, el = (Math.random()-0.5)*Math.PI;
@@ -31,10 +36,7 @@ export class Particles {
   dust(pos, color = 0x998877, count = 5, speed = 2.5) {
     for (let i = 0; i < count; i++) {
       const size = 0.18 + Math.random()*0.22;
-      const mesh = new THREE.Mesh(
-        new THREE.SphereGeometry(size, 4, 4),
-        new THREE.MeshLambertMaterial({ color, transparent: true })
-      );
+      const mesh = this._mesh(size, color);
       mesh.position.copy(pos);
       this.scene.add(mesh);
       const a = Math.random()*Math.PI*2;
@@ -53,10 +55,7 @@ export class Particles {
   // Exhaust puff (darker, smaller, upward drift)
   exhaust(pos, count = 3) {
     for (let i = 0; i < count; i++) {
-      const mesh = new THREE.Mesh(
-        new THREE.SphereGeometry(0.1 + Math.random()*0.12, 4, 4),
-        new THREE.MeshLambertMaterial({ color: 0x333333, transparent: true })
-      );
+      const mesh = this._mesh(0.1 + Math.random()*0.12, 0x333333);
       mesh.position.copy(pos);
       this.scene.add(mesh);
       this.pool.push({
@@ -84,6 +83,7 @@ export class Particles {
       p.mesh.material.opacity = Math.max(0, p.life / p.maxLife);
       if (p.life <= 0) {
         this.scene.remove(p.mesh);
+        p.mesh.material.dispose();
         this.pool.splice(i, 1);
       }
     }

@@ -1153,7 +1153,7 @@
       img.data[i] = (nx / l * 0.5 + 0.5) * 255; img.data[i + 1] = (ny / l * 0.5 + 0.5) * 255; img.data[i + 2] = (1 / l * 0.5 + 0.5) * 255; img.data[i + 3] = 255;
     }
     ctx.putImageData(img, 0, 0);
-    rippleTex = new THREE.CanvasTexture(c); rippleTex.wrapS = rippleTex.wrapT = THREE.RepeatWrapping;
+    rippleTex = G3D.markShared(new THREE.CanvasTexture(c)); rippleTex.wrapS = rippleTex.wrapT = THREE.RepeatWrapping;
     return rippleTex;
   }
   // Still black water; the engine drifts its ripples (userData.flow).
@@ -1266,7 +1266,7 @@
     const g = x.createLinearGradient(0, 0, 0, S); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.15, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0.85)');
     x.fillStyle = g; x.beginPath(); x.ellipse(S / 2, S / 2, S * 0.2, S * 0.48, 0, 0, Math.PI * 2); x.fill();
     x.strokeStyle = 'rgba(200,170,110,0.6)'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(S / 2, 2); x.lineTo(S / 2, S - 2); x.stroke();
-    featherTex = new THREE.CanvasTexture(c);
+    featherTex = G3D.markShared(new THREE.CanvasTexture(c));
     return featherTex;
   }
   function wing(side) {

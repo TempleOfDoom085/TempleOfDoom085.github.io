@@ -1114,11 +1114,18 @@ section { position: relative; }
   box-shadow: 0 0 24px rgba(0,212,255,0.08), 0 4px 32px rgba(0,0,0,0.7);
   opacity: 0;
   transform: translateY(16px);
-  transition: opacity 0.4s ease, transform 0.4s ease;
+  /* Hidden state must not be hit-testable or focusable (it overlaps #vrToggle);
+     visibility flips only after the fade-out finishes. */
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.4s ease, transform 0.4s ease, visibility 0s linear 0.4s;
 }
 #visitorRecon.vr-visible {
   opacity: 1;
   transform: translateY(0);
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 0.4s ease, transform 0.4s ease, visibility 0s;
 }
 #visitorRecon.vr-hidden {
   display: none;
@@ -1285,11 +1292,12 @@ section { position: relative; }
     border-radius: 0 4px 0 0;
     font-size: 0.54rem;
     transform: translateY(100%);
-    transition: opacity 0.4s ease, transform 0.5s ease;
+    transition: opacity 0.4s ease, transform 0.5s ease, visibility 0s linear 0.5s;
   }
   #visitorRecon.vr-visible {
     opacity: 1;
     transform: translateY(0);
+    transition: opacity 0.4s ease, transform 0.5s ease, visibility 0s;
   }
 }
 /* ── END VISITOR RECON ────────────────────────────────── */

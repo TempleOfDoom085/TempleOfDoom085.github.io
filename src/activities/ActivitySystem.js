@@ -91,7 +91,8 @@ export class ActivitySystem {
   }
 
   _endFishing() {
-    if (this._fishLine) { this.scene.remove(this._fishLine); this._fishLine = null; }
+    clearTimeout(this._recastT);
+    if (this._fishLine) { this.scene.remove(this._fishLine); this._fishLine.geometry.dispose(); this._fishLine.material.dispose(); this._fishLine = null; }
     this._fishBite = false; this._fishTimer = 0;
   }
 
@@ -103,7 +104,7 @@ export class ActivitySystem {
     const reward = parseInt(catch_.match(/\+\$(\d+)/)?.[1] || 0);
     this.player.money += reward;
     this._endFishing();
-    setTimeout(() => this._castLine(), 1500);
+    this._recastT = setTimeout(() => { if (this.mode === 'fish' && !this._fishLine) this._castLine(); }, 1500);
     return catch_;
   }
 

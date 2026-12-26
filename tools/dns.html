@@ -365,6 +365,7 @@ html { font-size: 18px; }
 
 <div class="toast" id="toast"></div>
 
+<script src="../assets/js/escape.js"></script>
 <script>
 // ─── HERO CANVAS ────────────────────────────────────────────────────────────
 (function() {
@@ -547,7 +548,7 @@ function renderResults(state) {
   const tbody = document.getElementById('resultsBody');
   tbody.innerHTML = results.map((r, i) => {
     const status = statuses[i];
-    const rowClass = status === 'resolved' ? 'row-green' : status === 'nxdomain' ? 'row-red' : 'row-yellow';
+    const rowClass = status === 'resolved' ? 'row-green' : status === 'nxdomain' ? 'row-red' : 'row-yellow'; // nodata/timeout → yellow
     const { answerHtml, ttlHtml } = buildAnswerCells(r);
     const badgeHtml = buildBadge(status);
 
@@ -586,7 +587,8 @@ function resolverStatus(r) {
   if (!d) return 'timeout';
   if (d.Status === 3) return 'nxdomain';
   if (d.Status !== 0) return 'error';
-  if (!d.Answer || d.Answer.length === 0) return 'nxdomain';
+  // NOERROR with an empty answer = NODATA: the name exists, just not this record type.
+  if (!d.Answer || d.Answer.length === 0) return 'nodata';
   return 'resolved';
 }
 
@@ -602,14 +604,14 @@ function buildAnswerCells(r) {
   if (!d) return { answerHtml: '<span class="no-answers">No response</span>', ttlHtml: '—' };
 
   if (d.Status === 3) return { answerHtml: '<span class="no-answers">NXDOMAIN — domain not found</span>', ttlHtml: '—' };
-  if (d.Status !== 0) return { answerHtml: `<span class="no-answers">${DNS_STATUS[d.Status] || 'DNS Error ' + d.Status}</span>`, ttlHtml: '—' };
+  if (d.Status !== 0) return { answerHtml: `<span class="no-answers">${escHtml(DNS_STATUS[d.Status] || 'DNS Error ' + d.Status)}</span>`, ttlHtml: '—' };
 
   const answers = d.Answer || [];
-  if (answers.length === 0) return { answerHtml: '<span class="no-answers">No records found</span>', ttlHtml: '—' };
+  if (answers.length === 0) return { answerHtml: '<span class="no-answers">NODATA — no records of this type (the domain exists)</span>', ttlHtml: '—' };
 
   const items = answers.map(a => `<li>${escHtml(String(a.data))}</li>`).join('');
   const ttls  = [...new Set(answers.map(a => a.TTL))];
-  const ttlHtml = ttls.map(t => formatTTL(t)).join(', ');
+  const ttlHtml = escHtml(ttls.map(t => formatTTL(t)).join(', '));
   return { answerHtml: `<ul class="answer-list">${items}</ul>`, ttlHtml };
 }
 
@@ -623,6 +625,7 @@ function buildBadge(status) {
   switch (status) {
     case 'resolved': return '<span class="badge badge-green">Resolved</span>';
     case 'nxdomain': return '<span class="badge badge-red">NXDOMAIN</span>';
+    case 'nodata':   return '<span class="badge badge-yellow">NODATA</span>';
     case 'timeout':  return '<span class="badge badge-yellow">Timeout</span>';
     case 'error':    return '<span class="badge badge-red">Error</span>';
     default:         return '<span class="badge badge-yellow">Unknown</span>';
@@ -696,12 +699,14 @@ function renderHistory() {
     return;
   }
   list.innerHTML = `<div class="history-list">${h.map(item => `
-    <div class="history-item" onclick="loadHistory('${escAttr(item.domain)}','${escAttr(item.type)}')">
+    <div class="history-item" data-domain="${escHtml(item.domain)}" data-type="${escHtml(item.type)}">
       <span class="history-type">${escHtml(item.type)}</span>
       <span class="history-domain">${escHtml(item.domain)}</span>
-      <span class="history-time">${timeAgo(item.ts)}</span>
+      <span class="history-time">${escHtml(timeAgo(item.ts))}</span>
     </div>
   `).join('')}</div>`;
+  list.querySelectorAll('.history-item').forEach(el =>
+    el.addEventListener('click', () => loadHistory(el.dataset.domain, el.dataset.type)));
 }
 
 function loadHistory(domain, type) {
@@ -719,12 +724,7 @@ function timeAgo(ts) {
 }
 
 // ─── UTILS ───────────────────────────────────────────────────────────────────
-function escHtml(s) {
-  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-}
-function escAttr(s) {
-  return String(s).replace(/'/g,'\\x27').replace(/"/g,'\\x22');
-}
+const escHtml = window.esc; // shared helper: escapes & < > " ' `
 
 function showToast(msg) {
   const t = document.getElementById('toast');

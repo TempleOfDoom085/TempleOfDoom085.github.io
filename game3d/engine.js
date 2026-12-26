@@ -173,7 +173,7 @@
     b.textContent = ({ ultra: '◆ Ultra', std: '◆ 3D', off: '◇ 2D' })[cur];
     b.addEventListener('click', () => {
       const next = cur === 'ultra' ? 'std' : cur === 'std' ? 'off' : (isMobile || !G3D.fx ? 'std' : 'ultra');
-      setPref(next === 'ultra' ? 'on' : next); location.reload();
+      setPref(next === 'ultra' ? 'on' : next); if (window.ktSaveForReload) window.ktSaveForReload(); location.reload();
     });
     const fs = bar.querySelector('.btn-fullscreen');
     bar.insertBefore(b, fs || null);
@@ -640,8 +640,44 @@
     }
   }
 
+  // Free the GPU resources of an object that has left the scene for good. Skips anything
+  // shared: cached library materials/textures (G3D.isShared), geometry flagged userData.shared,
+  // and whatever is still used by the scene or a cached room.
+  function disposeTree(root) {
+    if (!root) return;
+    const live = new Set();
+    const mark = o => {
+      if (o === root) return;
+      if (o.geometry) live.add(o.geometry);
+      const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
+      ms.forEach(m => { live.add(m); texturesOf(m).forEach(t => live.add(t)); });
+    };
+    scene.traverse(mark);   // root has already been removed from the scene
+    Object.values(roomCache).forEach(r => { if (r.group !== root) r.group.traverse(mark); });
+    if (scene.environment) live.add(scene.environment);
+    const done = new Set();
+    root.traverse(o => {
+      const g = o.geometry;
+      if (g && !done.has(g) && !live.has(g) && !(g.userData && g.userData.shared)) { done.add(g); g.dispose(); }
+      const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
+      ms.forEach(m => {
+        if (done.has(m) || live.has(m) || G3D.isShared(m)) return;
+        done.add(m);
+        texturesOf(m).forEach(t => { if (!done.has(t) && !live.has(t) && !G3D.isShared(t)) { done.add(t); t.dispose(); } });
+        m.dispose();
+      });
+    });
+  }
+  function texturesOf(m) {
+    const out = [];
+    for (const k in m) { const v = m[k]; if (v && v.isTexture) out.push(v); }
+    if (m.uniforms) for (const k in m.uniforms) { const v = m.uniforms[k] && m.uniforms[k].value; if (v && v.isTexture) out.push(v); }
+    return out;
+  }
+  E.disposeTree = disposeTree;
+
   function buildKnight() {
-    if (knight) { scene.remove(knight.R.root); removeSway(knight.R.root); }
+    if (knight) { scene.remove(knight.R.root); removeSway(knight.R.root); disposeTree(knight.R.root); }
     const golden = !!STATE.hasGoldenArmor;
     knight = new Actor(G3D.makeKnight({ golden }));
     knight.golden = golden;
@@ -676,7 +712,7 @@
   };
   function despawnEnemy() {
     if (!enemy) return;
-    scene.remove(enemy.R.root); removeSway(enemy.R.root); enemy = null;
+    scene.remove(enemy.R.root); removeSway(enemy.R.root); disposeTree(enemy.R.root); enemy = null;
     assignLights();
   }
 
@@ -688,11 +724,12 @@
     const i = lru.indexOf(id); if (i >= 0) lru.splice(i, 1); lru.push(id);
     while (lru.length > ROOM_CACHE_MAX) {
       const old = lru.shift(), spec = roomCache[old];
-      if (!spec || old === roomId) continue;
+      if (!spec) continue;
+      if (old === roomId) { lru.push(old); continue; }   // never evict (or lose track of) the room on screen
       delete roomCache[old];
       for (let k = swayList.length - 1; k >= 0; k--) if (swayList[k].userData._room === old) swayList.splice(k, 1);
-      spec.group.traverse(o => { if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); });
-      if (spec.env) spec.env.dispose();
+      disposeTree(spec.group);
+      if (spec.envRT) spec.envRT.dispose(); else if (spec.env) spec.env.dispose();
     }
   }
 
@@ -711,7 +748,7 @@
       if (o.userData.sway) { o.userData._room = id; swayList.push(o); }
       if (o.userData.swing) spec.swing.push(o);
     });
-    spec.env = makeEnv(spec);
+    spec.envRT = makeEnv(spec); spec.env = spec.envRT.texture;
     roomCache[id] = spec;
     touchRoom(id);
     return spec;
@@ -764,7 +801,7 @@
     (spec.anchors || []).slice(0, 6).forEach((a, i) => blob(a.userData.light.color.clone().multiplyScalar(2), (i % 2 ? 1 : -1) * 6, 2.5, -2 - i * 2, 0.6));
     const rt = pmrem.fromScene(s, 0.04);
     s.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
-    return rt.texture;
+    return rt;
   }
 
   function assignLights() {
@@ -848,7 +885,7 @@
     }
     E.travelDir = null;
     despawnEnemy();
-    if (npc) { scene.remove(npc.R.root); npc = null; }
+    if (npc) { scene.remove(npc.R.root); removeSway(npc.R.root); disposeTree(npc.R.root); npc = null; }
     const r = ROOMS[id];
     if (r && r.npc) {
       const tints = { edmund: [120, 30, 30], aldric: [90, 84, 70], matthias: [70, 56, 40], ezra: [40, 46, 80] };
@@ -856,9 +893,9 @@
       npc = new Actor(mkN ? mkN() : r.npc === 'aveline' && G3D.makeSaint ? G3D.makeSaint() : G3D.makeNPC(tints[r.npc] || [80, 64, 48]));
       npc.place(spec.npc.pos, spec.npc.rot); scene.add(npc.R.root);
     }
-    if (relicObj) { scene.remove(relicObj); relicObj = null; }
+    if (relicObj) { scene.remove(relicObj); disposeTree(relicObj); relicObj = null; }
     if (r && r.relic) { relicObj = P.relic(r.relic); relicObj.position.set(...spec.relic); relicObj.userData.relicName = r.relic; scene.add(relicObj); }
-    if (scrollObj) { scene.remove(scrollObj); scrollObj = null; }
+    if (scrollObj) { scene.remove(scrollObj); disposeTree(scrollObj); scrollObj = null; }
     if (hasScroll(id)) { scrollObj = P.scrollGlow(); scrollObj.position.set(...spec.scroll); scene.add(scrollObj); }
     setEmitters(spec.particles);
     assignLights();
@@ -1018,9 +1055,9 @@
     // Relic / scroll pickup
     if (relicObj && ROOMS[roomId] && !ROOMS[roomId].relic) {
       burst('holy', relicObj.position.clone().add(V(0, 1.4, 0)), 120, '#ffd27a', 3);
-      scene.remove(relicObj); relicObj = null; assignLights();
+      scene.remove(relicObj); disposeTree(relicObj); relicObj = null; assignLights();
     }
-    if (scrollObj && !hasScroll(roomId)) { burst('holy', scrollObj.position.clone().add(V(0, 0.2, 0)), 60, '#ffe0a0', 2); scene.remove(scrollObj); scrollObj = null; }
+    if (scrollObj && !hasScroll(roomId)) { burst('holy', scrollObj.position.clone().add(V(0, 0.2, 0)), 60, '#ffe0a0', 2); scene.remove(scrollObj); disposeTree(scrollObj); scrollObj = null; }
   }
 
   // Move the canvas into the combat overlay so the fight plays out in 3D.

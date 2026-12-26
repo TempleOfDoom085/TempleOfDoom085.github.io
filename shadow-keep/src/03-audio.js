@@ -176,15 +176,22 @@ setInterval(() => {
 }, 40);
 const sndBtn = document.getElementById("snd"),
   crtBtn = document.getElementById("crt");
+// A mouse/touch click on a toggle hands focus back to the game, so Space and Z
+// don't land on the button. Keyboard activation (detail 0) keeps focus there.
+const refocus = (e) => {
+  if (e.detail && e.currentTarget.blur) e.currentTarget.blur();
+};
 let crtOn = true;
-sndBtn.addEventListener("click", () => {
+sndBtn.addEventListener("click", (e) => {
   muted = !muted;
   sndBtn.setAttribute("aria-pressed", String(!muted));
   audio();
+  refocus(e);
 });
-crtBtn.addEventListener("click", () => {
+crtBtn.addEventListener("click", (e) => {
   crtOn = !crtOn;
   crtBtn.setAttribute("aria-pressed", String(crtOn));
+  refocus(e);
 });
 let calm = false;
 try {
@@ -192,15 +199,24 @@ try {
   calm = v === null ? matchMedia("(prefers-reduced-motion: reduce)").matches : v === "1";
 } catch (e) {}
 const fxBtn = document.getElementById("fx");
+// Hidden tab: stop the music clock and sound; pick up again on return if sound is on.
+document.addEventListener("visibilitychange", () => {
+  if (!ac) return;
+  try {
+    const p = document.hidden ? ac.suspend() : muted ? null : ac.resume();
+    if (p && p.catch) p.catch(() => {});
+  } catch (e) {}
+});
 function syncFx() {
   fxBtn.textContent = "EFFECTS: " + (calm ? "REDUCED" : "FULL");
   fxBtn.setAttribute("aria-pressed", String(!calm));
 }
 syncFx();
-fxBtn.addEventListener("click", () => {
+fxBtn.addEventListener("click", (e) => {
   calm = !calm;
   syncFx();
   try {
     localStorage.setItem("shadowkeep-calm", calm ? "1" : "0");
-  } catch (e) {}
+  } catch (_) {}
+  refocus(e);
 });

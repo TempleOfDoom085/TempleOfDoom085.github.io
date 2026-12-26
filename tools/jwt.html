@@ -271,6 +271,7 @@ html { font-size: 18px; }
 
 <div class="toast" id="toast"></div>
 
+<script src="../assets/js/escape.js"></script>
 <script>
 // ── HERO CANVAS ─────────────────────────────────────────────────
 (function(){
@@ -307,15 +308,21 @@ function b64urlDecode(str) {
 // ── JSON SYNTAX HIGHLIGHT ────────────────────────────────────────
 function highlightJSON(obj) {
   const json = JSON.stringify(obj, null, 2);
-  return json.replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, function(match) {
+  // Token text comes from an untrusted JWT: escape every match and every gap.
+  const re = /("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g;
+  let out = '', last = 0, m;
+  while ((m = re.exec(json))) {
+    const match = m[0];
     let cls = 'json-number';
     if (/^"/.test(match)) {
       if (/:$/.test(match)) { cls = 'json-key'; }
       else { cls = 'json-string'; }
     } else if (/true|false/.test(match)) { cls = 'json-bool'; }
     else if (/null/.test(match)) { cls = 'json-null'; }
-    return `<span class="${cls}">${match}</span>`;
-  });
+    out += esc(json.slice(last, m.index)) + `<span class="${cls}">${esc(match)}</span>`;
+    last = re.lastIndex;
+  }
+  return out + esc(json.slice(last));
 }
 
 // ── DECODE LOGIC ─────────────────────────────────────────────────
@@ -416,8 +423,8 @@ function renderResults(decoded) {
     <div class="flag-row ${f.level === 'critical' ? 'flag-critical-row' : ''}">
       <div class="flag-dot ${f.level === 'critical' ? 'flag-critical' : f.level === 'warn' ? 'flag-warn' : f.level === 'ok' ? 'flag-ok' : 'flag-info'}"></div>
       <div class="flag-body">
-        <div class="flag-title" style="color:${f.level==='critical'?'var(--red)':f.level==='warn'?'var(--orange)':f.level==='ok'?'var(--green)':'var(--teal)'}">${f.title}</div>
-        <div class="flag-sub">${f.sub}</div>
+        <div class="flag-title" style="color:${f.level==='critical'?'var(--red)':f.level==='warn'?'var(--orange)':f.level==='ok'?'var(--green)':'var(--teal)'}">${esc(f.title)}</div>
+        <div class="flag-sub">${esc(f.sub)}</div>
       </div>
     </div>`).join('');
 
@@ -434,7 +441,7 @@ function renderResults(decoded) {
   const rows = stdClaims.filter(c => payload[c.key] !== undefined);
   if (rows.length > 0) {
     document.getElementById('claimsPanel').style.display = 'block';
-    document.getElementById('claimsBody').innerHTML = rows.map(c => `<tr><td>${c.key}</td><td>${c.label}</td><td>${c.fmt(payload[c.key])}</td></tr>`).join('');
+    document.getElementById('claimsBody').innerHTML = rows.map(c => `<tr><td>${c.key}</td><td>${c.label}</td><td>${esc(c.fmt(payload[c.key]))}</td></tr>`).join('');
   } else {
     document.getElementById('claimsPanel').style.display = 'none';
   }

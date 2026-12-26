@@ -25,6 +25,9 @@ export class CombatSystem {
     this.particles= particles;
     this.enemies  = [];
     this.bullets  = [];
+    // One shared bullet geometry/material instead of a new pair per shot
+    this._bulletGeo = new THREE.SphereGeometry(0.1,4,4);
+    this._bulletMat = new THREE.MeshLambertMaterial({color:0xffff44,emissive:0xff8800});
     this._spawnBandits();
   }
 
@@ -32,7 +35,17 @@ export class CombatSystem {
     const spots = [[-145,-40],[-160,20],[-130,-80],[-155,60],[-140,10],[-170,-50],[-125,80],[-150,-100]];
     spots.forEach(([x,z])=>{
       const mesh = banditMesh(this.scene, x, z);
-      this.enemies.push({ mesh, x, z, hp:3, maxHp:3, speed:3.5, alive:true, aggro:false, walkPhase:Math.random()*Math.PI*2 });
+      this.enemies.push({ mesh, x, z, sx:x, sz:z, hp:3, maxHp:3, speed:3.5, alive:true, aggro:false, walkPhase:Math.random()*Math.PI*2 });
+    });
+  }
+
+  // Bring defeated bandits back at their camp (called when a kill quest starts so it is always completable)
+  respawnBandits() {
+    this.enemies.forEach(e => {
+      if (e.alive) return;
+      e.x = e.sx; e.z = e.sz; e.hp = e.maxHp; e.alive = true; e.aggro = false; e._reported = false;
+      e.mesh.position.set(e.x, getHeight(e.x, e.z)+0.9, e.z);
+      this.scene.add(e.mesh);
     });
   }
 
@@ -51,7 +64,7 @@ export class CombatSystem {
     this.player.ammo--;
     const dir   = new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion);
     const start = camera.position.clone().add(dir.clone().multiplyScalar(1.5));
-    const bMesh = new THREE.Mesh(new THREE.SphereGeometry(0.1,4,4),new THREE.MeshLambertMaterial({color:0xffff44,emissive:0xff8800}));
+    const bMesh = new THREE.Mesh(this._bulletGeo, this._bulletMat);
     bMesh.position.copy(start);
     this.scene.add(bMesh);
     const spd = 90;

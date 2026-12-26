@@ -216,6 +216,7 @@ content-security-policy: default-src 'self'" rows="10" oninput="analyze()"></tex
 
 <footer>temple tools — http headers &nbsp;·&nbsp; client-side only &nbsp;·&nbsp; <a href="index.html" style="color:var(--c);text-decoration:none;">← all tools</a></footer>
 
+<script src="../assets/js/escape.js"></script>
 <script>
 const SAMPLES = {
   good: `HTTP/2 200
@@ -232,11 +233,12 @@ server: nginx`,
 
   average: `HTTP/1.1 200 OK
 Content-Type: text/html; charset=UTF-8
+Strict-Transport-Security: max-age=31536000; includeSubDomains
 X-Frame-Options: SAMEORIGIN
 X-Content-Type-Options: nosniff
+Referrer-Policy: strict-origin-when-cross-origin
 Cache-Control: public, max-age=3600
-Server: Apache/2.4.41 (Ubuntu)
-X-Powered-By: PHP/7.4.3`,
+Server: Apache/2.4.41 (Ubuntu)`,
 
   poor: `HTTP/1.1 200 OK
 Content-Type: text/html
@@ -268,7 +270,7 @@ const SEC_HEADERS = [
       if (!v) return { ok: false, issues: ['Missing — site can be downgraded to HTTP'] };
       const age = v.match(/max-age=(\d+)/i);
       if (!age || parseInt(age[1]) < 31536000) issues.push('max-age should be ≥ 31536000 (1 year)');
-      if (!v.includes('includeSubDomains')) issues.push('includeSubDomains is recommended');
+      if (!/includesubdomains/i.test(v)) issues.push('includeSubDomains is recommended');
       return { ok: issues.length === 0, issues };
     }
   },
@@ -342,7 +344,8 @@ const SEC_HEADERS = [
     weight: 3,
     desc: 'Legacy XSS filter. Modern recommendation: set to "0" and use CSP instead.',
     checkValue(v) {
-      if (!v) return { ok: true, warn: true, issues: ['Not set — was used in older browsers, now deprecated; set to 0'] };
+      // Obsolete header: modern browsers removed the XSS auditor, so absence is not a weakness.
+      if (!v) return { ok: true, issues: ['Not set — fine, this legacy header is obsolete (CSP replaces it)'] };
       if (v === '0') return { ok: true, issues: ['Set to 0 (correct — rely on CSP instead)'] };
       if (v.startsWith('1')) return { ok: true, warn: true, issues: ['Value "1" can introduce vulnerabilities in some browsers; use 0 + CSP'] };
       return { ok: true, issues: [] };
@@ -415,8 +418,8 @@ function analyze() {
     if (result.ok && !result.warn) score += def.weight;
     else if (result.warn) score += Math.floor(def.weight * 0.5);
 
-    const status = !val ? '✕' : result.ok && !result.warn ? '✓' : result.warn ? '⚠' : '✕';
-    const cls = !val ? 'missing' : result.ok && !result.warn ? 'present' : result.warn ? 'warn' : 'missing';
+    const status = result.ok && !result.warn ? '✓' : result.warn ? '⚠' : '✕';
+    const cls = result.ok && !result.warn ? 'present' : result.warn ? 'warn' : 'missing';
 
     items.push({ def, val, result, status, cls });
   }
@@ -452,7 +455,7 @@ function analyze() {
         <div class="header-name">${def.name}</div>
         ${val ? `<div class="header-value">${escapeHtml(val)}</div>` : ''}
         ${result.issues.length ? `<div class="header-desc" style="color:${cls==='present'?'var(--green)':cls==='warn'?'var(--yellow)':'var(--red)'}">
-          ${result.issues.join(' · ')}</div>` : ''}
+          ${result.issues.map(escapeHtml).join(' · ')}</div>` : ''}
         <div class="header-desc">${def.desc}</div>
       </div>
     </div>`
@@ -469,9 +472,7 @@ function analyze() {
   document.getElementById('raw-panel').style.display = 'block';
 }
 
-function escapeHtml(s) {
-  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-}
+function escapeHtml(s) { return esc(s); } // shared helper from escape.js
 </script>
 <div id="cursor"></div>
 <script src="tools.js"></script>

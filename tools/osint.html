@@ -281,6 +281,7 @@ html { font-size: 18px; }
   <a href="../index.html">Temple Tools</a> &nbsp;/&nbsp; OSINT Dashboard &nbsp;&nbsp;·&nbsp;&nbsp; Google DNS · crt.sh · Shodan InternetDB · Client-Side
 </footer>
 
+<script src="../assets/js/escape.js"></script>
 <script>
 // ── HERO CANVAS ─────────────────────────────────────────────
 (function(){
@@ -399,7 +400,7 @@ function drawGauge(score){
     // Score number
     ctx.font='bold 42px Rajdhani, sans-serif';
     ctx.fillStyle=activeColor; ctx.textAlign='center';
-    ctx.fillText(Math.round(clampedScore*(currentAngle-Math.PI)/Math.PI), cx, cy-24);
+    ctx.fillText(Math.round((currentAngle-Math.PI)/Math.PI*100), cx, cy-24);
 
     if(currentAngle < targetAngle){
       currentAngle = Math.min(targetAngle, currentAngle+0.03);
@@ -571,14 +572,14 @@ async function startOSINT(){
     { label:'Subdomains', val: subdomains.length },
     { label:'SPF Record', val: hasSPF ? '✓ Present' : '✗ Missing' },
     { label:'DMARC', val: hasDMARC ? '✓ Present' : '✗ Missing' },
-  ].map(s=>`<div class="stat-card"><div class="stat-label">${s.label}</div><div class="stat-val">${s.val}</div></div>`).join('');
+  ].map(s=>`<div class="stat-card"><div class="stat-label">${esc(s.label)}</div><div class="stat-val">${esc(s.val)}</div></div>`).join('');
 
   // DNS Records
   const dnsEl = document.getElementById('dnsRecords');
   const dnsMap = { A:aRecords, AAAA:resAAAA?.Answer||[], MX:resMX?.Answer||[], NS:resNS?.Answer||[], CNAME:resCNAME?.Answer||[] };
   dnsEl.innerHTML = Object.entries(dnsMap).map(([type,recs])=>{
     if(!recs.length) return '';
-    return `<div class="rec-section"><div class="rec-type-head">${type}</div>${recs.map(r=>`<div class="rec-row">${r.data}</div>`).join('')}</div>`;
+    return `<div class="rec-section"><div class="rec-type-head">${esc(type)}</div>${recs.map(r=>`<div class="rec-row">${esc(r.data)}</div>`).join('')}</div>`;
   }).join('') || '<div class="faint">No records resolved.</div>';
 
   // DNS Security
@@ -591,15 +592,15 @@ async function startOSINT(){
     { key:'DNSSEC', ok:hasDNSSEC, detail: hasDNSSEC ? 'AD flag set — responses authenticated.' : 'No DNSSEC validation detected.' },
     { key:'IPv6', ok:!!(resAAAA?.Answer?.length), detail: resAAAA?.Answer?.[0]?.data||'No AAAA record.' },
   ].map(s=>`<div class="cert-field">
-    <div class="cert-key">${s.key}</div>
-    <div class="cert-val ${s.ok?'cert-good':'cert-warn'}">${s.ok?'✓':'✗'} ${s.detail}</div>
+    <div class="cert-key">${esc(s.key)}</div>
+    <div class="cert-val ${s.ok?'cert-good':'cert-warn'}">${s.ok?'✓':'✗'} ${esc(s.detail)}</div>
   </div>`).join('');
 
   // Subdomains
   const subsEl = document.getElementById('subsContent');
   if(subdomains.length){
     subsEl.innerHTML = `<div class="sub-count">${subdomains.length} unique subdomain${subdomains.length!==1?'s':''} found via cert transparency</div>
-      <div class="sub-grid">${subdomains.slice(0,80).map(s=>`<div class="sub-badge">${s}</div>`).join('')}
+      <div class="sub-grid">${subdomains.slice(0,80).map(s=>`<div class="sub-badge">${esc(s)}</div>`).join('')}
       ${subdomains.length>80?`<div class="faint" style="margin-top:0.5rem">…and ${subdomains.length-80} more</div>`:''}</div>`;
   } else {
     subsEl.innerHTML = '<div class="faint">No subdomains found in certificate transparency logs.</div>';
@@ -608,12 +609,12 @@ async function startOSINT(){
   // Ports + CVEs
   const portsEl = document.getElementById('portsContent');
   if(shodan?.ports?.length){
-    portsEl.innerHTML = `<div class="ports-grid">${shodan.ports.map(p=>`<div class="port-badge">${p}<span class="port-svc">${PORT_SERVICES[p]||'unknown'}</span></div>`).join('')}</div>`;
+    portsEl.innerHTML = `<div class="ports-grid">${shodan.ports.map(p=>`<div class="port-badge">${esc(p)}<span class="port-svc">${esc(PORT_SERVICES[p]||'unknown')}</span></div>`).join('')}</div>`;
     if(shodan.vulns?.length){
-      portsEl.innerHTML += `<div style="margin-top:1rem"><div class="rec-type-head" style="margin-bottom:0.5rem">CVEs Detected</div>${shodan.vulns.map(v=>`<span class="cve-badge">${v}</span>`).join('')}</div>`;
+      portsEl.innerHTML += `<div style="margin-top:1rem"><div class="rec-type-head" style="margin-bottom:0.5rem">CVEs Detected</div>${shodan.vulns.map(v=>`<span class="cve-badge">${esc(v)}</span>`).join('')}</div>`;
     }
     if(shodan.tags?.length){
-      portsEl.innerHTML += `<div style="margin-top:0.75rem" class="faint">${shodan.tags.join(' · ')}</div>`;
+      portsEl.innerHTML += `<div style="margin-top:0.75rem" class="faint">${esc(shodan.tags.join(' · '))}</div>`;
     }
   } else {
     portsEl.innerHTML = '<div class="faint">No port data. IP may not be indexed in Shodan InternetDB.</div>';
@@ -634,7 +635,7 @@ async function startOSINT(){
       { k:'Expires', v: expires.toLocaleDateString() },
       { k:'Days Left', v: daysLeft < 0 ? 'EXPIRED' : daysLeft+' days', cls: certStatus },
       { k:'Serial', v: certDetail.serial_number||'N/A' },
-    ].map(f=>`<div class="cert-field"><div class="cert-key">${f.k}</div><div class="cert-val ${f.cls||''}">${f.v}</div></div>`).join('');
+    ].map(f=>`<div class="cert-field"><div class="cert-key">${esc(f.k)}</div><div class="cert-val ${f.cls||''}">${esc(f.v)}</div></div>`).join('');
   } else {
     certEl.innerHTML = '<div class="faint">No certificate data found in crt.sh.</div>';
   }

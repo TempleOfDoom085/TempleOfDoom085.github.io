@@ -33,6 +33,10 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             python3 scripts/check_site.py --base "origin/${{ github.base_ref }}"
+          elif [ "${{ github.event_name }}" = "push" ] && [ -n "${{ github.event.before }}" ] \
+               && ! echo "${{ github.event.before }}" | grep -qE '^0+$'; then
+            # Direct pushes to main also have to bump the SW cache when precached files change.
+            python3 scripts/check_site.py --base "${{ github.event.before }}"
           else
             python3 scripts/check_site.py
           fi

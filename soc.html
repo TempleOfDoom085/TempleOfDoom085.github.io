@@ -22,6 +22,7 @@
 <title>SOC Dashboard — Brian Temple</title>
 <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <script src="/vendor/three/three.min.js"></script>
+<script src="/assets/js/escape.js"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -419,84 +420,110 @@ button{font-family:var(--mono);cursor:pointer;border:none;background:none}
   var el=document.getElementById('cveList');
   var status=document.getElementById('cveStatus');
 
-  var FALLBACK=[
-    {id:'CVE-2024-21762',score:9.8,sev:'CRITICAL',desc:'Fortinet FortiOS auth bypass via crafted HTTP request',age:'1h ago'},
-    {id:'CVE-2024-3400', score:10.0,sev:'CRITICAL',desc:'PAN-OS GlobalProtect command injection RCE',age:'3h ago'},
-    {id:'CVE-2024-4577', score:9.8,sev:'CRITICAL',desc:'PHP CGI argument injection on Windows systems',age:'5h ago'},
-    {id:'CVE-2024-27198',score:9.8,sev:'CRITICAL',desc:'JetBrains TeamCity auth bypass unauthenticated access',age:'8h ago'},
-    {id:'CVE-2024-23897',score:9.8,sev:'CRITICAL',desc:'Jenkins arbitrary file read via CLI leading to RCE',age:'12h ago'},
-    {id:'CVE-2024-1709', score:10.0,sev:'CRITICAL',desc:'ConnectWise ScreenConnect auth bypass all versions',age:'14h ago'},
-    {id:'CVE-2024-22252',score:9.3,sev:'CRITICAL',desc:'VMware ESXi use-after-free in XHCI USB controller',age:'18h ago'},
-    {id:'CVE-2024-20353',score:8.6,sev:'HIGH',   desc:'Cisco ASA denial of service via malformed HTTPS',age:'1d ago'},
-    {id:'CVE-2024-28987',score:9.1,sev:'CRITICAL',desc:'SolarWinds Web Help Desk hardcoded credentials',age:'2d ago'},
-    {id:'CVE-2024-38112',score:7.5,sev:'HIGH',   desc:'Windows MSHTML spoofing via retired IE HTML engine',age:'2d ago'},
-    {id:'CVE-2024-30051',score:7.8,sev:'HIGH',   desc:'Windows DWM Core Library privilege escalation',age:'3d ago'},
-    {id:'CVE-2024-26169',score:7.8,sev:'HIGH',   desc:'Windows Error Reporting Service local privilege esc',age:'3d ago'},
-  ];
+  var hasLive=false;
 
   function sevColor(s){
+    if(s==='UNSCORED')return{bg:'rgba(245,242,236,.1)',c:'var(--dim)'};
     if(s==='CRITICAL'||s>=9)return{bg:'rgba(255,34,68,.25)',c:'#ff2244'};
     if(s==='HIGH'||s>=7)return{bg:'rgba(255,140,0,.25)',c:'#ff8c00'};
     if(s==='MEDIUM'||s>=4)return{bg:'rgba(255,204,0,.2)',c:'#ffcc00'};
     return{bg:'rgba(0,255,136,.15)',c:'#00ff88'};
   }
 
+  // NVD text is third-party data: every field is escaped before it reaches innerHTML.
   function renderCVEs(list){
     el.innerHTML='';
     list.forEach(function(c){
       var sc=typeof c.score==='number'?c.score:0;
       var sev=c.sev||(sc>=9?'CRITICAL':sc>=7?'HIGH':sc>=4?'MEDIUM':'LOW');
-      var scol=sevColor(sc||sev);
+      var scol=sevColor(sev==='UNSCORED'?sev:(sc||sev));
       var row=document.createElement('div');
       row.className='cve-row flash';
       row.innerHTML=
         '<span class="cvss-badge" style="background:'+scol.bg+';color:'+scol.c+'">'+
           (sc?sc.toFixed(1):'N/A')+'</span>'+
         '<div class="cve-info">'+
-          '<div class="cve-id">'+c.id+'</div>'+
-          '<div class="cve-desc">'+(c.desc||'').substring(0,70)+'</div>'+
+          '<div class="cve-id">'+esc(c.id)+'</div>'+
+          '<div class="cve-desc">'+esc(String(c.desc||'').substring(0,70))+'</div>'+
         '</div>'+
         '<div class="cve-meta">'+
-          '<span class="cve-sev" style="background:'+scol.bg+';color:'+scol.c+'">'+sev+'</span>'+
-          '<span class="cve-age">'+(c.age||'—')+'</span>'+
+          '<span class="cve-sev" style="background:'+scol.bg+';color:'+scol.c+'">'+esc(sev)+'</span>'+
+          '<span class="cve-age">'+esc(c.age||'—')+'</span>'+
         '</div>';
       el.appendChild(row);
     });
   }
 
+  function renderUnavailable(){
+    el.innerHTML='';
+    var row=document.createElement('div');
+    row.className='cve-row';
+    row.style.display='block';
+    row.innerHTML='<div class="cve-desc" style="white-space:normal">NVD feed unavailable right now (network error or rate limit). '+
+      'No data is shown rather than stale samples. <a href="https://nvd.nist.gov/vuln/search" target="_blank" rel="noopener" style="color:var(--neon)">Search NVD directly</a>.</div>';
+    el.appendChild(row);
+  }
+
+  // NVD timestamps have no zone suffix but are UTC.
+  function parseUTC(ts){
+    var s=String(ts||'');
+    if(s&&!/(Z|[+-]\d\d:?\d\d)$/.test(s))s+='Z';
+    return new Date(s).getTime();
+  }
+
   function timeAgo(published){
-    try{
-      var diff=(Date.now()-new Date(published).getTime())/1000;
-      if(diff<3600)return Math.floor(diff/60)+'m ago';
-      if(diff<86400)return Math.floor(diff/3600)+'h ago';
-      return Math.floor(diff/86400)+'d ago';
-    }catch(e){return '—';}
+    var t=parseUTC(published);
+    if(!isFinite(t))return '—';
+    var diff=Math.max(0,(Date.now()-t)/1000);
+    if(diff<3600)return Math.floor(diff/60)+'m ago';
+    if(diff<86400)return Math.floor(diff/3600)+'h ago';
+    return Math.floor(diff/86400)+'d ago';
+  }
+
+  // NVD returns results oldest-first, so query a recent publication window (last 30 days,
+  // inside NVD's 120-day limit), read totalResults, then fetch the last page.
+  var NVD='https://services.nvd.nist.gov/rest/json/cves/2.0';
+  var PER_PAGE=15;
+  function nvdDate(d){return d.toISOString().slice(0,23);}
+  function nvdUrl(params){
+    var end=new Date(),start=new Date(end.getTime()-30*86400000);
+    return NVD+'?pubStartDate='+nvdDate(start)+'&pubEndDate='+nvdDate(end)+'&'+params;
+  }
+  function getJSON(url){
+    return fetch(url).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();});
   }
 
   function fetchCVEs(){
-    fetch('https://services.nvd.nist.gov/rest/json/cves/2.0?resultsPerPage=15')
-      .then(function(r){return r.json();})
+    getJSON(nvdUrl('resultsPerPage=1'))
+      .then(function(head){
+        var total=+head.totalResults||0;
+        return getJSON(nvdUrl('resultsPerPage='+PER_PAGE+'&startIndex='+Math.max(0,total-PER_PAGE)));
+      })
       .then(function(data){
         var items=(data.vulnerabilities||[]).map(function(v){
-          var cve=v.cve;
+          var cve=v.cve||{};
           var metrics=cve.metrics||{};
-          var cvssv31=(metrics.cvssMetricV31||[])[0];
-          var cvssv30=(metrics.cvssMetricV30||[])[0];
+          var m=(metrics.cvssMetricV40||[])[0]||(metrics.cvssMetricV31||[])[0]||(metrics.cvssMetricV30||[])[0];
           var cvssv2=(metrics.cvssMetricV2||[])[0];
-          var score=0,sev='LOW';
-          if(cvssv31){score=cvssv31.cvssData.baseScore;sev=cvssv31.cvssData.baseSeverity;}
-          else if(cvssv30){score=cvssv30.cvssData.baseScore;sev=cvssv30.cvssData.baseSeverity;}
-          else if(cvssv2){score=cvssv2.cvssData.baseScore;sev=cvssv2.baseSeverity||'LOW';}
+          var score=0,sev='UNSCORED';
+          if(m&&m.cvssData){score=+m.cvssData.baseScore||0;sev=m.cvssData.baseSeverity||sev;}
+          else if(cvssv2&&cvssv2.cvssData){score=+cvssv2.cvssData.baseScore||0;sev=cvssv2.baseSeverity||sev;}
           var descs=((cve.descriptions||[]).find(function(d){return d.lang==='en';})||{}).value||'';
-          return{id:cve.id,score:score,sev:sev,desc:descs,age:timeAgo(cve.published)};
+          return{id:cve.id,score:score,sev:sev,desc:descs,age:timeAgo(cve.published),t:parseUTC(cve.published)||0};
         });
-        renderCVEs(items.length?items:FALLBACK);
+        if(!items.length)throw new Error('empty');
+        items.sort(function(a,b){return b.t-a.t;});
+        renderCVEs(items);
+        hasLive=true;
         status.textContent='● LIVE';status.style.color='var(--green)';
       })
-      .catch(function(){renderCVEs(FALLBACK);status.textContent='● CACHED';status.style.color='var(--yellow)';});
+      .catch(function(){
+        if(hasLive){status.textContent='● STALE';status.style.color='var(--yellow)';return;}
+        renderUnavailable();
+        status.textContent='● UNAVAILABLE';status.style.color='var(--red)';
+      });
   }
 
-  renderCVEs(FALLBACK);
   setTimeout(fetchCVEs,800);
   setInterval(fetchCVEs,300000);
 })();

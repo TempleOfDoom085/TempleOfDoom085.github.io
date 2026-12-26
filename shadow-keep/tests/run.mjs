@@ -9,11 +9,19 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const html = readFileSync(join(root, "dist/claude/shadow-keep.html"), "utf8");
 const code = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 
+// Ids that really exist in the page: getElementById returns null for anything
+// else, so a reference to a removed element fails here as it does in a browser.
+const IDS = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]));
+
 // ---- minimal browser stubs ----
-function makeEnv() {
+function makeEnv(opts = {}) {
   const noop = () => {};
+  const drawn = [];
+  const listeners = { window: {}, document: {} };
+  const listen = (bag) => (type, fn) => (bag[type] = bag[type] || []).push(fn);
   const ctx = new Proxy({}, {
     get: (t, k) => {
+      if (k === "fillText") return (s) => drawn.push(String(s));
       if (k === "measureText") return (s) => ({ width: String(s).length * 8 });
       if (k === "createRadialGradient" || k === "createLinearGradient") return () => ({ addColorStop: noop });
       if (k === "getImageData") return () => ({ data: new Uint8ClampedArray(4) });
@@ -27,39 +35,63 @@ function makeEnv() {
       classList: { add: noop, remove: noop, contains: () => false }, style: {}, appendChild: noop,
       scrollIntoView: noop, focus: noop, blur: noop, replaceWith: noop, toBlob: noop,
       closest: () => ({ hidden: false }), querySelector: () => el(), width: 0, height: 0, value: "", checked: false,
+      dataset: {},
       textContent: "", hidden: false, getBoundingClientRect: () => ({ left: 0, top: 0, width: 256, height: 192 }),
     };
     return e;
   };
   const timers = [];
   const store = new Map();
+  const byId = new Map();
+  const getElementById = (id) => {
+    if (!IDS.has(id)) return null;
+    if (!byId.has(id)) byId.set(id, el());
+    return byId.get(id);
+  };
+  const body = el();
+  body.classList = { add: noop, remove: noop, contains: (c) => c === "touch" && !!opts.touch };
   const g = {
-    document: { getElementById: el, createElement: el, querySelector: el, querySelectorAll: () => [], body: el(), fonts: null, hidden: false, activeElement: null },
+    document: {
+      getElementById, createElement: el, querySelector: el, querySelectorAll: () => [], body, fonts: null,
+      hidden: false, activeElement: null, addEventListener: listen(listeners.document),
+    },
     localStorage: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) },
     matchMedia: () => ({ matches: false }),
-    addEventListener: noop, performance: { now: () => 0 }, requestAnimationFrame: noop,
+    addEventListener: listen(listeners.window), performance: { now: () => 0 }, requestAnimationFrame: noop,
     setInterval: noop, setTimeout: (f) => timers.push(f), navigator: {}, console,
     Promise, Math, JSON, Set, Map, Date, Array, Object, String, Number, Uint8ClampedArray, Float32Array,
   };
+  if (opts.audio) g.AudioContext = opts.audio;
+  if (opts.claude) g.claude = opts.claude;
   g.window = g; g.globalThis = g;
-  return { g, timers, store };
+  return { g, timers, store, drawn, listeners, byId: getElementById };
 }
 
-function boot() {
-  const { g, timers, store } = makeEnv();
+function boot(opts) {
+  const { g, timers, store, drawn, listeners, byId } = makeEnv(opts);
   let api;
   g.__SK_TEST__ = (a) => (api = a);
   vm.runInNewContext(code, g);
   const flush = () => timers.splice(0).forEach((f) => f());
   const step = (n = 1) => { for (let i = 0; i < n; i++) { api.update(); api.draw(); if (i % 20 === 0) flush(); } };
-  return { api, step, flush, store };
+  const fire = (target, type, ev = {}) =>
+    (listeners[target][type] || []).forEach((f) => f(Object.assign({ preventDefault() {}, repeat: false }, ev)));
+  return { g, api, step, flush, store, drawn, fire, $: byId };
 }
+const tick = () => new Promise((r) => setImmediate(r));
+const page = { closest: () => null }; // a key event aimed at the page, not a control
 
 // ---- tiny test framework ----
 let pass = 0, fail = 0;
-function test(name, fn) {
-  try { fn(); pass++; console.log("  ok  " + name); }
-  catch (e) { fail++; console.log("  FAIL " + name + "\n       " + e.message); }
+const tests = [];
+const rejections = [];
+process.on("unhandledRejection", (e) => rejections.push(e));
+function test(name, fn) { tests.push([name, fn]); }
+async function runTests() {
+  for (const [name, fn] of tests) {
+    try { await fn(); pass++; console.log("  ok  " + name); }
+    catch (e) { fail++; console.log("  FAIL " + name + "\n       " + e.message); }
+  }
 }
 function expect(cond, msg) { if (!cond) throw new Error(msg); }
 
@@ -232,5 +264,75 @@ test("finished runs include the clear bonus", () => {
   expect(t.api.computeFinal().score >= 3000, "a finished run includes the clear bonus");
 });
 
+test("claude.ai build: leaderboard connects and the owner's leads panel opens", async () => {
+  const subscribed = [];
+  const db = {
+    collection: (name) => ({
+      orderBy: () => ({ limit: () => ({ onSnapshot: (ok) => { subscribed.push(name); ok({ docs: [] }); } }) }),
+      limit: () => ({ get: async () => ({ docs: [] }) }),
+      add: async () => ({}),
+    }),
+    doc: () => ({ set: async () => {} }),
+  };
+  const services = { db, user: { isOwner: async () => true, id: async () => "u1" }, downloads: { save: async () => {} } };
+  const before = rejections.length;
+  const t = boot({ claude: { use: async (k) => services[k] } });
+  for (let i = 0; i < 10; i++) await tick();
+  expect(rejections.length === before, "init threw: " + rejections.slice(before).map(String).join("; "));
+  expect(subscribed.includes("scores"), "never subscribed to the scores collection");
+  expect(t.$("saveCard").hidden === false, "SAVE IMAGE should show when downloads exist");
+  expect(t.$("leads").hidden === false, "owner should see the leads panel");
+});
+
+test("prompts name the keyboard key on desktop and the pad button on touch", () => {
+  const kb = boot(); kb.drawn.length = 0; kb.step(70);
+  expect(kb.drawn.some((s) => s.includes("PRESS Z / ENTER TO START")), "keyboard title should say Z / ENTER");
+  expect(kb.drawn.includes("X · HARD MODE: OFF"), "keyboard hard-mode hint should say X");
+  expect(!kb.drawn.some((s) => /PRESS A\b/.test(s)), "keyboard title still says PRESS A");
+  const tc = boot({ touch: true }); tc.drawn.length = 0; tc.step(70);
+  expect(tc.drawn.some((s) => s.includes("PRESS A TO START")), "touch title should say PRESS A");
+  // Message badge and dialogue text follow the same rule.
+  startGame(kb); kb.drawn.length = 0; kb.step(40);
+  expect(kb.drawn.includes("PRESS Z"), "room fact badge should say PRESS Z, drew: " + kb.drawn.filter((s) => s.startsWith("PRESS")).join("|"));
+  clearMessages(kb); const S = kb.api.S; S.p.x = 112; S.p.y = 60; kb.api.press("a"); kb.step(2);
+  const said = S.dialog.lines.map((l) => l.t).join(" ");
+  expect(said.includes("Strike with Z, spin with X"), "CISO dialogue should name Z and X");
+});
+
+test("keyboard: Z starts, the A key does not, and Tab is left to the browser", () => {
+  const t = boot();
+  let prevented = false;
+  t.fire("window", "keydown", { code: "KeyA", target: page });
+  t.step(3);
+  expect(t.api.S.mode === "title", "A key should not start the game");
+  t.fire("window", "keydown", { code: "Tab", target: page, preventDefault() { prevented = true; } });
+  expect(!prevented, "Tab should not be swallowed");
+  // Arrows still reach the game while a page button has focus; Space on it does not.
+  const btn = { closest: (sel) => (sel.includes("button") ? {} : null) };
+  t.fire("window", "keydown", { code: "ArrowLeft", target: btn });
+  expect(t.api.keys.left, "arrow key ignored while a button had focus");
+  t.fire("window", "keyup", { code: "ArrowLeft", target: btn });
+  t.fire("window", "keydown", { code: "KeyZ", target: page });
+  t.step(2);
+  expect(t.api.S.mode === "entry", "Z should start the game, mode " + t.api.S.mode);
+});
+
+test("audio suspends while the tab is hidden and resumes when it returns", () => {
+  const calls = [];
+  class FakeAC {
+    constructor() { this.state = "running"; this.currentTime = 0; }
+    suspend() { calls.push("suspend"); this.state = "suspended"; return Promise.resolve(); }
+    resume() { calls.push("resume"); this.state = "running"; return Promise.resolve(); }
+  }
+  const t = boot({ audio: FakeAC });
+  t.fire("window", "keydown", { code: "ArrowUp", target: page }); // first input creates the context
+  calls.length = 0;
+  t.g.document.hidden = true; t.fire("document", "visibilitychange");
+  expect(calls.join() === "suspend", "hidden tab should suspend audio, got " + calls.join());
+  t.g.document.hidden = false; t.fire("document", "visibilitychange");
+  expect(calls.join() === "suspend,resume", "visible tab should resume audio, got " + calls.join());
+});
+
+await runTests();
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

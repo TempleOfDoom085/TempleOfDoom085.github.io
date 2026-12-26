@@ -57,9 +57,9 @@
   label.className = 'g3d-label';
 
   // ── Exit sigils ───────────────────────────────────────────────────────────
-  const sigilMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffcf6a').multiplyScalar(1.5), toneMapped: false, transparent: true, opacity: 0.85, depthWrite: false });
-  const sigilCore = new THREE.MeshBasicMaterial({ color: new THREE.Color('#fff0c0').multiplyScalar(1.6), toneMapped: false, transparent: true, opacity: 0.9, depthWrite: false });
-  const proxyMat = new THREE.MeshBasicMaterial({ visible: false });
+  const sigilMat = G3D.markShared(new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffcf6a').multiplyScalar(1.5), toneMapped: false, transparent: true, opacity: 0.85, depthWrite: false }));
+  const sigilCore = G3D.markShared(new THREE.MeshBasicMaterial({ color: new THREE.Color('#fff0c0').multiplyScalar(1.6), toneMapped: false, transparent: true, opacity: 0.9, depthWrite: false }));
+  const proxyMat = G3D.markShared(new THREE.MeshBasicMaterial({ visible: false }));
   const exitGroup = new THREE.Group(); C.scene.add(exitGroup);
   const proxies = new THREE.Group(); C.scene.add(proxies);
   let exits = [];
@@ -609,7 +609,7 @@
   const roam = { keys: new Set(), run: false, vel: V(), target: null, grid: null, gridSpec: null, zones: [], entered: 0, lurk: null, near: null, wasCombat: false, pad: {} };
   const MOVE_KEYS = { w: 'f', arrowup: 'f', s: 'b', arrowdown: 'b', a: 'l', arrowleft: 'l', d: 'r', arrowright: 'r' };
   const promptEl = document.createElement('div'); promptEl.className = 'g3d-prompt';
-  const ringMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffcf6a').multiplyScalar(1.4), toneMapped: false, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending });
+  const ringMat = G3D.markShared(new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffcf6a').multiplyScalar(1.4), toneMapped: false, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }));
   function roamOn() { return E.active && !!G3D.nav; }
   function canRoam() { return roamOn() && canAct() && !strike; }
   function navGrid() {

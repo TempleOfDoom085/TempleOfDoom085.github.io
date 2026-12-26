@@ -108,6 +108,13 @@ nav a{pointer-events:all}
   cursor:pointer;border:1px solid rgba(255,255,255,.1);padding:.45rem 1.4rem;
   background:none;font-family:inherit;transition:color .2s}
 #shop-close:hover{color:#fff}
+
+/* PAUSE (pointer lock lost) */
+#pause{position:fixed;inset:0;z-index:170;display:none;flex-direction:column;align-items:center;justify-content:center;
+  background:rgba(0,0,0,.55);cursor:pointer;user-select:none}
+#pause h2{font-size:1.4rem;letter-spacing:.4em;color:#fff;margin-bottom:.6rem}
+#pause p{font-size:.62rem;letter-spacing:.25em;color:rgba(255,255,255,.6)}
+#fatal{max-width:420px;text-align:center;line-height:1.8;color:rgba(255,160,160,.85);margin-top:1rem}
 </style>
 </head>
 <body>
@@ -171,6 +178,12 @@ nav a{pointer-events:all}
   <div class="sub">— OPEN WORLD —</div>
   <div class="tags">CITY · FOREST · BEACH · CARS · HORSES · PLANES · QUESTS</div>
   <button id="start-btn">CLICK TO PLAY</button>
+</div>
+
+<!-- PAUSE -->
+<div id="pause" role="button" aria-label="Click to resume">
+  <h2>PAUSED</h2>
+  <p>CLICK TO RESUME</p>
 </div>
 
 <!-- DEATH -->

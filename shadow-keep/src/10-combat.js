@@ -113,7 +113,7 @@ function attackHit(box, dmg, set) {
       if (S.shieldMsg <= 0) {
         toast(
           "ITS SHIELD IS UP",
-          "Dodge, or reflect its bolts with your B spin. Strike when it glows red.",
+          "Dodge, or reflect its bolts with your " + keyB() + " spin. Strike when it glows red.",
           300,
           true,
         );

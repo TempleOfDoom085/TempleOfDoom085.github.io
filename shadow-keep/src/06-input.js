@@ -18,8 +18,21 @@ const KM = {
 };
 const AK = new Set(["KeyZ", "KeyJ", "Enter"]),
   BK = new Set(["KeyX", "KeyK", "ShiftLeft", "ShiftRight"]),
-  MK = new Set(["KeyI", "Escape", "Tab", "KeyP"]);
-const typing = (e) => e.target && e.target.closest && e.target.closest("input,textarea,select,button,a");
+  MK = new Set(["KeyI", "Escape", "KeyP"]);
+// On-screen button names follow the input in use: touch shows the pad's A/B/SCAN,
+// keyboard shows the key that does it (the A key itself walks left).
+const isTouch = () => document.body.classList.contains("touch");
+const keyA = (long) => (isTouch() ? "A" : long ? "Z / ENTER" : "Z");
+const keyB = () => (isTouch() ? "B" : "X");
+const keyC = () => (isTouch() ? "SCAN" : "SPACE");
+// Text fields keep every key; a focused button or link only keeps the keys that
+// activate it, so the game still hears arrows, Z, X and the rest.
+const typing = (e) => {
+  const t = e.target && e.target.closest ? e.target : null;
+  if (!t) return false;
+  if (t.closest("input,textarea,select,[contenteditable]")) return true;
+  return !!t.closest("button,a") && (e.code === "Space" || e.code === "Enter" || e.code === "NumpadEnter");
+};
 addEventListener("keydown", (e) => {
   if (typing(e)) return;
   audio();

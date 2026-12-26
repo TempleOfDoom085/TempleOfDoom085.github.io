@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import { getHeight } from '../world/Terrain.js';
 
+function disposeTree(o) {
+  o.traverse(c => { if (c.geometry) c.geometry.dispose(); if (c.material) c.material.dispose(); });
+}
+
 function buildUFO(scene) {
   const g = new THREE.Group();
   const saucer = new THREE.Mesh(new THREE.SphereGeometry(3.2,14,7), new THREE.MeshLambertMaterial({color:0xaaddff,emissive:0x224488}));
@@ -71,6 +75,7 @@ export class WorldEvents {
       );
       if (this._ufoTimer <= 0) {
         this.scene.remove(this._ufo);
+        disposeTree(this._ufo);
         this._ufo = null;
         this.hud.notify('👽 Contact lost. It was probably nothing.', 3);
       }
@@ -84,7 +89,7 @@ export class WorldEvents {
         m.x += m.vx * dt; m.y += m.vy * dt; m.z += m.vz * dt;
         m.mesh.position.set(m.x, m.y, m.z);
         if (m.life <= 0 || m.y < getHeight(m.x, m.z)) {
-          this.scene.remove(m.mesh);
+          this.scene.remove(m.mesh); disposeTree(m.mesh);
           this.particles.burst(new THREE.Vector3(m.x, m.y, m.z), 0xff6600, 12, 8);
           this._meteors.splice(i, 1);
         }

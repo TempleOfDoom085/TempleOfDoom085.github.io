@@ -1,4 +1,7 @@
 /* ---- portfolio: tabs, patch notes, fade-in, nav, easter eggs, terminal, hero ---- */
+// Small shared namespace so the separate IIFEs (terminal, palette, konami,
+// rain, stealth) can reach each other without leaking more globals.
+var siteUI = window.siteUI = window.siteUI || {};
 // Tab switching
 function switchTab(name, btn) {
   document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
@@ -584,17 +587,20 @@ document.querySelectorAll('.stagger-children').forEach(el => staggerObserver.obs
 (function() {
   const SEQ = ['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a'];
   let pos = 0;
-  document.addEventListener('keydown', e => {
-    if (e.key === SEQ[pos]) {
+  // Fed by the single global hotkey dispatcher (bottom of this file), which
+  // already filters out typing targets and modifier combos.
+  siteUI.konamiKey = function(e) {
+    const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    if (key === SEQ[pos]) {
       pos++;
       if (pos === SEQ.length) {
         pos = 0;
         document.getElementById('konami-overlay').classList.add('show');
       }
     } else {
-      pos = e.key === SEQ[0] ? 1 : 0;
+      pos = key === SEQ[0] ? 1 : 0;
     }
-  });
+  };
 })();
 
 function closeKonami() {
@@ -637,7 +643,7 @@ function closeKonami() {
     'cat about.txt': `I'm Brian Temple — an AI Security Advisor at Cranium AI,\nbased in Towaco, NJ. I work with CISOs, Chief AI Officers and\nthird-party risk leaders at regulated enterprises on AI\nvisibility, governance and runtime security.\n\nBefore the risk side I built and deployed production AI agent\nsystems — voice agents, automation pipelines, cloud infra.\nI know where these systems break because I've shipped them.\n\nBefore tech, I spent a decade in high-performance sales.\nThat background shapes how I think: systems need to work\nfor people, not just on paper.`,
     'cat skills.txt': `AI SECURITY & GOVERNANCE\n  → AI Discovery & Inventory   → Automated Red Teaming\n  → Third-Party AI Risk        → Runtime Policy Enforcement\n  → EU AI Act / NIST AI RMF / ISO 42001 / SR 11-7 / HIPAA\n\nAI & AUTOMATION\n  → AI Agent Development       → Workflow Automation (n8n)\n  → Voice AI & IVR Design      → Bland AI Integration\n  → Conversational UX\n\nCYBERSECURITY\n  → Threat Analysis & IR       → Network Security\n  → DFIR & Threat Hunting      → Linux Security\n  → Vulnerability Assessment\n\nTECHNICAL STACK\n  → Cloud Deployment           → Python (Security Focus)\n  → CRM Integration            → API & Webhook Pipelines\n\nSALES & COMMUNICATION\n  → Consultative Sales         → Technical Client Comms\n  → Lead Generation            → Sales Automation`,
     'cat experience.txt': `[CURRENT]  Cranium AI              — AI Security Advisor\n[PREV]     Unblinded               — AI Automation Builder\n[PREV]     Evolve                 — SDR / Sales Automation\n[PREV]     Globus                  — Account Executive\n[PREV]     Axium Academy           — Enrollment Advisor\n[PREV]     Verizon                 — Business Solutions Consultant\n[PREV]     Complete Doc. Sol.      — Account Executive`,
-    'cat certs.txt': `✓  Anthropic: AI Fluency: Framework &amp; Foundations (Apr 2026)\n✓  Anthropic: Claude Code in Action (Apr 2026)\n✓  Anthropic: Introduction to Claude Cowork (Apr 2026)\n✓  Anthropic: Claude 101 (Apr 2026)\n✓  Anthropic: Introduction to Subagents (Mar 2026)\n✓  Google Cybersecurity Professional Certificate\n✓  Cisco Introduction to Cybersecurity\n✓  SNHU IT-140 Python Fundamentals\n✓  Additional certs — scroll to the /certs section`,
+    'cat certs.txt': `✓  Anthropic: AI Fluency: Framework & Foundations (Apr 2026)\n✓  Anthropic: Claude Code in Action (Apr 2026)\n✓  Anthropic: Introduction to Claude Cowork (Apr 2026)\n✓  Anthropic: Claude 101 (Apr 2026)\n✓  Anthropic: Introduction to Subagents (Mar 2026)\n✓  Google Cybersecurity Professional Certificate\n✓  Cisco Introduction to Cybersecurity\n✓  SNHU IT-140 Python Fundamentals\n✓  Additional certs — scroll to the /certs section`,
     'cat contact.txt': `GitHub   : github.com/TempleOfDoom085\nEmail    : Scroll to the Contact section\nLinkedIn : Scroll to the Contact section`,
     './play': '__LAUNCH__',
     play: '__LAUNCH__',
@@ -708,13 +714,6 @@ function closeKonami() {
     if (cmdHistory.length >= 3) window._unlockAchievement && window._unlockAchievement('analyst');
   }
 
-  document.addEventListener('keydown', e => {
-    if (e.key === '`' && !e.ctrlKey && !e.metaKey && !e.altKey) {
-      e.preventDefault();
-      overlay.classList.contains('open') ? closeTerminal() : openTerminal();
-    }
-  });
-
   input.addEventListener('keydown', e => {
     if (e.key === 'Enter') { const v = input.value; input.value = ''; runCmd(v); }
     else if (e.key === 'ArrowUp')   { e.preventDefault(); if (histIdx < cmdHistory.length - 1) { histIdx++; input.value = cmdHistory[histIdx]; } }
@@ -722,6 +721,12 @@ function closeKonami() {
   });
 
   window._closeTerminal = closeTerminal;
+  siteUI.terminal = {
+    open: openTerminal,
+    close: closeTerminal,
+    isOpen: () => overlay.classList.contains('open'),
+    input: input,
+  };
 })();
 function closeTerminal() { window._closeTerminal && window._closeTerminal(); }
 
@@ -864,7 +869,7 @@ function closeTerminal() { window._closeTerminal && window._closeTerminal(); }
   window._cmdGo = function(idx) {
     const item = filtered[idx]; if (!item) return;
     close();
-    if (item.action === 'terminal') { openTerminal(); return; }
+    if (item.action === 'terminal') { siteUI.terminal.open(); return; }
     if (item.href && item.href.startsWith('#')) {
       document.querySelector(item.href)?.scrollIntoView({ behavior: 'smooth' });
     } else if (item.href) {
@@ -877,14 +882,13 @@ function closeTerminal() { window._closeTerminal && window._closeTerminal(); }
     render(q ? ITEMS.filter(i => (i.name+i.desc+i.tag).toLowerCase().includes(q)) : ITEMS);
   });
 
-  document.addEventListener('keydown', e => {
-    if ((e.ctrlKey || e.metaKey) && e.key === 'k') { e.preventDefault(); overlay.classList.contains('open') ? close() : open(); }
-    if (!overlay.classList.contains('open')) return;
-    if (e.key === 'Escape') { close(); return; }
+  // List navigation while the palette is open (called by the global hotkey dispatcher).
+  function navKey(e) {
     if (e.key === 'ArrowDown') { e.preventDefault(); selected = Math.min(selected+1, filtered.length-1); updateSel(); }
     if (e.key === 'ArrowUp')   { e.preventDefault(); selected = Math.max(selected-1, 0); updateSel(); }
     if (e.key === 'Enter')     { e.preventDefault(); _cmdGo(selected); }
-  });
+  }
+  siteUI.palette = { open: open, close: close, isOpen: () => overlay.classList.contains('open'), navKey: navKey };
   overlay.addEventListener('click', e => { if (e.target === overlay) close(); });
 
   function updateSel() {
@@ -1008,12 +1012,13 @@ if (window.innerWidth <= 768) {
 
 // ── ACCESSIBILITY: focus management for the terminal & command palette ──
 // Both overlays toggle a `.open` class and are display:none when closed, so they
-// already leave the a11y tree. This adds focus restore, a Tab focus-trap, Escape
-// to close the terminal, and live listbox state for the palette results.
+// already leave the a11y tree. This adds focus restore, a Tab focus-trap and
+// live listbox state for the palette results. (Escape lives in the global hotkey
+// dispatcher at the bottom of this file.)
 (function () {
   const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-  function manageOverlay(overlay, opts) {
+  function manageOverlay(overlay) {
     if (!overlay) return;
     let lastFocus = null;
     const isOpen = () => overlay.classList.contains('open');
@@ -1034,7 +1039,6 @@ if (window.innerWidth <= 768) {
 
     overlay.addEventListener('keydown', e => {
       if (!isOpen()) return;
-      if (e.key === 'Escape' && opts.escapeCloses) { e.preventDefault(); opts.close(); return; }
       if (e.key !== 'Tab') return;
       const items = Array.from(overlay.querySelectorAll(FOCUSABLE)).filter(el => el.offsetParent !== null);
       if (!items.length) return;
@@ -1045,8 +1049,8 @@ if (window.innerWidth <= 768) {
   }
 
   const termOverlay = document.getElementById('terminal-overlay');
-  manageOverlay(termOverlay, { escapeCloses: true, close: () => window._closeTerminal && window._closeTerminal() });
-  manageOverlay(document.getElementById('cmd-palette-overlay'), { escapeCloses: false });
+  manageOverlay(termOverlay);
+  manageOverlay(document.getElementById('cmd-palette-overlay'));
 
   // Keep the command-palette results exposed as a listbox: give each result an id,
   // mirror the visual `.selected` onto aria-selected, and point the input's
@@ -1093,5 +1097,76 @@ if (window.innerWidth <= 768) {
       if (!open) list.scrollIntoView({ block: 'start' });
     });
     list.after(btn);
+  });
+})();
+
+// ── GLOBAL HOTKEYS ──
+// The one keydown handler for every site shortcut. It ignores keys typed into
+// form fields / contenteditable (except Escape, Ctrl/Cmd+K, and ` inside the
+// terminal's own input) and modifier combos it doesn't own, so Ctrl+R still
+// reloads and a ` typed in the palette stays in the palette.
+(function() {
+  const konami = document.getElementById('konami-overlay');
+
+  function isTypingTarget(el) {
+    if (!el || el.nodeType !== 1) return false;
+    if (el.isContentEditable) return true;
+    const tag = el.tagName;
+    if (tag === 'TEXTAREA' || tag === 'SELECT') return true;
+    if (tag !== 'INPUT') return false;
+    return !/^(button|submit|reset|checkbox|radio|range|color|file|image)$/i.test(el.type);
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.defaultPrevented || e.isComposing) return;
+    const key = e.key || '';
+    const term = siteUI.terminal, pal = siteUI.palette;
+    const termOpen = !!(term && term.isOpen());
+    const palOpen  = !!(pal && pal.isOpen());
+    const konamiOpen = !!(konami && konami.classList.contains('show'));
+
+    // Escape: close the top-most overlay, wherever focus is.
+    if (key === 'Escape') {
+      if (konamiOpen)    { e.preventDefault(); closeKonami(); }
+      else if (termOpen) { e.preventDefault(); term.close(); }
+      else if (palOpen)  { e.preventDefault(); pal.close(); }
+      return;
+    }
+
+    // Ctrl/Cmd+K: command palette (works from inputs too).
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && key.toLowerCase() === 'k') {
+      if (!pal) return;
+      e.preventDefault();
+      palOpen ? pal.close() : pal.open();
+      return;
+    }
+
+    if (palOpen) { if (!e.ctrlKey && !e.metaKey && !e.altKey) pal.navKey(e); return; }
+
+    // Alt+S: stealth mode (e.code so macOS Option+S, which yields "ß", works).
+    if (e.altKey && !e.ctrlKey && !e.metaKey && (e.code === 'KeyS' || key.toLowerCase() === 's')) {
+      if (isTypingTarget(e.target) || !siteUI.toggleStealth) return;
+      e.preventDefault();
+      siteUI.toggleStealth();
+      return;
+    }
+
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+    // `: toggle the terminal. Inside the terminal's own input it closes it.
+    if (key === '`' && term) {
+      if (e.target === term.input) { e.preventDefault(); termOpen ? term.close() : term.open(); return; }
+      if (isTypingTarget(e.target)) return;
+      e.preventDefault();
+      termOpen ? term.close() : term.open();
+      return;
+    }
+
+    if (isTypingTarget(e.target) || termOpen || konamiOpen) return;
+
+    // R: code rain.
+    if (key.toLowerCase() === 'r' && !e.repeat && window.toggleRain) { window.toggleRain(); return; }
+
+    siteUI.konamiKey && siteUI.konamiKey(e);
   });
 })();
