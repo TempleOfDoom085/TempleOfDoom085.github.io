@@ -1,0 +1,28 @@
+{
+  "id": "/tools/",
+  "name": "Temple Tools — Security Toolkit",
+  "short_name": "Temple Tools",
+  "description": "24 client-side cybersecurity tools. Zero tracking. Zero server.",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "/tools/",
+  "scope": "/tools/",
+  "display": "standalone",
+  "background_color": "#0e0e0e",
+  "theme_color": "#0e0e0e",
+  "icons": [
+    { "src": "/img/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/img/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/img/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/img/icons/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "Hash Analyzer", "url": "/tools/hash.html", "description": "Analyze hashes" },
+    { "name": "OSINT Dashboard", "url": "/tools/osint.html", "description": "Domain intelligence" },
+    { "name": "Payload Library", "url": "/tools/payloads.html", "description": "Security payloads" },
+    { "name": "Pentest Checklist", "url": "/tools/pentest.html", "description": "Pentest methodology" },
+    { "name": "LLM Top 10", "url": "/tools/llm-top10.html", "description": "OWASP LLM risk checklist" },
+    { "name": "System Prompt Analyzer", "url": "/tools/sysprompt-analyzer.html", "description": "Review a system prompt for injection risks" }
+  ],
+  "categories": ["security", "utilities", "developer"]
+}
