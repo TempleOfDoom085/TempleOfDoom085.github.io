@@ -1,4 +1,30 @@
 /* Layout: arcade cabinet column — marquee, pixel screen, control deck, then the scoreboard deck below */
+/* Metric-matched fallbacks: until the web fonts arrive, text takes the same width
+   and line boxes as VT323 / Press Start 2P, so the marquee keeps its height and the
+   cabinet doesn't jump when the fonts swap in (was mobile CLS 0.27). Both web fonts
+   are monospaced, VT323 0.4em and Press Start 2P 1em per glyph; the local fonts
+   listed are 0.6em monospaces. size-adjust also scales the overrides. Same range as the
+   web fonts' latin subset, so symbols they lack (▲ ◀ ☰) still come from the usual system fonts. */
+@font-face {
+  font-family: "VT323 Fallback";
+  src: local("Courier New"), local("CourierNewPSMT"), local("Liberation Mono"), local("Menlo"),
+    local("DejaVu Sans Mono"), local("Droid Sans Mono");
+  size-adjust: 66.66%;
+  ascent-override: 120%;
+  descent-override: 30%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Press Start 2P Fallback";
+  src: local("Courier New"), local("CourierNewPSMT"), local("Liberation Mono"), local("Menlo"),
+    local("DejaVu Sans Mono"), local("Droid Sans Mono");
+  size-adjust: 166.64%;
+  ascent-override: 60%;
+  descent-override: 0%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 :root {
   --bg: #07060d;
   --panel: #141120;
@@ -9,8 +35,8 @@
   --gold: #f2c14e;
   --red: #ff3b5c;
   --field: #0c0a16;
-  --display: "Press Start 2P", ui-monospace, "Courier New", monospace;
-  --body: "VT323", ui-monospace, "Courier New", monospace;
+  --display: "Press Start 2P", "Press Start 2P Fallback", ui-monospace, "Courier New", monospace;
+  --body: "VT323", "VT323 Fallback", ui-monospace, "Courier New", monospace;
   color-scheme: dark;
 }
 html,

@@ -27,6 +27,15 @@
 <title>Bluetooth Device Locator — Temple Tools</title>
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <style>
+/* Metric-matched fallbacks: text set in these before the web fonts arrive takes about the
+   same width, so the page doesn't jump when Share Tech Mono / Rajdhani swap in. Same range as the
+   web fonts' latin subset, so symbols they lack (← ↗) still come from the usual system fonts. */
+@font-face { font-family: 'Share Tech Mono Fallback'; src: local('Courier New'), local('CourierNewPSMT'), local('Liberation Mono'), local('Menlo'), local('DejaVu Sans Mono'), local('Droid Sans Mono');
+  size-adjust: 90%; ascent-override: 98.9%; descent-override: 26.7%; line-gap-override: 0%; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Rajdhani Fallback'; font-weight: 300 500; src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('Helvetica'), local('Roboto');
+  size-adjust: 90.5%; ascent-override: 102.8%; descent-override: 38.7%; line-gap-override: 0%; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Rajdhani Fallback'; font-weight: 600 900; src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('Helvetica Bold'), local('Roboto Bold');
+  size-adjust: 86%; ascent-override: 108.1%; descent-override: 40.7%; line-gap-override: 0%; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 :root {
   --bg: #0a0a0c; --bg2: #0d0d10; --bg3: #111116;
@@ -34,7 +43,7 @@
   --gold: #c8a96e; --text: #f5f2ec;
   --text-dim: rgba(245,242,236,0.55); --text-faint: rgba(245,242,236,0.22);
   --border: rgba(255,255,255,0.07); --border-c: rgba(41,182,255,0.22);
-  --mono: 'Share Tech Mono', monospace; --head: 'Rajdhani', sans-serif;
+  --mono: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace; --head: 'Rajdhani', 'Rajdhani Fallback', sans-serif;
   --red: #ff4d4d; --yellow: #ffd700; --green: #00ff88; --orange: #ff7722;
 }
 html { scroll-behavior: smooth; font-size: 18px; }
@@ -289,7 +298,16 @@ footer a { color: var(--c); text-decoration: none; }
   body, a, button, [role="button"], input, textarea, select { cursor: auto !important; }
   #cursor, #cursor-ring, .cursor-trail { display: none !important; }
 }
+/* Set by the head script below so the right panel is laid out from the first paint
+   (init() makes the same choice later; doing it only then shifted the page). */
+html.no-bt #scan-panel, html.no-bt #how-it-works { display: none !important; }
+html.no-bt:not(.ios) #unsupported-panel.hidden, html.no-bt.ios #ios-panel.hidden { display: block !important; }
 </style>
+<script>(function (d) {
+  if ('bluetooth' in navigator) return;
+  d.classList.add('no-bt');
+  if (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) d.classList.add('ios');
+})(document.documentElement);</script>
 </head>
 <body>
 <div id="ambient-glow"></div>
@@ -1415,8 +1433,10 @@ function radarLoop(ts) {
 }
 
 // ── BOOT ───────────────────────────────────────────────────────────────
+// Run the support check now, not on 'load': it swaps the scan panel for the "unsupported"
+// panel and shows saved devices, and doing that after first paint shifted the whole page.
+init();
 window.addEventListener('load', () => {
-  init();
   requestAnimationFrame(() => { try { initGaugeGeometry(); } catch (e) {} });
   requestAnimationFrame(radarLoop);
 });

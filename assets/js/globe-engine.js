@@ -91,11 +91,12 @@
       if (wrap) t.wrapS = T.RepeatWrapping;
       return t;
     };
-    const dayMap = tex(gl2 && !small ? 'earth_atmos_4096.jpg' : 'earth_atmos_2048.jpg');
-    const nightMap = tex('earth_lights_2048.jpg');
-    const specMap = tex('earth_specular_2048.jpg');
-    const normMap = tex('earth_normal_2048.jpg');
-    const cloudMap = tex('earth_clouds_2048.jpg', true);
+    // Both day maps are 2048x1024; WebGL2 desktops get the Blue Marble art, others the lighter atmos map.
+    const dayMap = tex(gl2 && !small ? 'earth_day_2048.webp' : 'earth_atmos_2048.webp');
+    const nightMap = tex('earth_lights_2048.webp');
+    const specMap = tex('earth_specular_2048.webp');
+    const normMap = tex('earth_normal_2048.webp');
+    const cloudMap = tex('earth_clouds_2048.webp', true);
     const moonMap = tex('moon_1024.jpg');
 
     // Attack heat, painted into a small equirectangular texture.

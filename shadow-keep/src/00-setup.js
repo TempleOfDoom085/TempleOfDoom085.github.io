@@ -92,7 +92,18 @@ gl_FragColor=vec4(c,1.);}`;
 function heatOn() {
   return !["title", "intro", "win", "vendor"].includes(S.mode) && room().theme === "arena";
 }
+// The CRT/bloom pass (1024x768, 25 taps a pixel) is the expensive part of a frame.
+// Skip it while the cabinet is scrolled out of view; the game and its 2D frame keep
+// running, so the screen is current again on the first frame back in view.
+// (Browsers already stop requestAnimationFrame in hidden tabs.)
+let screenVisible = true;
+try {
+  new IntersectionObserver((es) => (screenVisible = es[es.length - 1].isIntersecting)).observe(
+    document.querySelector(".cab"),
+  );
+} catch (_) {}
 function present() {
+  if (!screenVisible) return;
   if (gl) {
     try {
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
