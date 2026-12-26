@@ -10,7 +10,7 @@
 // - Google Fonts (immutable files) are the one cross-origin exception.
 //
 // Bump CACHE_VERSION whenever a precached file changes so old caches are purged.
-const CACHE_VERSION = 'v20';
+const CACHE_VERSION = 'v21';
 const STATIC_CACHE = `temple-static-${CACHE_VERSION}`;
 const DYNAMIC_CACHE = `temple-dynamic-${CACHE_VERSION}`;
 const FONT_CACHE = 'temple-fonts-v1';
@@ -25,6 +25,11 @@ const PRECACHE_URLS = [
   '/offline.html',
   '/404.html',
   '/manifest.json',
+  '/favicon.ico',
+  '/img/icons/favicon.svg',
+  '/img/icons/apple-touch-icon.png',
+  '/assets/css/tokens.css',
+  '/assets/css/shell.css',
   '/assets/css/site.css',
   '/assets/js/main.js',
   '/assets/js/particles.js',
@@ -38,6 +43,7 @@ const PRECACHE_URLS = [
   '/tools/index.html',
   '/tools/tools.css',
   '/tools/tools.js',
+  '/tools/manifest.webmanifest',
   '/tools/llm-top10.html',
   '/tools/sysprompt-analyzer.html',
   '/tools/bluetooth-locator.html',

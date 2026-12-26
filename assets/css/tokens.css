@@ -1,0 +1,209 @@
+/* ============================================================================
+   tokens.css — design tokens + a tiny base layer for templeofdoom085.github.io
+   ----------------------------------------------------------------------------
+   Link this FIRST on every page, then shell.css, then the page's own styles:
+     <link rel="stylesheet" href="/assets/css/tokens.css">
+     <link rel="stylesheet" href="/assets/css/shell.css">
+   Base rules use :where() (zero specificity), so any page rule overrides them.
+   Rules and usage: docs/design-system.md
+   ========================================================================= */
+
+:root {
+  color-scheme: dark;
+
+  /* ── Brand palette (raw) ───────────────────────────────────────────────── */
+  --ink: #0e0e0e;            /* page background */
+  --ink-deep: #0a0a0a;
+  --paper: #f5f2ec;          /* primary text */
+  --cream: #ede9e0;
+  --gold: #b8933a;           /* accent — 6.7:1 on ink, OK for text */
+  --gold-light: #d4a84b;     /* italic display accents, links — 8.7:1 */
+  --gold-bright: #f0c040;    /* rare highlight */
+  --neon: #00d4ff;           /* sparing secondary accent — 10.9:1 */
+  --navy: #0f1623;           /* "cyber" band behind page heroes */
+
+  /* translucent tints for fills / decorative borders (never for text) */
+  --gold-a06: rgba(184, 147, 58, 0.06);
+  --gold-a12: rgba(184, 147, 58, 0.12);
+  --gold-a20: rgba(184, 147, 58, 0.20);
+  --gold-a35: rgba(184, 147, 58, 0.35);
+  --neon-a06: rgba(0, 212, 255, 0.06);
+  --neon-a12: rgba(0, 212, 255, 0.12);
+  --neon-a20: rgba(0, 212, 255, 0.20);
+  --neon-a35: rgba(0, 212, 255, 0.35);
+
+  /* status (each ≥ 4.5:1 on every surface below) */
+  --red: #ef6b61;
+  --amber: #e8a33a;
+  --green: #4ad98a;
+  --violet: #a98bff;
+
+  /* ── Surfaces (darkest → lightest) ─────────────────────────────────────── */
+  --surface-0: var(--ink);   /* page */
+  --surface-1: #121418;      /* cards, panels */
+  --surface-2: #171a20;      /* raised / hover */
+  --surface-3: #1d2129;      /* highest; menus */
+  --surface-navy: var(--navy);
+
+  /* ── Text (contrast measured on surface-0 … surface-3) ─────────────────── */
+  --text-strong: #f5f2ec;    /* headings, key text   17.3 … 14.4 : 1 */
+  --text: #d9d4ca;           /* body copy            13.1 … 10.9 : 1 */
+  --text-muted: #a39e95;     /* secondary, labels     7.3 …  6.1 : 1 */
+  --text-accent: var(--gold-light);
+  --text-link: var(--gold-light);
+  --text-on-accent: var(--ink); /* text on gold / neon fills */
+
+  /* ── Borders ───────────────────────────────────────────────────────────── */
+  --border-subtle: rgba(184, 147, 58, 0.16);   /* decorative card outlines */
+  --border: rgba(184, 147, 58, 0.35);          /* dividers, chips */
+  --border-neutral: rgba(245, 242, 236, 0.14); /* neutral decorative */
+  --border-ui: #8a7234;      /* control outlines: ≥ 3.5:1 on surface-0 … 2 */
+  --border-ui-neutral: #6b6a66; /* neutral control outline ≥ 3.2:1 */
+
+  /* ── Focus ─────────────────────────────────────────────────────────────── */
+  --focus-ring: var(--gold-light);
+  --focus-width: 3px;
+  --focus-offset: 3px;
+
+  /* ── Type ──────────────────────────────────────────────────────────────── */
+  --font-serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --font-mono: 'DM Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  --fs-label: 0.8125rem;     /* 13px — mono UI labels, tags, kickers (floor) */
+  --fs-ui: 0.875rem;         /* 14px — mono buttons, nav links */
+  --fs-small: 1rem;          /* 16px — serif small print (floor for serif) */
+  --fs-body: 1.1875rem;      /* 19px — serif body copy */
+  --fs-lead: 1.3125rem;      /* 21px — intro paragraphs */
+  --fs-h4: 1.25rem;
+  --fs-h3: 1.5rem;
+  --fs-h2: clamp(2rem, 4vw, 3.5rem);
+  --fs-h1: clamp(2.5rem, 6vw, 5rem);
+  --fs-display: clamp(3rem, 9vw, 7rem);
+
+  --lh-tight: 1.1;
+  --lh-snug: 1.3;
+  --lh-body: 1.7;
+
+  --ls-label: 0.12em;        /* uppercase mono labels */
+  --ls-wordmark: 0.2em;
+
+  --fw-light: 300;
+  --fw-regular: 400;
+  --fw-semibold: 600;
+
+  /* ── Space (4px grid) ──────────────────────────────────────────────────── */
+  --space-1: 0.25rem;  /*  4 */
+  --space-2: 0.5rem;   /*  8 */
+  --space-3: 0.75rem;  /* 12 */
+  --space-4: 1rem;     /* 16 */
+  --space-5: 1.5rem;   /* 24 */
+  --space-6: 2rem;     /* 32 */
+  --space-7: 3rem;     /* 48 */
+  --space-8: 4rem;     /* 64 */
+  --space-9: 6rem;     /* 96 */
+  --gutter: clamp(1.25rem, 4vw, 3rem);   /* page side padding */
+  --content-max: 1100px;
+  --tap-min: 44px;
+
+  /* ── Radius ────────────────────────────────────────────────────────────── */
+  --radius-0: 0;
+  --radius-sm: 2px;
+  --radius: 4px;
+  --radius-pill: 999px;
+
+  /* ── Z-index layers ────────────────────────────────────────────────────── */
+  --z-base: 0;
+  --z-raised: 10;
+  --z-sticky: 50;
+  --z-header: 100;
+  --z-overlay: 500;
+  --z-modal: 1000;
+  --z-toast: 1100;
+  --z-skip: 2000;
+
+  /* ── Motion ────────────────────────────────────────────────────────────── */
+  --dur-fast: 150ms;
+  --dur: 250ms;
+  --dur-slow: 600ms;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  /* ── Layout helpers set by shell.css ───────────────────────────────────── */
+  --header-h: 64px;
+}
+
+/* ── Base layer (zero specificity) ───────────────────────────────────────── */
+:where(html) {
+  scroll-padding-top: calc(var(--header-h) + var(--space-4));
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+:where(body) {
+  background-color: var(--surface-0);
+  color: var(--text);
+  font-family: var(--font-serif);
+}
+
+/* Visible keyboard focus everywhere. Pages must not set outline:none without
+   a replacement. */
+:focus-visible {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+/* Skip link: first element in <body>, targets <main id="main">. */
+.skip-link {
+  position: absolute;
+  left: var(--space-4);
+  top: var(--space-2);
+  z-index: var(--z-skip);
+  padding: var(--space-3) var(--space-4);
+  min-height: var(--tap-min);
+  display: inline-flex;
+  align-items: center;
+  background: var(--gold);
+  color: var(--text-on-accent);
+  font: var(--fw-regular) var(--fs-ui) / 1 var(--font-mono);
+  letter-spacing: 0.06em;
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+.skip-link:focus,
+.skip-link:focus-visible {
+  transform: none;
+  outline-color: var(--paper);
+}
+
+/* Hidden visually, still read by screen readers. */
+.visually-hidden:not(:focus):not(:active) {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+/* Honour the OS "reduce motion" setting site-wide. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0.01ms;
+    --dur: 0.01ms;
+    --dur-slow: 0.01ms;
+  }
+  html,
+  html:focus-within {
+    scroll-behavior: auto !important;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}

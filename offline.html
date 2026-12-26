@@ -4,32 +4,66 @@
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/img/icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/img/icons/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.json">
 <meta name="description" content="You are offline. Pages saved on this device are still available.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0e0e0e">
 <title>Offline · Brian Temple</title>
+<link rel="stylesheet" href="/assets/css/tokens.css">
+<link rel="stylesheet" href="/assets/css/shell.css">
 <style>
+/* Fallback values after each var() keep this page readable even if the shared
+   CSS isn't in the offline cache. Web fonts aren't loaded here (CSP), so the
+   token font stacks fall back to Georgia / the system monospace. */
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%}
-body{background:#0e0e0e;color:#f5f2ec;font:17px/1.6 Georgia,"Times New Roman",serif;display:grid;place-items:center;padding:24px}
-main{max-width:34rem}
+body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:#0e0e0e;color:#f5f2ec;font:19px/1.6 var(--font-serif,Georgia,"Times New Roman",serif)}
+main{flex:1;display:grid;place-items:center;padding:var(--space-7,3rem) var(--gutter,1.25rem)}
+.offline{max-width:34rem}
 h1{font-weight:400;font-size:clamp(2rem,6vw,3rem);line-height:1.1;margin-bottom:1rem}
-p{color:#c9c4bb;margin-bottom:1.25rem}
-ul{list-style:none;display:flex;flex-wrap:wrap;gap:.75rem}
-a{display:inline-block;padding:.6rem 1rem;border:1px solid #b8933a;color:#f5f2ec;text-decoration:none;font-family:ui-monospace,Menlo,monospace;font-size:.9rem}
-a:hover,a:focus-visible{background:#b8933a;color:#0e0e0e;outline:none}
+p{color:var(--text,#d9d4ca);margin-bottom:1.25rem}
+.offline-links{list-style:none;display:flex;flex-wrap:wrap;gap:.75rem}
+.offline-links a{display:inline-flex;align-items:center;min-height:44px;padding:0 1rem;border:1px solid var(--border-ui,#8a7234);color:#f5f2ec;text-decoration:none;font-family:var(--font-mono,ui-monospace,Menlo,monospace);font-size:var(--fs-ui,.875rem)}
+.offline-links a:hover{background:#b8933a;border-color:#b8933a;color:#0e0e0e}
 </style>
 </head>
 <body>
-<main>
-  <h1>You're offline</h1>
-  <p>This page hasn't been saved on this device yet. These pages work without a connection:</p>
-  <ul>
-    <li><a href="/">Portfolio</a></li>
-    <li><a href="/career.html">Career</a></li>
-    <li><a href="/ai-security.html">Securing AI systems</a></li>
-    <li><a href="/tools/">Temple Tools</a></li>
-  </ul>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="site-wordmark" href="/">Brian Temple</a>
+    <nav class="site-nav" aria-label="Primary">
+      <ul class="site-nav__list">
+        <li class="site-nav__item--home"><a class="site-nav__link" href="/">Portfolio</a></li>
+        <li><a class="site-nav__link" href="/career.html">Career</a></li>
+        <li><a class="site-nav__link" href="/ai-security.html">AI Security</a></li>
+        <li><a class="site-nav__link" href="/tools/">Tools</a></li>
+        <li><a class="site-nav__link" href="/#game-section">Lab</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <div class="offline">
+    <h1>You're offline</h1>
+    <p>This page hasn't been saved on this device yet. These pages work without a connection:</p>
+    <ul class="offline-links">
+      <li><a href="/">Portfolio</a></li>
+      <li><a href="/career.html">Career</a></li>
+      <li><a href="/ai-security.html">Securing AI systems</a></li>
+      <li><a href="/tools/">Temple Tools</a></li>
+    </ul>
+  </div>
 </main>
+
+<footer class="site-footer">
+  <div class="site-footer__inner">
+    <p class="site-footer__legal">&copy; 2026 Brian Temple &nbsp;&middot;&nbsp; Towaco, New Jersey</p>
+  </div>
+</footer>
 </body>
 </html>

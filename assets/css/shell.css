@@ -1,0 +1,187 @@
+/* ============================================================================
+   shell.css — shared page shell: header/nav, footer, back link
+   ----------------------------------------------------------------------------
+   Requires tokens.css (link it first). No JavaScript needed.
+   Markup to paste: docs/design-system.md
+   Class names are prefixed (site-*, back-link) so page styles can't collide.
+   ========================================================================= */
+
+.site-container {
+  width: 100%;
+  max-width: calc(var(--content-max) + 2 * var(--gutter));
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+/* ── Header ──────────────────────────────────────────────────────────────── */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-header);
+  background: var(--ink);                 /* solid: never translucent */
+  border-bottom: 1px solid var(--border-subtle);
+}
+.site-header__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5);
+  min-height: var(--header-h);
+  max-width: calc(var(--content-max) + 2 * var(--gutter));
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.site-wordmark {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  font-weight: var(--fw-light);
+  letter-spacing: var(--ls-wordmark);
+  text-transform: uppercase;
+  color: var(--gold-light);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.site-wordmark:hover { color: var(--gold-bright); }
+
+.site-nav {
+  position: relative;
+  min-width: 0;                           /* lets the list scroll on mobile */
+}
+.site-nav__list {
+  display: flex;
+  flex-wrap: nowrap;                      /* one row, always */
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.site-nav__list > li { flex: none; margin: 0; padding: 0; }
+
+.site-nav__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  padding: 0 var(--space-3);
+  font-family: var(--font-mono);
+  font-size: var(--fs-ui);
+  font-weight: var(--fw-regular);
+  letter-spacing: var(--ls-label);
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--text-muted);
+  text-decoration: none;
+  transition: color var(--dur-fast) ease;
+}
+.site-nav__link:hover { color: var(--text-strong); }
+.site-nav__link[aria-current="page"] {
+  color: var(--gold-light);
+  box-shadow: inset 0 -2px 0 var(--gold);
+}
+.site-nav__link:focus-visible { outline-offset: -3px; }
+
+/* Mobile: the link row scrolls sideways inside the bar instead of wrapping.
+   A fade on the right edge hints that there is more. */
+@media (max-width: 720px) {
+  :root { --header-h: 56px; }
+  .site-header__inner { gap: var(--space-3); padding-inline: var(--space-4) 0; }
+  .site-wordmark { font-size: var(--fs-ui); letter-spacing: 0.14em; }
+  .site-nav { flex: 1 1 auto; }
+  .site-nav__list {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-right: var(--space-6);        /* last link clears the fade */
+  }
+  .site-nav__list::-webkit-scrollbar { display: none; }
+  .site-nav__list > li { scroll-snap-align: start; }
+  .site-nav__item--home { display: none; } /* the wordmark already links home */
+  .site-nav__link { font-size: var(--fs-label); letter-spacing: 0.08em; padding: 0 var(--space-2); }
+  .site-nav::after {
+    content: '';
+    position: absolute;
+    top: 0; right: 0; bottom: 0;
+    width: var(--space-6);
+    pointer-events: none;
+    background: linear-gradient(90deg, rgba(14, 14, 14, 0), var(--ink) 85%);
+  }
+}
+
+/* ── Footer ──────────────────────────────────────────────────────────────── */
+.site-footer {
+  border-top: 1px solid var(--border-subtle);
+  background: var(--ink);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  letter-spacing: 0.06em;
+  line-height: 1.6;
+}
+.site-footer__inner {
+  max-width: calc(var(--content-max) + 2 * var(--gutter));
+  margin-inline: auto;
+  padding: var(--space-7) var(--gutter);
+  display: grid;
+  gap: var(--space-4);
+  justify-items: center;
+  text-align: center;
+}
+.site-footer__nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.site-footer__nav a,
+.site-footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  padding: 0 var(--space-2);
+  color: var(--text-link);
+  text-decoration: underline;
+  text-decoration-color: var(--gold-a35);
+  text-underline-offset: 0.25em;
+}
+.site-footer a:hover { color: var(--gold-bright); text-decoration-color: currentColor; }
+.site-footer__nav a { text-transform: uppercase; letter-spacing: var(--ls-label); }
+.site-footer__note,
+.site-footer__legal { margin: 0; max-width: 60ch; }
+.site-footer__legal { color: var(--text-muted); }
+
+/* ── Back link (demo / game pages) ───────────────────────────────────────── */
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap-min);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--border-ui);
+  background: var(--ink);
+  color: var(--text-strong);
+  font-family: var(--font-mono);
+  font-size: var(--fs-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease, border-color var(--dur-fast) ease;
+}
+.back-link:hover { background: var(--gold); border-color: var(--gold); color: var(--text-on-accent); }
+/* Pinned to the top-left corner of a full-screen demo. */
+.back-link--fixed {
+  position: fixed;
+  top: max(var(--space-3), env(safe-area-inset-top));
+  left: max(var(--space-3), env(safe-area-inset-left));
+  z-index: var(--z-header);
+}
