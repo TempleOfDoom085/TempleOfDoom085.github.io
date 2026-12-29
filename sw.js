@@ -37,6 +37,7 @@ const PRECACHE_URLS = [
   '/ai-security.html',
   // Temple Tools: small, self-contained, meant to work offline
   '/tools/index.html',
+  '/tools/base.css',
   '/tools/tools.css',
   '/tools/tools.js',
   '/tools/llm-top10.html',

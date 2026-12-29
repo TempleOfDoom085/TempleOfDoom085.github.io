@@ -1,0 +1,94 @@
+/* Shared skeleton for the tool pages: nav bar, hero label and subtitle,
+   and panels. Linked BEFORE each page's own <style>, so a page can still
+   override any of it. Reads --c (accent), --c-mid and --border-c; pages
+   that name their accent (--green, --pink, ...) alias those in :root.
+   Not used by cracker.html or bluetooth-locator.html, which have their own
+   designs. */
+
+html {
+  scroll-behavior: smooth;
+}
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--head);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+nav {
+  align-items: center;
+  backdrop-filter: blur(12px);
+  background: rgba(10,10,12,0.92);
+  border-bottom: 1px solid var(--border-c);
+  display: flex;
+  justify-content: space-between;
+  padding: 1rem 2.5rem;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.nav-back {
+  color: var(--c);
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-decoration: none;
+  transition: opacity 0.2s;
+}
+.nav-back:hover {
+  opacity: 0.7;
+}
+.nav-center {
+  color: var(--text-faint);
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+.nav-right {
+  color: var(--c);
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.hero-label {
+  color: var(--c);
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.3em;
+  margin-bottom: 1.2rem;
+  text-transform: uppercase;
+}
+.hero-sub {
+  color: var(--text-dim);
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  letter-spacing: 0.15em;
+  margin-top: 1rem;
+}
+.panel {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  margin-bottom: 1.5rem;
+  overflow: hidden;
+  padding: 1.75rem;
+  position: relative;
+}
+.panel::before {
+  background: linear-gradient(90deg, transparent, var(--c-mid), transparent);
+  content: '';
+  height: 1px;
+  left: 0;
+  position: absolute;
+  right: 0;
+  top: 0;
+}
+.panel-title {
+  color: var(--text);
+  font-size: 1.1rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  margin-bottom: 1.25rem;
+  text-transform: uppercase;
+}
