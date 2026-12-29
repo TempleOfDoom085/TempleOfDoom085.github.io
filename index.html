@@ -690,6 +690,20 @@
         <span class="tool-card-cta">Start Race →</span>
       </a>
 
+      <a href="tools/bluetooth-locator.html" class="cyber-tool-card tool-cyan">
+        <div class="tool-card-glow"></div>
+        <div class="tool-card-icon">📡</div>
+        <div class="tool-card-label">22</div>
+        <div class="tool-card-name">Bluetooth Device Locator</div>
+        <div class="tool-card-desc">Find a lost Bluetooth device by walking toward it — radar/sonar HUD, live RSSI signal meter, Hunt Mode with realistic distance estimates, and audio hot/cold cues via the Web Bluetooth API.</div>
+        <div class="tool-card-tags">
+          <span class="ptag" style="border-color:rgba(0,200,255,0.3);color:rgba(0,200,255,0.7)">Web Bluetooth</span>
+          <span class="ptag" style="border-color:rgba(0,200,255,0.3);color:rgba(0,200,255,0.7)">RSSI</span>
+          <span class="ptag" style="border-color:rgba(0,200,255,0.3);color:rgba(0,200,255,0.7)">Hunt Mode</span>
+        </div>
+        <span class="tool-card-cta">Launch Tool →</span>
+      </a>
+
     </div>
 
     <div style="text-align:center;margin-top:2.5rem">
@@ -951,7 +965,37 @@
   <!-- PATCH NOTES TAB -->
   <div id="tab-patches" class="tab-content">
 
-    <div class="patch-version">
+        <div class="patch-version">
+      <div class="patch-header" onclick="togglePatch(this)">
+        <span class="patch-version-tag">v19.1</span>
+        <span class="patch-version-name">Site Polish — Favicon, Shared Styles, Consistency</span>
+        <span class="patch-date">December 2026</span>
+        <span class="patch-status live">LIVE</span>
+        <span class="patch-toggle">▼</span>
+      </div>
+      <div class="patch-body open">
+        <div class="patch-category">Site</div>
+        <ul class="patch-list">
+          <li>Site-wide favicon on every page — browser tabs no longer show a blank icon</li>
+          <li>Bluetooth Device Locator added to the homepage tools grid</li>
+          <li>Knights Templar gets a ← Portfolio link in its top bar, and its version reads v19.0 everywhere (the tab said v8.0, the launch cards V10.0)</li>
+          <li>Cinematic Engine cards describe the deep-field renderer instead of the retired fluid-ink demo</li>
+          <li>Patch notes: only the latest two releases open by default</li>
+        </ul>
+        <div class="patch-category">Security</div>
+        <ul class="patch-list">
+          <li>Content-Security-Policy frame-src narrowed to this site on every page except the Threat Globe, the only page that embeds a player</li>
+        </ul>
+        <div class="patch-category">Under the Hood</div>
+        <ul class="patch-list">
+          <li>Homepage card colours come from a CSS accent-theme system instead of inline styles; every hover effect is pure CSS instead of JavaScript</li>
+          <li>New shared tools/base.css for the nav, hero and panel styles the tool pages each repeated</li>
+          <li>Verified as pure refactors: the computed style of every element is identical before and after</li>
+        </ul>
+      </div>
+    </div>
+
+<div class="patch-version">
       <div class="patch-header" onclick="togglePatch(this)">
         <span class="patch-version-tag">v19.0</span>
         <span class="patch-version-name">Cathedral Sound</span>
@@ -986,7 +1030,7 @@
         <span class="patch-version-tag">v18.0</span>
         <span class="patch-version-name">The Ember Vaults</span>
         <span class="patch-date">October 2026</span>
-        <span class="patch-status">PREVIOUS</span>
+        <span class="patch-status prev">PREVIOUS</span>
         <span class="patch-toggle">▶</span>
       </div>
       <div class="patch-body">
@@ -1032,10 +1076,10 @@
         <span class="patch-version-tag">v17.0</span>
         <span class="patch-version-name">Masterwork</span>
         <span class="patch-date">October 2026</span>
-        <span class="patch-status live">LIVE</span>
-        <span class="patch-toggle">▼</span>
+        <span class="patch-status prev">PREVIOUS</span>
+        <span class="patch-toggle">▶</span>
       </div>
-      <div class="patch-body open">
+      <div class="patch-body">
         <div class="patch-category">Image Quality</div>
         <ul class="patch-list">
           <li><strong>Temporal anti-aliasing</strong> — every frame is rendered from a slightly shifted viewpoint and blended over time, so edges, railings and chainmail hold steady instead of crawling, and the volumetric fog and ambient occlusion lose their grain</li>
@@ -1069,10 +1113,10 @@
         <span class="patch-version-tag">v16.0</span>
         <span class="patch-version-name">For Every Player</span>
         <span class="patch-date">October 2026</span>
-        <span class="patch-status live">LIVE</span>
-        <span class="patch-toggle">▼</span>
+        <span class="patch-status prev">PREVIOUS</span>
+        <span class="patch-toggle">▶</span>
       </div>
-      <div class="patch-body open">
+      <div class="patch-body">
         <div class="patch-category">Settings</div>
         <ul class="patch-list">
           <li><strong>⚙ Settings menu</strong> (top bar, or F10) — every choice is remembered between visits</li>
@@ -1100,10 +1144,10 @@
         <span class="patch-version-tag">v15.0</span>
         <span class="patch-version-name">Legend</span>
         <span class="patch-date">October 2026</span>
-        <span class="patch-status live">LIVE</span>
-        <span class="patch-toggle">▼</span>
+        <span class="patch-status prev">PREVIOUS</span>
+        <span class="patch-toggle">▶</span>
       </div>
-      <div class="patch-body open">
+      <div class="patch-body">
         <div class="patch-category">Cinematics</div>
         <ul class="patch-list">
           <li><strong>Opening</strong> — a storm-lit flyover of the whole fortress: lightning over the battlements, the Necromancer's green light rising from the crypt, the title card, and a dive through the chapel doors into the game (plays once; 🎬 in the top bar replays it)</li>
@@ -1130,10 +1174,10 @@
         <span class="patch-version-tag">v14.0</span>
         <span class="patch-version-name">The Sunken Crypt &amp; the Necromancer Unbound</span>
         <span class="patch-date">October 2026</span>
-        <span class="patch-status live">LIVE</span>
-        <span class="patch-toggle">▼</span>
+        <span class="patch-status prev">PREVIOUS</span>
+        <span class="patch-toggle">▶</span>
       </div>
-      <div class="patch-body open">
+      <div class="patch-body">
         <div class="patch-category">New Wing — The Sunken Crypt</div>
         <ul class="patch-list">
           <li>A flooded stair beneath the Forgotten Catacombs leads to three new rooms: the <strong>Flooded Stair</strong>, the <strong>Drowned Ossuary</strong> and the <strong>Sunken Sanctum</strong></li>
@@ -1161,10 +1205,10 @@
         <span class="patch-version-tag">v13.0</span>
         <span class="patch-version-name">Free Roam</span>
         <span class="patch-date">October 2026</span>
-        <span class="patch-status live">LIVE</span>
-        <span class="patch-toggle">▼</span>
+        <span class="patch-status prev">PREVIOUS</span>
+        <span class="patch-toggle">▶</span>
       </div>
-      <div class="patch-body open">
+      <div class="patch-body">
         <div class="patch-category">Walk the Fortress</div>
         <ul class="patch-list">
           <li>Move the knight yourself — WASD or arrow keys (Shift to run), a gamepad's left stick, or tap/click the floor to walk there</li>
@@ -1193,10 +1237,10 @@
         <span class="patch-version-tag">v12.0</span>
         <span class="patch-version-name">Cathedral of Light</span>
         <span class="patch-date">October 2026</span>
-        <span class="patch-status live">LIVE</span>
-        <span class="patch-toggle">▼</span>
+        <span class="patch-status prev">PREVIOUS</span>
+        <span class="patch-toggle">▶</span>
       </div>
-      <div class="patch-body open">
+      <div class="patch-body">
         <div class="patch-category">New "Ultra" Cinematic Renderer</div>
         <ul class="patch-list">
           <li>Volumetric lighting — a ray-marched fog of drifting mist that every torch glows through, lit by the moon and sun <em>through their shadow maps</em>, so arches, pillars and windows cut real shafts of light into the air</li>
@@ -1229,10 +1273,10 @@
         <span class="patch-version-tag">v11.0</span>
         <span class="patch-version-name">The Living Fortress</span>
         <span class="patch-date">October 2026</span>
-        <span class="patch-status live">LIVE</span>
-        <span class="patch-toggle">▼</span>
+        <span class="patch-status prev">PREVIOUS</span>
+        <span class="patch-toggle">▶</span>
       </div>
-      <div class="patch-body open">
+      <div class="patch-body">
         <div class="patch-category">Play Inside the World</div>
         <ul class="patch-list">
           <li>Glowing exit sigils mark every passage — hover one to see where it leads (or "Unexplored"), click it and the knight strides out of the room and walks in through the next</li>
@@ -1256,10 +1300,10 @@
         <span class="patch-version-tag">v10.0</span>
         <span class="patch-version-name">Into the Third Dimension</span>
         <span class="patch-date">October 2026</span>
-        <span class="patch-status live">LIVE</span>
-        <span class="patch-toggle">▼</span>
+        <span class="patch-status prev">PREVIOUS</span>
+        <span class="patch-toggle">▶</span>
       </div>
-      <div class="patch-body open">
+      <div class="patch-body">
         <div class="patch-category">Real-Time 3D Renderer</div>
         <ul class="patch-list">
           <li>Every one of the 17 rooms rebuilt as a real-time 3D set (three.js / WebGL) — pointed vaults, clustered gothic pillars, stained glass, banners, bone piles and set dressing unique to each room</li>
@@ -1285,13 +1329,65 @@
 
     <div class="patch-version">
       <div class="patch-header" onclick="togglePatch(this)">
+        <span class="patch-version-tag">v13.2</span>
+        <span class="patch-version-name">Cranium AI &amp; Site Overhaul</span>
+        <span class="patch-date">September 2026</span>
+        <span class="patch-status prev">PREVIOUS</span>
+        <span class="patch-toggle">▶</span>
+      </div>
+      <div class="patch-body">
+        <div class="patch-category">Content</div>
+        <ul class="patch-list">
+          <li>New role — AI Security Advisor at Cranium AI, across experience, career timeline, hero, about and contact</li>
+          <li>New "AI Security &amp; Governance" branch in the skill tree</li>
+        </ul>
+        <div class="patch-category">Security</div>
+        <ul class="patch-list">
+          <li>Content-Security-Policy on every page, with an explicit script allowlist</li>
+          <li>CVE Search: reference links allowlist http/https, blocking javascript: and data: URLs from NVD data</li>
+          <li>rel="noopener noreferrer" on every link that opens a new tab</li>
+        </ul>
+        <div class="patch-category">SEO, Sharing &amp; Accessibility</div>
+        <ul class="patch-list">
+          <li>Social share image and per-page description, canonical, Open Graph and Twitter tags</li>
+          <li>prefers-reduced-motion honoured site-wide; skip-to-content link and a &lt;main&gt; landmark</li>
+          <li>Service worker fixed (its precache list had 404s, so it never installed); 404 page, robots.txt and sitemap added</li>
+        </ul>
+        <div class="patch-category">Cinematic Engine → Deep-Field Renderer</div>
+        <ul class="patch-list">
+          <li>Rebuilt as a physically-grounded telescope image: real star-count statistics, blackbody colour, Moffat PSF, and an Hα/OIII emission nebula carved by dust lanes</li>
+          <li>Adaptive quality, delta-time animation and WebGL context-loss recovery</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="patch-version">
+      <div class="patch-header" onclick="togglePatch(this)">
+        <span class="patch-version-tag">v13.1</span>
+        <span class="patch-version-name">Bluetooth Device Locator — Tool 22</span>
+        <span class="patch-date">August 2026</span>
+        <span class="patch-status prev">PREVIOUS</span>
+        <span class="patch-toggle">▶</span>
+      </div>
+      <div class="patch-body">
+        <div class="patch-category">New Tool</div>
+        <ul class="patch-list">
+          <li>Find a lost Bluetooth device by walking toward it — live RSSI proximity gauge, distance estimate, trend chart and hot/cold audio cues</li>
+          <li>Sonar-style radar HUD and full-screen Hunt Mode with WARMER/COLDER feedback and a direction arrow learned from compass heading vs. signal</li>
+          <li>Indoor-calibrated distance model, and an accurate explanation of Apple's Web Bluetooth restriction for iPhone and iPad</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="patch-version">
+      <div class="patch-header" onclick="togglePatch(this)">
         <span class="patch-version-tag">v13.0</span>
         <span class="patch-version-name">REALM — Open World 3D Game</span>
         <span class="patch-date">April 2026</span>
-        <span class="patch-status live">LIVE</span>
-        <span class="patch-toggle">▼</span>
+        <span class="patch-status prev">PREVIOUS</span>
+        <span class="patch-toggle">▶</span>
       </div>
-      <div class="patch-body open">
+      <div class="patch-body">
         <div class="patch-category">New — REALM: Open World (Three.js)</div>
         <ul class="patch-list">
           <li>Full open-world 3D game built in a single HTML file — no bundler, no backend, no assets — Three.js 0.158 via ES module importmap</li>
@@ -1355,10 +1451,10 @@
         <span class="patch-version-tag">v12.0</span>
         <span class="patch-version-name">Three New Projects — Live Feed, Cracker Race, Attack Viz</span>
         <span class="patch-date">April 2026</span>
-        <span class="patch-status live">LIVE</span>
-        <span class="patch-toggle">▼</span>
+        <span class="patch-status prev">PREVIOUS</span>
+        <span class="patch-toggle">▶</span>
       </div>
-      <div class="patch-body open">
+      <div class="patch-body">
         <div class="patch-category">New — Live Hacker Feed</div>
         <ul class="patch-list">
           <li>Real-time GitHub activity stream styled as a security ops console — commits, pushes, creates, stars, forks all parsed and displayed</li>
@@ -1392,10 +1488,10 @@
         <span class="patch-version-tag">v11.0</span>
         <span class="patch-version-name">Tools Expansion &amp; Contact Upgrade</span>
         <span class="patch-date">April 2026</span>
-        <span class="patch-status live">LIVE</span>
-        <span class="patch-toggle">▼</span>
+        <span class="patch-status prev">PREVIOUS</span>
+        <span class="patch-toggle">▶</span>
       </div>
-      <div class="patch-body open">
+      <div class="patch-body">
         <div class="patch-category">Portfolio — Tools Hub</div>
         <ul class="patch-list">
           <li>Main page tools grid expanded from 17 to 20 — Pentest Checklist, DNS Propagation Checker, and HTTP Request Builder now visible on the home page</li>
@@ -1421,10 +1517,10 @@
         <span class="patch-version-tag">v10.0</span>
         <span class="patch-version-name">Site Overhaul — Phase 2</span>
         <span class="patch-date">March 2026</span>
-        <span class="patch-status live">LIVE</span>
-        <span class="patch-toggle">▼</span>
+        <span class="patch-status prev">PREVIOUS</span>
+        <span class="patch-toggle">▶</span>
       </div>
-      <div class="patch-body open">
+      <div class="patch-body">
         <div class="patch-category">Portfolio — Secret Terminal</div>
         <ul class="patch-list">
           <li>Press ` (backtick) anywhere on the site to open a fully interactive terminal</li>
@@ -1459,8 +1555,8 @@
         <span class="patch-version-tag">v9.1</span>
         <span class="patch-version-name">Site Overhaul — Phase 1</span>
         <span class="patch-date">March 2026</span>
-        <span class="patch-status live">LIVE</span>
-        <span class="patch-toggle">▼</span>
+        <span class="patch-status prev">PREVIOUS</span>
+        <span class="patch-toggle">▶</span>
       </div>
       <div class="patch-body">
         <div class="patch-category">Version Bump</div>
@@ -1486,10 +1582,10 @@
         <span class="patch-version-tag">v9.0</span>
         <span class="patch-version-name">Dark Citadel — Visual Overhaul</span>
         <span class="patch-date">March 2026</span>
-        <span class="patch-status live">LIVE</span>
-        <span class="patch-toggle">▼</span>
+        <span class="patch-status prev">PREVIOUS</span>
+        <span class="patch-toggle">▶</span>
       </div>
-      <div class="patch-body open">
+      <div class="patch-body">
         <div class="patch-category">Game — Dark Souls Aesthetic UI</div>
         <ul class="patch-list">
           <li>HP bar rebuilt as a Dark Souls-style soul bar — parallelogram clip-path shape with etched tick marks and gold glow border</li>
@@ -1535,10 +1631,10 @@
         <span class="patch-version-tag">v7.0</span>
         <span class="patch-version-name">The Living Fortress</span>
         <span class="patch-date">March 2026</span>
-        <span class="patch-status live">LIVE</span>
-        <span class="patch-toggle">▼</span>
+        <span class="patch-status prev">PREVIOUS</span>
+        <span class="patch-toggle">▶</span>
       </div>
-      <div class="patch-body open">
+      <div class="patch-body">
         <div class="patch-category">3-Phase Boss Fight</div>
         <ul class="patch-list">
           <li>The Necromancer fight is now a cinematic 3-phase battle with unique mechanics in each phase</li>
@@ -1582,8 +1678,8 @@
         <span class="patch-version-tag">v6.2</span>
         <span class="patch-version-name">Equipment System & RPG Combat</span>
         <span class="patch-date">March 2026</span>
-        <span class="patch-status prev">PREV</span>
-        <span class="patch-toggle">▼</span>
+        <span class="patch-status prev">PREVIOUS</span>
+        <span class="patch-toggle">▶</span>
       </div>
       <div class="patch-body">
         <div class="patch-category">Relic Equipment System</div>
@@ -1628,8 +1724,8 @@
         <span class="patch-version-tag">v6.1</span>
         <span class="patch-version-name">Quest System & Character Overhaul</span>
         <span class="patch-date">March 2026</span>
-        <span class="patch-status prev">PREV</span>
-        <span class="patch-toggle">▼</span>
+        <span class="patch-status prev">PREVIOUS</span>
+        <span class="patch-toggle">▶</span>
       </div>
       <div class="patch-body">
         <div class="patch-category">NPC Quest System</div>
@@ -1679,8 +1775,8 @@
         <span class="patch-version-tag">v6.0</span>
         <span class="patch-version-name">Photorealistic Texture Engine</span>
         <span class="patch-date">March 2026</span>
-        <span class="patch-status prev">PREV</span>
-        <span class="patch-toggle">▼</span>
+        <span class="patch-status prev">PREVIOUS</span>
+        <span class="patch-toggle">▶</span>
       </div>
       <div class="patch-body">
         <div class="patch-category">Hybrid Image Engine</div>
