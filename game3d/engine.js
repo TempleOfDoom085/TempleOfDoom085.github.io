@@ -453,6 +453,12 @@
     get busy() { return !!this.anim; }
     update(dt) {
       const R = this.R, P0 = this.pose;
+      if (this.ragdoll) {   // physics owns the pose (game3d/physics.js); fade the body out once it has settled
+        const D = this.ragdoll; D.t += dt; this.dissolve = clamp((D.t - 1.5) / 0.8, 0, 1);
+        if (this.dissolve > 0 && this.dissolve < 1 && Math.random() < 0.6) burst(R.smoke ? 'ember' : 'smoke', R.hips.getWorldPosition(V()), 2, R.smoke || '#8a8478', 0.6);
+        if (D.t > 0.4) this.alive = false;
+        this.updateMats(dt); return;
+      }
       // Reset to rest pose
       ['armR', 'foreR', 'armL', 'foreL', 'legL', 'legR', 'torso', 'neck', 'shinL', 'shinR'].forEach(k => {
         if (!R[k]) return; const p = P0[k] || [0, 0, 0]; R[k].rotation.set(p[0], p[1], p[2]);
@@ -629,7 +635,10 @@
       this.rot += shortAngle(this.rot, this.facing) * Math.min(1, dt * 6);
       R.root.rotation.y = this.rot;
       R.root.position.copy(this.home).add(this.offset);
-      // Hit flash + dissolve
+      this.updateMats(dt);
+    }
+    // Hit flash + dissolve
+    updateMats(dt) {
       this.flash = Math.max(0, this.flash - dt * 3);
       this.mats.forEach(m => {
         if (this.flash > 0) { m.emissive.setRGB(1, 0.18, 0.08); m.emissiveIntensity = this.flash * this.flash * 0.55; }
@@ -762,6 +771,7 @@
     const buckets = new Map();
     root.traverse(o => {
       if (!o.isMesh || o.isInstancedMesh || o.children.length) return;
+      for (let p = o; p && p !== root; p = p.parent) if (p.userData.phys) return;   // movable: game3d/physics.js
       const m = o.material, g = o.geometry;
       if (!m || Array.isArray(m) || !m.isMeshStandardMaterial || m.transparent) return;
       if (o.userData.sway || !g.attributes.uv || !g.attributes.normal || g.attributes.color) return;
@@ -1030,11 +1040,12 @@
       if (won && enemy) {
         const e = enemy;
         enqueue(() => {
-          e.play('die', e.type === 'necromancer' ? 2.4 : 1.7, () => {
+          const limp = e.ragdoll || (E.onSlain && E.onSlain(e));
+          if (!limp) e.play('die', e.type === 'necromancer' ? 2.4 : 1.7, () => {
             burst('smoke', e.R.root.position.clone().add(V(0, 0.6, 0)), 60, e.type === 'necromancer' ? '#4dff5a' : '#9a9080', 1.4);
             if (e.type === 'necromancer') { burst('holy', e.R.root.position.clone().add(V(0, 1.4, 0)), 200, '#ffe6a0', 6); post.flash = 1.4; post.flashCol.set('#fff0c0'); cam.shake = 0.5; }
           });
-          setTimeout(() => { if (enemy === e) despawnEnemy(); }, 2600);
+          setTimeout(() => { if (enemy === e) despawnEnemy(); }, limp ? 3000 : 2600);
         }, 0.2);
         cam.hold = e.type === 'necromancer' ? 3.4 : 2.6;
       } else if (enemy) despawnEnemy();
@@ -1073,7 +1084,7 @@
   }
 
   // ── Camera ─────────────────────────────────────────────────────────────────
-  const tmpPos = V(), tmpLook = V(), track = V(), trackT = V();
+  const fallen = V(), tmpPos = V(), tmpLook = V(), track = V(), trackT = V();
   function updateCamera(dt) {
     // The game rewrites the combat art box when a fight starts; never lose the canvas to it.
     if (!canvas.parentElement) moveToCombatView(!!(STATE.inCombat && combatHost && !E.pending));
@@ -1109,6 +1120,7 @@
       const big = enemy && (enemy.kind === 'necromancer' || enemy.kind === 'warden') ? 1 : 0;
       const cp = mid.clone().addScaledVector(side, 2.8 + dist * 0.6 + big * 1.8).add(V(0, 1.4 + big * 0.5, 0)).addScaledVector(axis, -0.4);
       const cl = mid.clone().add(V(0, 1.2 + big * 0.55, 0));
+      if (enemy && enemy.ragdoll) cl.lerp(enemy.R.hips.getWorldPosition(fallen), 0.45 * Math.min(1, enemy.ragdoll.t * 1.5));   // follow the body down
       const k = ease(cam.combat);
       tmpPos.lerp(cp, k); tmpLook.lerp(cl, k);
     }
