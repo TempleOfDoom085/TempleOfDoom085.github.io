@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; worker-src 'self' blob:; frame-src 'self'; connect-src 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta name="description" content="An interactive assessment checklist for the OWASP Top 10 for LLM Applications (2025): prompt injection, excessive agency, system prompt leakage and more.">
 <link rel="canonical" href="https://templeofdoom085.github.io/tools/llm-top10.html">
 <meta property="og:type" content="website">
@@ -21,6 +22,7 @@
 <meta name="twitter:image" content="https://templeofdoom085.github.io/img/og-image.jpg">
 <title>OWASP LLM Top 10 Checklist — Temple Tools</title>
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 :root {
@@ -42,19 +44,14 @@ nav {
   border-bottom: 1px solid var(--border-c);
 }
 .nav-back { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.12em; color: var(--c); text-decoration: none; }
-.nav-back:hover { opacity: 0.7; }
-.nav-center { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.3em; color: var(--text-faint); text-transform: uppercase; }
-.nav-right { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.2em; color: var(--c); text-transform: uppercase; }
 
 .hero { padding: 4.5rem 2.5rem 3.5rem; text-align: center; border-bottom: 1px solid var(--border-c); position: relative; overflow: hidden; }
 .hero::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 0%, rgba(176,106,255,0.12), transparent 65%); pointer-events: none; }
-.hero-label { font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.3em; color: var(--c); text-transform: uppercase; margin-bottom: 1.2rem; }
 .hero-title { font-size: clamp(2.2rem, 5.5vw, 4.4rem); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; line-height: 1; text-shadow: 0 0 40px rgba(176,106,255,0.35); }
 .hero-sub { font-family: var(--mono); font-size: 0.8rem; letter-spacing: 0.12em; color: var(--text-dim); margin-top: 1rem; }
 
 .main { max-width: 920px; margin: 0 auto; padding: 3rem 1.5rem 5rem; }
 .panel { background: var(--bg2); border: 1px solid var(--border); padding: 1.5rem 1.75rem; margin-bottom: 1.5rem; position: relative; overflow: hidden; }
-.panel::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--c-mid), transparent); }
 .section-label { font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.3em; color: var(--c); text-transform: uppercase; margin-bottom: 0.75rem; }
 .intro { font-size: 0.92rem; color: var(--text-dim); }
 .intro a { color: var(--c); }

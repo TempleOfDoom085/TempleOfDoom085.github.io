@@ -2,8 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; worker-src 'self' blob:; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com; connect-src 'self' https:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; worker-src 'self' blob:; frame-src 'self'; connect-src 'self' https:">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta name="description" content="24 client-side security tools - hash analysis, OSINT, JWT decoding, CIDR maths, header grading and CVE search. Zero server, zero tracking.">
 <link rel="canonical" href="https://templeofdoom085.github.io/tools/">
 <meta property="og:type" content="website">
@@ -28,6 +29,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <title>Temple Tools — Security Toolkit</title>
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 :root {
@@ -40,8 +42,6 @@
   --green: #00ff88; --cyan: #00c8ff; --red: #ff4d4d; --purple: #b06aff;
   --orange: #ff7722; --teal: #00d4aa; --lime: #c8ff00; --pink: #ff4da6;
 }
-html { scroll-behavior: smooth; }
-body { font-family: var(--head); background: var(--bg); color: var(--text); overflow-x: hidden; min-height: 100vh; }
 
 /* Matrix rain canvas */
 #matrix-rain { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; opacity: 0.07; }
@@ -55,9 +55,8 @@ nav {
   border-bottom: 1px solid rgba(0,212,255,0.15);
 }
 .nav-back { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.12em; color: var(--accent); text-decoration: none; transition: opacity 0.2s; }
-.nav-back:hover { opacity: 0.7; }
 .nav-center { font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.4em; color: var(--text-faint); text-transform: uppercase; }
-.nav-right { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.2em; color: var(--text-faint); }
+.nav-right { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.2em; color: var(--text-faint); text-transform: none; }
 
 /* HERO */
 .hero { position: relative; overflow: hidden; padding: 6rem 2.5rem 5rem; text-align: center; border-bottom: 1px solid rgba(0,212,255,0.12); }
@@ -614,9 +613,7 @@ html { font-size: 18px; }
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js')
-      .then(reg => console.log('SW registered:', reg.scope))
-      .catch(err => console.log('SW failed:', err));
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
   });
 }
 </script>
