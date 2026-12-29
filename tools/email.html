@@ -2,9 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; worker-src 'self' blob:; frame-src 'self'; connect-src 'self' https:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; worker-src 'self' blob:; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com; connect-src 'self' https:">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta name="description" content="Email OSINT - breach exposure, disposable domain detection and investigation pivots. Runs entirely in your browser.">
 <link rel="canonical" href="https://templeofdoom085.github.io/tools/email.html">
 <meta property="og:type" content="website">
@@ -22,8 +21,8 @@
 <meta name="twitter:image" content="https://templeofdoom085.github.io/img/og-image.jpg">
 <title>Email OSINT — Temple Tools</title>
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/css/tools.css">
 <style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 :root {
   --bg: #0a0a0c; --bg2: #0d0d10; --bg3: #111116;
   --pink: #ff4da6; --pink-dim: rgba(255,77,166,0.12); --pink-mid: rgba(255,77,166,0.35);
@@ -32,12 +31,26 @@
   --border: rgba(255,255,255,0.06); --border-pink: rgba(255,77,166,0.22);
   --mono: 'Share Tech Mono', monospace; --head: 'Rajdhani', sans-serif;
   --red: #ff4d4d; --orange: #ff8800; --yellow: #ffcc00; --green: #00ff88; --cyan: #00c8ff;
-  --c: var(--pink); --c-dim: var(--pink-dim); --c-mid: var(--pink-mid); --border-c: var(--border-pink);
 }
+html { scroll-behavior: smooth; }
+body { font-family: var(--head); background: var(--bg); color: var(--text); overflow-x: hidden; min-height: 100vh; }
+
+nav {
+  position: sticky; top: 0; z-index: 100;
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 1rem 2.5rem;
+  background: rgba(10,10,12,0.92); backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border-pink);
+}
+.nav-back { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.12em; color: var(--pink); text-decoration: none; transition: opacity 0.2s; }
+.nav-back:hover { opacity: 0.7; }
+.nav-center { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.3em; color: var(--text-faint); text-transform: uppercase; }
+.nav-right { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.2em; color: var(--pink); text-transform: uppercase; }
 
 .hero { position: relative; overflow: hidden; padding: 5rem 2.5rem 4rem; text-align: center; border-bottom: 1px solid var(--border-pink); }
 .hero-canvas { position: absolute; inset: 0; opacity: 0.15; }
 .hero-content { position: relative; z-index: 1; }
+.hero-label { font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.3em; color: var(--pink); text-transform: uppercase; margin-bottom: 1.2rem; }
 .hero-title {
   font-size: clamp(2.4rem, 5.5vw, 4.5rem); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; line-height: 1;
   text-shadow: 0 0 40px rgba(255,77,166,0.4); animation: glitch 4.5s infinite;
@@ -48,10 +61,13 @@
   93% { text-shadow: 2px 0 rgba(255,77,166,0.9), -2px 0 rgba(255,77,166,0.4); transform: skewX(0.5deg); }
   94% { text-shadow: 0 0 40px rgba(255,77,166,0.4); transform: none; }
 }
+.hero-sub { font-family: var(--mono); font-size: 0.8rem; letter-spacing: 0.15em; color: var(--text-dim); margin-top: 1rem; }
 
 .main { max-width: 900px; margin: 0 auto; padding: 3rem 1.5rem 5rem; }
 .section-label { font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.3em; color: var(--pink); text-transform: uppercase; margin-bottom: 0.75rem; }
 
+.panel { background: var(--bg2); border: 1px solid var(--border); padding: 1.75rem; margin-bottom: 1.5rem; position: relative; overflow: hidden; }
+.panel::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--pink-mid), transparent); }
 .panel-title { font-size: 1.1rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 1.25rem; color: var(--text); display: flex; align-items: center; gap: 0.75rem; }
 
 /* INPUT */
@@ -160,12 +176,11 @@ footer a { color: var(--pink); text-decoration: none; }
   .nav-center { display: none; }
 }
 
-/* ── GOLD CURSOR ── */
 
-/* ── REDUCED MOTION ──────────────────────────────────────────────────────────
-   Honours the OS "reduce motion" setting: stops the ambient animation and the
-   custom cursor, and gives the native pointer back. */
+html { font-size: 18px; }
+
 </style>
+<link rel="stylesheet" href="tools.css">
 </head>
 <body>
 
@@ -257,6 +272,7 @@ footer a { color: var(--pink); text-decoration: none; }
 
 <div class="toast" id="toast"></div>
 
+<script src="../assets/js/escape.js"></script>
 <script>
 // ── HERO CANVAS ─────────────────────────────────────────────────
 (function(){
@@ -359,9 +375,9 @@ async function runScan() {
 
   document.getElementById('valGrid').innerHTML = cards.map(c => `
     <div class="val-card ${c.cls}">
-      <div class="val-label">${c.label}</div>
-      <div class="val-val">${c.val}</div>
-      ${c.note ? `<div style="font-family:var(--mono);font-size:0.58rem;color:var(--orange);margin-top:0.2rem">${c.note}</div>` : ''}
+      <div class="val-label">${esc(c.label)}</div>
+      <div class="val-val">${esc(c.val)}</div>
+      ${c.note ? `<div style="font-family:var(--mono);font-size:0.58rem;color:var(--orange);margin-top:0.2rem">${esc(c.note)}</div>` : ''}
     </div>`).join('');
 
   // ── 2: DOMAIN INTEL ───────────────────────────────────────────
@@ -378,10 +394,18 @@ async function runScan() {
 
   document.getElementById('dnsSpinner').style.display = 'none';
 
+  // A lookup that errored (network/HTTP failure or SERVFAIL etc.) is "unknown", not "record absent".
+  // NXDOMAIN (Status 3) is a real negative answer.
+  const lookupFailed = d => !d || (d.Status !== 0 && d.Status !== 3);
+  const mxFailed = lookupFailed(mxData), aFailed = lookupFailed(aData);
+  const txtFailed = lookupFailed(txtData), dmarcFailed = lookupFailed(dmarcData);
+  lastResult.dns.lookupFailed = [mxFailed && 'MX', aFailed && 'A', txtFailed && 'SPF', dmarcFailed && 'DMARC'].filter(Boolean);
+  const failHtml = what => `<div class="dns-missing" style="color:var(--orange);background:rgba(255,136,0,0.05);border-color:rgba(255,136,0,0.25)">⚠ ${what} lookup failed — could not query DNS. Result unknown (not scored).</div>`;
+
   // Process MX
   const mxRecords = mxData?.Answer?.filter(r => r.type === 15) || [];
   lastResult.dns.mx = mxRecords.map(r => r.data);
-  if (mxRecords.length === 0) lastResult.riskFactors.push({ text: 'No MX records', pts: 10 });
+  if (!mxFailed && mxRecords.length === 0) lastResult.riskFactors.push({ text: 'No MX records', pts: 10 });
 
   // Process A
   const aRecords = aData?.Answer?.filter(r => r.type === 1) || [];
@@ -391,20 +415,22 @@ async function runScan() {
   const txtRecords = txtData?.Answer?.filter(r => r.type === 16) || [];
   const spfRecord = txtRecords.find(r => r.data.includes('v=spf1'));
   lastResult.dns.spf = spfRecord ? spfRecord.data : null;
-  if (!spfRecord) lastResult.riskFactors.push({ text: 'No SPF record', pts: 15 });
+  if (!txtFailed && !spfRecord) lastResult.riskFactors.push({ text: 'No SPF record', pts: 15 });
 
   // Process DMARC
   const dmarcRecords = dmarcData?.Answer?.filter(r => r.type === 16) || [];
   const dmarcRecord = dmarcRecords.find(r => r.data.includes('v=DMARC1'));
   lastResult.dns.dmarc = dmarcRecord ? dmarcRecord.data : null;
-  if (!dmarcRecord) lastResult.riskFactors.push({ text: 'No DMARC record', pts: 15 });
+  if (!dmarcFailed && !dmarcRecord) lastResult.riskFactors.push({ text: 'No DMARC record', pts: 15 });
 
   // Render DNS
   let dnsHtml = '';
 
   dnsHtml += `<div class="dns-section"><div class="dns-type-label">MX Records (Mail Servers)</div>`;
   if (mxRecords.length > 0) {
-    dnsHtml += mxRecords.map(r => `<div class="dns-rec">${r.data}</div>`).join('');
+    dnsHtml += mxRecords.map(r => `<div class="dns-rec">${esc(r.data)}</div>`).join('');
+  } else if (mxFailed) {
+    dnsHtml += failHtml('MX');
   } else {
     dnsHtml += `<div class="dns-missing">⚠ No MX records — this domain may not accept email</div>`;
   }
@@ -412,7 +438,9 @@ async function runScan() {
 
   dnsHtml += `<div class="dns-section"><div class="dns-type-label">SPF Record (Sender Policy)</div>`;
   if (spfRecord) {
-    dnsHtml += `<div class="dns-rec" style="color:var(--green)">${spfRecord.data.replace(/"/g,'')}</div>`;
+    dnsHtml += `<div class="dns-rec" style="color:var(--green)">${esc(spfRecord.data.replace(/"/g,''))}</div>`;
+  } else if (txtFailed) {
+    dnsHtml += failHtml('SPF (TXT)');
   } else {
     dnsHtml += `<div class="dns-missing">⚠ No SPF record — domain has no sender policy. Risk of spoofing.</div>`;
   }
@@ -420,7 +448,9 @@ async function runScan() {
 
   dnsHtml += `<div class="dns-section"><div class="dns-type-label">DMARC Record</div>`;
   if (dmarcRecord) {
-    dnsHtml += `<div class="dns-rec" style="color:var(--green)">${dmarcRecord.data.replace(/"/g,'')}</div>`;
+    dnsHtml += `<div class="dns-rec" style="color:var(--green)">${esc(dmarcRecord.data.replace(/"/g,''))}</div>`;
+  } else if (dmarcFailed) {
+    dnsHtml += failHtml('DMARC');
   } else {
     dnsHtml += `<div class="dns-missing">⚠ No DMARC record — domain has no email authentication policy.</div>`;
   }
@@ -428,7 +458,9 @@ async function runScan() {
 
   dnsHtml += `<div class="dns-section"><div class="dns-type-label">A Record (Primary IP)</div>`;
   if (aRecords.length > 0) {
-    dnsHtml += aRecords.map(r => `<div class="dns-rec">${r.data}</div>`).join('');
+    dnsHtml += aRecords.map(r => `<div class="dns-rec">${esc(r.data)}</div>`).join('');
+  } else if (aFailed) {
+    dnsHtml += failHtml('A record');
   } else {
     dnsHtml += `<div class="dns-rec" style="color:var(--text-faint)">No A record found</div>`;
   }
@@ -447,7 +479,7 @@ async function runScan() {
         <div class="disp-icon">🚨</div>
         <div class="disp-body">
           <div class="disp-title">Disposable / Throwaway Email Domain</div>
-          <div class="disp-sub">${domain} is a known temporary email service. These addresses are commonly used for fraud, abuse, and bypassing verification.</div>
+          <div class="disp-sub">${esc(domain)} is a known temporary email service. These addresses are commonly used for fraud, abuse, and bypassing verification.</div>
         </div>
       </div>`;
   } else {
@@ -456,7 +488,7 @@ async function runScan() {
         <div class="disp-icon">✅</div>
         <div class="disp-body">
           <div class="disp-title">Not a Known Disposable Domain</div>
-          <div class="disp-sub">${domain} is not in the known disposable email domain database.</div>
+          <div class="disp-sub">${esc(domain)} is not in the known disposable email domain database.</div>
         </div>
       </div>`;
   }
@@ -473,7 +505,7 @@ async function runScan() {
   ];
 
   document.getElementById('invGrid').innerHTML = links.map(l => `
-    <a class="inv-card" href="${l.url}" target="_blank" rel="noopener noreferrer">
+    <a class="inv-card" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">
       <div class="inv-card-label">${l.label}</div>
       <div class="inv-card-name">${l.icon} ${l.name}</div>
       <div class="inv-card-arrow">Open →</div>
@@ -486,18 +518,21 @@ async function runScan() {
   lastResult.riskScore = riskScore;
 
   const riskColor = riskScore >= 50 ? '#ff4d4d' : riskScore >= 25 ? '#ff8800' : riskScore >= 10 ? '#ffcc00' : '#00ff88';
-  const riskLabel = riskScore >= 60 ? 'HIGH RISK' : riskScore >= 35 ? 'MEDIUM RISK' : riskScore >= 15 ? 'LOW RISK' : 'CLEAN';
+  const dnsFailed = lastResult.dns.lookupFailed;
+  let riskLabel = riskScore >= 60 ? 'HIGH RISK' : riskScore >= 35 ? 'MEDIUM RISK' : riskScore >= 15 ? 'LOW RISK' : 'CLEAN';
+  if (dnsFailed.length && riskLabel === 'CLEAN') riskLabel = 'INCOMPLETE';
 
   document.getElementById('riskScore').textContent = riskScore;
   document.getElementById('riskScore').style.color = riskColor;
   document.getElementById('riskBar').style.width = riskScore + '%';
   document.getElementById('riskBar').style.background = riskColor;
   document.getElementById('riskVerdict').textContent = riskLabel;
-  document.getElementById('riskVerdict').style.color = riskColor;
+  document.getElementById('riskVerdict').style.color = riskLabel === 'INCOMPLETE' ? '#ff8800' : riskColor;
 
-  if (lastResult.riskFactors.length > 0) {
-    document.getElementById('riskFactors').innerHTML = lastResult.riskFactors.map(f =>
-      `+${f.pts} pts — ${f.text}`).join('<br>');
+  const factorLines = lastResult.riskFactors.map(f => esc(`+${f.pts} pts — ${f.text}`));
+  if (dnsFailed.length) factorLines.push(esc(`⚠ DNS lookup failed (${dnsFailed.join(', ')}) — not scored, result incomplete`));
+  if (factorLines.length > 0) {
+    document.getElementById('riskFactors').innerHTML = factorLines.join('<br>');
   } else {
     document.getElementById('riskFactors').textContent = 'No risk factors detected';
   }
@@ -528,10 +563,10 @@ function exportTXT() {
     `Plus Tag: ${r.parsed.hasPlus ? '+' + r.parsed.plusTag : 'None'}`,
     '',
     'DNS',
-    `MX: ${r.dns.mx?.join(', ') || 'None'}`,
-    `SPF: ${r.dns.spf || 'Not found'}`,
-    `DMARC: ${r.dns.dmarc || 'Not found'}`,
-    `A Records: ${r.dns.a?.join(', ') || 'None'}`,
+    `MX: ${r.dns.mx?.join(', ') || (r.dns.lookupFailed?.includes('MX') ? 'Lookup failed' : 'None')}`,
+    `SPF: ${r.dns.spf || (r.dns.lookupFailed?.includes('SPF') ? 'Lookup failed' : 'Not found')}`,
+    `DMARC: ${r.dns.dmarc || (r.dns.lookupFailed?.includes('DMARC') ? 'Lookup failed' : 'Not found')}`,
+    `A Records: ${r.dns.a?.join(', ') || (r.dns.lookupFailed?.includes('A') ? 'Lookup failed' : 'None')}`,
     '',
     `Disposable: ${r.disposable ? 'YES' : 'No'}`,
     `Risk Score: ${r.riskScore}/100`,
@@ -562,68 +597,7 @@ function showToast(msg) {
 }
 </script>
 <div id="cursor"></div>
-<script>
-(function(){
-  const c = document.getElementById('cursor');
-  if(!c) return;
-  let t = 0;
-  document.addEventListener('mousemove', e => {
-    c.style.left = e.clientX + 'px'; c.style.top = e.clientY + 'px';
-    const now = Date.now();
-    if(now - t > 40){ t = now;
-      const p = document.createElement('div'); p.className = 'cursor-trail';
-      p.style.left = e.clientX + 'px'; p.style.top = e.clientY + 'px';
-      document.body.appendChild(p); setTimeout(() => p.remove(), 560);
-    }
-  });
-  document.addEventListener('mouseleave', () => c.style.opacity = '0');
-  document.addEventListener('mouseenter', () => c.style.opacity = '1');
-  document.querySelectorAll('a,button,[role="button"]').forEach(el => {
-    el.addEventListener('mouseenter', () => document.body.classList.add('cursor-hover'));
-    el.addEventListener('mouseleave', () => document.body.classList.remove('cursor-hover'));
-  });
-})();
-</script>
+<script src="tools.js"></script>
 
-<script>
-/* ── GOLD PARTICLE BURST ON CLICK ─────────────────────────────────────── */
-(function(){
-  var COLORS = ['rgba(184,147,58,0.95)','rgba(212,180,88,0.9)','rgba(255,215,80,0.85)','rgba(201,168,76,0.8)'];
-  document.addEventListener('click', function(e){
-    var N = 20;
-    for(var i = 0; i < N; i++){
-      (function(i){
-        var s = document.createElement('div');
-        var angle = (i / N) * Math.PI * 2 + (Math.random() - 0.5) * 0.8;
-        var speed = 50 + Math.random() * 80;
-        var size  = 2 + Math.random() * 4;
-        var color = COLORS[Math.floor(Math.random() * COLORS.length)];
-        s.style.cssText = 'position:fixed;pointer-events:none;z-index:99997;border-radius:50%;'
-          + 'width:' + size + 'px;height:' + size + 'px;'
-          + 'background:' + color + ';'
-          + 'left:' + e.clientX + 'px;top:' + e.clientY + 'px;'
-          + 'transform:translate(-50%,-50%);transition:none;';
-        document.body.appendChild(s);
-        var vx = Math.cos(angle) * speed;
-        var vy = Math.sin(angle) * speed;
-        var dur = 500 + Math.random() * 300;
-        var start = null;
-        function step(ts){
-          if(!start) start = ts;
-          var p = (ts - start) / dur;
-          if(p >= 1){ s.remove(); return; }
-          s.style.left = (e.clientX + vx * p) + 'px';
-          s.style.top  = (e.clientY + vy * p + 120 * p * p) + 'px';
-          s.style.opacity = 1 - p;
-          s.style.width  = (size * (1 - p * 0.5)) + 'px';
-          s.style.height = (size * (1 - p * 0.5)) + 'px';
-          requestAnimationFrame(step);
-        }
-        requestAnimationFrame(step);
-      })(i);
-    }
-  });
-})();
-</script>
 </body>
 </html>

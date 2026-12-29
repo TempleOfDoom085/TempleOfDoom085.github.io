@@ -43,10 +43,13 @@ export class QuestSystem {
   assign(npc) {
     if (this.active || !npc.pendingQuest) return false;
     const q = npc.pendingQuest;
-    this.active = { ...q.gen(), title:q.title, flavor:q.flavor, id:q.id, reward:q.reward, count:0 };
+    // reward comes from gen(); only collect/kill quests track a count (HUD shows count/target)
+    const g = q.gen();
+    this.active = { ...g, title:q.title, flavor:q.flavor, id:q.id };
+    if (g.type==='collect' || g.type==='kill') this.active.count = 0;
     if (this.active.timer) this.active.timerLeft = this.active.timer;
     this._spawnMarkers();
-    if (npc.indicator) { this.scene.remove(npc.indicator); npc.indicator=null; }
+    if (npc.indicator) { this.scene.remove(npc.indicator); disposeMesh(npc.indicator); npc.indicator=null; }
     npc.questGiven=true; npc.hasQuest=false; npc.pendingQuest=null;
     return true;
   }
@@ -80,7 +83,11 @@ export class QuestSystem {
   }
 
   _clearObjects() {
-    this._objects.forEach(o=>{ this.scene.remove(o.mesh); if(o.ring) this.scene.remove(o.ring); });
+    const mats = new Set();
+    this._objects.forEach(o=>{
+      [o.mesh, o.ring].forEach(m=>{ if(!m) return; this.scene.remove(m); m.geometry.dispose(); mats.add(m.material); });
+    });
+    mats.forEach(m=>m.dispose());
     this._objects=[];
   }
 
@@ -109,7 +116,7 @@ export class QuestSystem {
       this._objects.forEach(o=>{
         if(o.done) return;
         if(Math.hypot(pp.x-o.x,pp.z-o.z)<2.8){
-          o.done=true; this.scene.remove(o.mesh); if(o.ring) this.scene.remove(o.ring);
+          o.done=true; this.scene.remove(o.mesh); if(o.ring) this.scene.remove(o.ring); // disposed in _clearObjects
           q.count++; if(q.count>=q.target) this.complete();
         }
       });
@@ -149,13 +156,23 @@ export class QuestSystem {
   }
 
   assignRandom(npcs) {
+    // Only one offer at a time; NPCs can give quests again once every giver has been used
+    if (npcs.some(n=>n.type==='quest'&&n.pendingQuest)) return;
     const q = POOL[Math.floor(Math.random()*POOL.length)];
-    const free = npcs.filter(n=>n.type==='quest'&&!n.questGiven&&!n.pendingQuest);
+    const givers = npcs.filter(n=>n.type==='quest');
+    let free = givers.filter(n=>!n.questGiven);
+    if (free.length===0) { givers.forEach(n=>{ n.questGiven=false; }); free = givers; }
     if (free.length===0) return;
     const npc = free[Math.floor(Math.random()*free.length)];
     npc.pendingQuest = q;
     npc.hasQuest = true;
+    if (!npc.indicator) {
+      npc.indicator = new THREE.Mesh(new THREE.SphereGeometry(0.24,8,8),new THREE.MeshLambertMaterial({color:0xffdd00,emissive:0xffaa00}));
+      npc.indicator.position.set(npc.x, getHeight(npc.x,npc.z)+3.0, npc.z);
+      this.scene.add(npc.indicator);
+    }
   }
 }
 
+function disposeMesh(m){ if(m.geometry) m.geometry.dispose(); if(m.material) m.material.dispose(); }
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}

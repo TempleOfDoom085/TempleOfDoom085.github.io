@@ -2,9 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; worker-src 'self' blob:; frame-src 'self'; connect-src 'self' https:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; worker-src 'self' blob:; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com; connect-src 'self' https:">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta name="description" content="Decode JSON Web Tokens, inspect claims and check expiry. Runs entirely in your browser, nothing is uploaded.">
 <link rel="canonical" href="https://templeofdoom085.github.io/tools/jwt.html">
 <meta property="og:type" content="website">
@@ -22,8 +21,8 @@
 <meta name="twitter:image" content="https://templeofdoom085.github.io/img/og-image.jpg">
 <title>JWT Decoder — Temple Tools</title>
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/css/tools.css">
 <style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 :root {
   --bg: #0a0a0c; --bg2: #0d0d10; --bg3: #111116;
   --teal: #00d4aa; --teal-dim: rgba(0,212,170,0.12); --teal-mid: rgba(0,212,170,0.35);
@@ -32,12 +31,26 @@
   --border: rgba(255,255,255,0.06); --border-teal: rgba(0,212,170,0.22);
   --mono: 'Share Tech Mono', monospace; --head: 'Rajdhani', sans-serif;
   --red: #ff4d4d; --orange: #ff8800; --yellow: #ffcc00; --green: #00ff88; --cyan: #00c8ff;
-  --c: var(--teal); --c-dim: var(--teal-dim); --c-mid: var(--teal-mid); --border-c: var(--border-teal);
 }
+html { scroll-behavior: smooth; }
+body { font-family: var(--head); background: var(--bg); color: var(--text); overflow-x: hidden; min-height: 100vh; }
+
+nav {
+  position: sticky; top: 0; z-index: 100;
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 1rem 2.5rem;
+  background: rgba(10,10,12,0.92); backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border-teal);
+}
+.nav-back { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.12em; color: var(--teal); text-decoration: none; transition: opacity 0.2s; }
+.nav-back:hover { opacity: 0.7; }
+.nav-center { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.3em; color: var(--text-faint); text-transform: uppercase; }
+.nav-right { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.2em; color: var(--teal); text-transform: uppercase; }
 
 .hero { position: relative; overflow: hidden; padding: 5rem 2.5rem 4rem; text-align: center; border-bottom: 1px solid var(--border-teal); }
 .hero-canvas { position: absolute; inset: 0; opacity: 0.15; }
 .hero-content { position: relative; z-index: 1; }
+.hero-label { font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.3em; color: var(--teal); text-transform: uppercase; margin-bottom: 1.2rem; }
 .hero-title {
   font-size: clamp(2.4rem, 5.5vw, 4.5rem); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; line-height: 1;
   text-shadow: 0 0 40px rgba(0,212,170,0.4); animation: glitch 4.5s infinite;
@@ -48,9 +61,14 @@
   93% { text-shadow: 2px 0 rgba(0,212,170,0.9), -2px 0 rgba(0,212,170,0.4); transform: skewX(0.5deg); }
   94% { text-shadow: 0 0 40px rgba(0,212,170,0.4); transform: none; }
 }
+.hero-sub { font-family: var(--mono); font-size: 0.8rem; letter-spacing: 0.15em; color: var(--text-dim); margin-top: 1rem; }
 
 .main { max-width: 1000px; margin: 0 auto; padding: 3rem 1.5rem 5rem; }
 .section-label { font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.3em; color: var(--teal); text-transform: uppercase; margin-bottom: 0.75rem; }
+
+.panel { background: var(--bg2); border: 1px solid var(--border); padding: 1.75rem; margin-bottom: 1.5rem; position: relative; overflow: hidden; }
+.panel::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--teal-mid), transparent); }
+.panel-title { font-size: 1.1rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 1.25rem; color: var(--text); }
 
 /* INPUT */
 .input-area {
@@ -147,12 +165,11 @@ footer a { color: var(--teal); text-decoration: none; }
   .nav-center { display: none; }
 }
 
-/* ── GOLD CURSOR ── */
 
-/* ── REDUCED MOTION ──────────────────────────────────────────────────────────
-   Honours the OS "reduce motion" setting: stops the ambient animation and the
-   custom cursor, and gives the native pointer back. */
+html { font-size: 18px; }
+
 </style>
+<link rel="stylesheet" href="tools.css">
 </head>
 <body>
 
@@ -254,6 +271,7 @@ footer a { color: var(--teal); text-decoration: none; }
 
 <div class="toast" id="toast"></div>
 
+<script src="../assets/js/escape.js"></script>
 <script>
 // ── HERO CANVAS ─────────────────────────────────────────────────
 (function(){
@@ -290,15 +308,21 @@ function b64urlDecode(str) {
 // ── JSON SYNTAX HIGHLIGHT ────────────────────────────────────────
 function highlightJSON(obj) {
   const json = JSON.stringify(obj, null, 2);
-  return json.replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, function(match) {
+  // Token text comes from an untrusted JWT: escape every match and every gap.
+  const re = /("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g;
+  let out = '', last = 0, m;
+  while ((m = re.exec(json))) {
+    const match = m[0];
     let cls = 'json-number';
     if (/^"/.test(match)) {
       if (/:$/.test(match)) { cls = 'json-key'; }
       else { cls = 'json-string'; }
     } else if (/true|false/.test(match)) { cls = 'json-bool'; }
     else if (/null/.test(match)) { cls = 'json-null'; }
-    return `<span class="${cls}">${match}</span>`;
-  });
+    out += esc(json.slice(last, m.index)) + `<span class="${cls}">${esc(match)}</span>`;
+    last = re.lastIndex;
+  }
+  return out + esc(json.slice(last));
 }
 
 // ── DECODE LOGIC ─────────────────────────────────────────────────
@@ -399,8 +423,8 @@ function renderResults(decoded) {
     <div class="flag-row ${f.level === 'critical' ? 'flag-critical-row' : ''}">
       <div class="flag-dot ${f.level === 'critical' ? 'flag-critical' : f.level === 'warn' ? 'flag-warn' : f.level === 'ok' ? 'flag-ok' : 'flag-info'}"></div>
       <div class="flag-body">
-        <div class="flag-title" style="color:${f.level==='critical'?'var(--red)':f.level==='warn'?'var(--orange)':f.level==='ok'?'var(--green)':'var(--teal)'}">${f.title}</div>
-        <div class="flag-sub">${f.sub}</div>
+        <div class="flag-title" style="color:${f.level==='critical'?'var(--red)':f.level==='warn'?'var(--orange)':f.level==='ok'?'var(--green)':'var(--teal)'}">${esc(f.title)}</div>
+        <div class="flag-sub">${esc(f.sub)}</div>
       </div>
     </div>`).join('');
 
@@ -417,7 +441,7 @@ function renderResults(decoded) {
   const rows = stdClaims.filter(c => payload[c.key] !== undefined);
   if (rows.length > 0) {
     document.getElementById('claimsPanel').style.display = 'block';
-    document.getElementById('claimsBody').innerHTML = rows.map(c => `<tr><td>${c.key}</td><td>${c.label}</td><td>${c.fmt(payload[c.key])}</td></tr>`).join('');
+    document.getElementById('claimsBody').innerHTML = rows.map(c => `<tr><td>${c.key}</td><td>${c.label}</td><td>${esc(c.fmt(payload[c.key]))}</td></tr>`).join('');
   } else {
     document.getElementById('claimsPanel').style.display = 'none';
   }
@@ -525,68 +549,7 @@ function downloadFile(name, content, mime) {
 }
 </script>
 <div id="cursor"></div>
-<script>
-(function(){
-  const c = document.getElementById('cursor');
-  if(!c) return;
-  let t = 0;
-  document.addEventListener('mousemove', e => {
-    c.style.left = e.clientX + 'px'; c.style.top = e.clientY + 'px';
-    const now = Date.now();
-    if(now - t > 40){ t = now;
-      const p = document.createElement('div'); p.className = 'cursor-trail';
-      p.style.left = e.clientX + 'px'; p.style.top = e.clientY + 'px';
-      document.body.appendChild(p); setTimeout(() => p.remove(), 560);
-    }
-  });
-  document.addEventListener('mouseleave', () => c.style.opacity = '0');
-  document.addEventListener('mouseenter', () => c.style.opacity = '1');
-  document.querySelectorAll('a,button,[role="button"]').forEach(el => {
-    el.addEventListener('mouseenter', () => document.body.classList.add('cursor-hover'));
-    el.addEventListener('mouseleave', () => document.body.classList.remove('cursor-hover'));
-  });
-})();
-</script>
+<script src="tools.js"></script>
 
-<script>
-/* ── GOLD PARTICLE BURST ON CLICK ─────────────────────────────────────── */
-(function(){
-  var COLORS = ['rgba(184,147,58,0.95)','rgba(212,180,88,0.9)','rgba(255,215,80,0.85)','rgba(201,168,76,0.8)'];
-  document.addEventListener('click', function(e){
-    var N = 20;
-    for(var i = 0; i < N; i++){
-      (function(i){
-        var s = document.createElement('div');
-        var angle = (i / N) * Math.PI * 2 + (Math.random() - 0.5) * 0.8;
-        var speed = 50 + Math.random() * 80;
-        var size  = 2 + Math.random() * 4;
-        var color = COLORS[Math.floor(Math.random() * COLORS.length)];
-        s.style.cssText = 'position:fixed;pointer-events:none;z-index:99997;border-radius:50%;'
-          + 'width:' + size + 'px;height:' + size + 'px;'
-          + 'background:' + color + ';'
-          + 'left:' + e.clientX + 'px;top:' + e.clientY + 'px;'
-          + 'transform:translate(-50%,-50%);transition:none;';
-        document.body.appendChild(s);
-        var vx = Math.cos(angle) * speed;
-        var vy = Math.sin(angle) * speed;
-        var dur = 500 + Math.random() * 300;
-        var start = null;
-        function step(ts){
-          if(!start) start = ts;
-          var p = (ts - start) / dur;
-          if(p >= 1){ s.remove(); return; }
-          s.style.left = (e.clientX + vx * p) + 'px';
-          s.style.top  = (e.clientY + vy * p + 120 * p * p) + 'px';
-          s.style.opacity = 1 - p;
-          s.style.width  = (size * (1 - p * 0.5)) + 'px';
-          s.style.height = (size * (1 - p * 0.5)) + 'px';
-          requestAnimationFrame(step);
-        }
-        requestAnimationFrame(step);
-      })(i);
-    }
-  });
-})();
-</script>
 </body>
 </html>

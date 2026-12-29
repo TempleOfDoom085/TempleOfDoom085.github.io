@@ -2,9 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; worker-src 'self' blob:; frame-src 'self'; connect-src 'self' https:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; worker-src 'self' blob:; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com; connect-src 'self' https:">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta name="description" content="REALM - a modular open-world 3D sandbox with procedural terrain, a day/night cycle, weather, vehicles and quests.">
 <link rel="canonical" href="https://templeofdoom085.github.io/world.html">
 <meta property="og:type" content="website">
@@ -109,6 +108,13 @@ nav a{pointer-events:all}
   cursor:pointer;border:1px solid rgba(255,255,255,.1);padding:.45rem 1.4rem;
   background:none;font-family:inherit;transition:color .2s}
 #shop-close:hover{color:#fff}
+
+/* PAUSE (pointer lock lost) */
+#pause{position:fixed;inset:0;z-index:170;display:none;flex-direction:column;align-items:center;justify-content:center;
+  background:rgba(0,0,0,.55);cursor:pointer;user-select:none}
+#pause h2{font-size:1.4rem;letter-spacing:.4em;color:#fff;margin-bottom:.6rem}
+#pause p{font-size:.62rem;letter-spacing:.25em;color:rgba(255,255,255,.6)}
+#fatal{max-width:420px;text-align:center;line-height:1.8;color:rgba(255,160,160,.85);margin-top:1rem}
 </style>
 </head>
 <body>
@@ -174,6 +180,12 @@ nav a{pointer-events:all}
   <button id="start-btn">CLICK TO PLAY</button>
 </div>
 
+<!-- PAUSE -->
+<div id="pause" role="button" aria-label="Click to resume">
+  <h2>PAUSED</h2>
+  <p>CLICK TO RESUME</p>
+</div>
+
 <!-- DEATH -->
 <div id="death">
   <div id="death-inner">
@@ -193,7 +205,7 @@ nav a{pointer-events:all}
 </div>
 
 <script type="importmap">
-{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.158.0/examples/jsm/"}}
+{"imports":{"three":"/vendor/three-r158/build/three.module.min.js","three/addons/":"/vendor/three-r158/examples/jsm/"}}
 </script>
 <script type="module" src="src/main.js"></script>
 </body>

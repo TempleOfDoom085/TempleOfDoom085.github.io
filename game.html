@@ -2,25 +2,24 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; worker-src 'self' blob:; frame-src 'self'; connect-src 'self' https:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; worker-src 'self' blob:; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com; connect-src 'self' https:">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<meta name="description" content="Knights Templar: The Siege of the Undead - a browser RPG that grew out of an SNHU IT 140 Python assignment. No install required.">
+<meta name="description" content="Knights Templar: The Siege of the Undead — a real-time 3D browser RPG that grew out of an SNHU IT 140 Python assignment. Torchlit crypts, undead knights and a necromancer boss. No install required.">
 <link rel="canonical" href="https://templeofdoom085.github.io/game.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Brian Temple Portfolio">
 <meta property="og:url" content="https://templeofdoom085.github.io/game.html">
-<meta property="og:title" content="Knights Templar: The Siege of the Undead — v9.1">
-<meta property="og:description" content="Knights Templar: The Siege of the Undead - a browser RPG that grew out of an SNHU IT 140 Python assignment. No install required.">
-<meta property="og:image" content="https://templeofdoom085.github.io/img/og-image.jpg">
+<meta property="og:title" content="Knights Templar: The Siege of the Undead — real-time 3D">
+<meta property="og:description" content="Knights Templar: The Siege of the Undead — a real-time 3D browser RPG that grew out of an SNHU IT 140 Python assignment. Torchlit crypts, undead knights and a necromancer boss. No install required.">
+<meta property="og:image" content="https://templeofdoom085.github.io/img/og-game.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Brian Temple - AI Security &amp; Automation">
+<meta property="og:image:alt" content="A Templar knight in a torchlit 3D chapel beneath a stained-glass rose window">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Knights Templar: The Siege of the Undead — v9.1">
-<meta name="twitter:description" content="Knights Templar: The Siege of the Undead - a browser RPG that grew out of an SNHU IT 140 Python assignment. No install required.">
-<meta name="twitter:image" content="https://templeofdoom085.github.io/img/og-image.jpg">
-<title>Knights Templar: The Siege of the Undead — v9.1</title>
+<meta name="twitter:title" content="Knights Templar: The Siege of the Undead — v8.0">
+<meta name="twitter:description" content="Knights Templar: The Siege of the Undead — a real-time 3D browser RPG that grew out of an SNHU IT 140 Python assignment. Torchlit crypts, undead knights and a necromancer boss. No install required.">
+<meta name="twitter:image" content="https://templeofdoom085.github.io/img/og-game.jpg">
+<title>Knights Templar: The Siege of the Undead — v8.0</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cinzel+Decorative:wght@400;700&family=IM+Fell+English:ital@0;1&family=MedievalSharp&display=swap');
 
@@ -635,6 +634,8 @@ body {
 .stat-atk { color: var(--crimson-bright); border-color: rgba(180,40,40,0.2); }
 .stat-def { color: var(--neon); border-color: rgba(94,196,212,0.2); }
 .stat-xp { color: #c4a0ee; border-color: rgba(160,120,255,0.2); }
+.stat-sp { color: #ffd76a; border-color: rgba(255,200,80,0.45); animation: spGlow 1.6s ease-in-out infinite; cursor: pointer; }
+@keyframes spGlow { 50% { box-shadow: 0 0 10px rgba(255,200,80,0.45); } }
 /* ─── Ability Buttons ─── */
 .combat-abilities {
   display: flex;
@@ -964,13 +965,49 @@ body {
 .combat-log::-webkit-scrollbar { display:none; }
 .endscreen-stats { font-family:var(--ui); font-size:0.62rem; color:var(--gold-dim); letter-spacing:0.06em; text-align:center; line-height:2; }
 .map-room-count { font-family:var(--ui); font-size:0.48rem; color:var(--text-faint); text-align:center; padding:3px 0 5px; border-top:1px solid rgba(184,147,58,0.06); }
+
+/* ═══ v10 — REAL-TIME 3D RENDERER (game3d/) ═══ */
+.g3d-canvas { position:absolute; inset:0; width:100%; height:100%; display:block; z-index:0; opacity:0; transition:opacity 0.6s ease; }
+.g3d-ready .g3d-canvas, .combat-enemy-art.g3d-combat .g3d-canvas { opacity:1; }
+.scene-panel.g3d-active { height: clamp(260px, 47vh, 600px); transition: height 0.4s ease; }
+.scene-panel.g3d-active .scene-svg, .scene-panel.g3d-active .scene-bg-img, .scene-panel.g3d-active .particle-layer,
+.scene-panel.g3d-active .ambient-tint, .scene-panel.g3d-active .scene-vignette, .scene-panel.g3d-active .damage-flash { display:none; }
+.scene-panel.g3d-active .scene-overlay { background: linear-gradient(transparent, rgba(6,6,8,0.75)); }
+.combat-enemy-art.g3d-combat { width:min(880px, 94%); height:clamp(200px, 42vh, 400px); margin:2px 0 4px; position:relative; overflow:hidden;
+  border:1px solid rgba(180,40,40,0.28); border-radius:3px; box-shadow:0 0 50px rgba(0,0,0,0.9), 0 0 24px rgba(140,20,20,0.18); background:#000; }
+.combat-overlay:has(.g3d-combat) { gap:6px; background:rgba(4,4,6,0.9); }
+@media (max-width: 700px) {
+  .scene-panel.g3d-active { height: clamp(200px, 34vh, 320px); }
+  .combat-enemy-art.g3d-combat { height: clamp(170px, 30vh, 260px); }
+}
+
+/* ═══ v10 — PHONE LAYOUT ═══ */
+@media (max-width: 700px) {
+  .top-bar { flex-wrap: wrap; gap: 6px 10px; padding: 6px 10px; }
+  .game-title-bar { width: 100%; font-size: 0.82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .top-stats { width: 100%; flex-wrap: wrap; gap: 6px 8px; }
+  .hp-wrap { flex: 1 1 100%; }
+  .hp-bar-outer { flex: 1; width: auto; min-width: 80px; }
+  .hp-text { font-size: 0.8rem; min-width: 0; white-space: nowrap; }
+  .inv-count { font-size: 0.78rem; white-space: nowrap; }
+  .btn-audio, .btn-fullscreen, .quest-log-toggle { padding: 3px 7px; font-size: 0.72rem; }
+  .inventory-bar { padding-left: 10px; padding-right: 10px; }
+  .controls-bar { padding: 8px; gap: 6px; }
+  .ctrl-divider { display: none; }
+  #navGroup { display: grid; grid-template-columns: repeat(4, 1fr); width: 100%; gap: 5px; }
+  #actionGroup { width: 100%; justify-content: center; flex-wrap: wrap; }
+  .ctrl-btn { padding: 10px 6px; font-size: 0.78rem; letter-spacing: 0.04em; }
+  .ctrl-btn.action-btn, .ctrl-btn.special-btn { padding: 9px 12px; font-size: 0.78rem; }
+  .combat-actions { flex-wrap: wrap; justify-content: center; }
+  .combat-overlay { padding: 8px; overflow-y: auto; justify-content: flex-start; }
+}
 </style>
 </head>
 <body>
 
 <!-- TOP BAR -->
 <div class="top-bar">
-  <div class="game-title-bar"><a href="/" class="btn-audio" style="text-decoration:none;margin-right:10px" title="Back to portfolio">← Portfolio</a>⚔ Knights Templar: The Siege of the Undead <span style="font-size:0.6rem;color:var(--text-dim);margin-left:8px">v9.1</span></div>
+  <div class="game-title-bar">⚔ Knights Templar: The Siege of the Undead <span style="font-size:0.6rem;color:var(--text-dim);margin-left:8px">v19.0</span></div>
   <div class="top-stats">
     <div class="hp-wrap">
       <span class="hp-label">HP</span>
@@ -1029,7 +1066,7 @@ body {
       <div class="map-legend-item"><div class="map-legend-dot" style="background:#5ec4d4"></div>Visited</div>
       <div class="map-legend-item"><div class="map-legend-dot" style="background:#922"></div>Boss</div>
     </div>
-    <div class="map-room-count" id="mapRoomCount">Explored: 0 / 17</div>
+    <div class="map-room-count" id="mapRoomCount">Explored: 0 / 20</div>
   </div>
 
   <!-- LOG PANEL -->
@@ -1084,6 +1121,15 @@ body {
     <div class="endscreen-sub">The undead have claimed another soul. The fortress grows darker still...</div>
     <div class="endscreen-stats" id="deathStats"></div>
     <button class="endscreen-restart" onclick="restartGame()">⚔ Rise Again</button>
+  </div>
+  <div class="endscreen" id="resumeScreen" role="dialog" aria-modal="true" aria-labelledby="resumeTitle">
+    <div class="endscreen-title" id="resumeTitle" style="color:var(--gold);text-shadow:0 0 30px var(--gold-glow);">✝ Continue Your Journey? ✝</div>
+    <div class="endscreen-sub">Your last pilgrimage was saved automatically.</div>
+    <div class="endscreen-stats" id="resumeStats"></div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">
+      <button class="endscreen-restart" type="button" id="btnResume">▶ Continue</button>
+      <button class="endscreen-restart" type="button" id="btnNewGame">⚔ New Game</button>
+    </div>
   </div>
   <div class="endscreen" id="winScreen">
     <div class="endscreen-title" style="color:var(--gold);text-shadow:0 0 30px var(--gold-glow);">✝ Victory ✝</div>
@@ -1172,7 +1218,14 @@ const STATE = {
   comboCount: 0,        // consecutive hits without taking damage
   bestCombo: 0,
   totalDamageDealt: 0,
-  saveSlot: null
+  saveSlot: null,
+  // v18: progression
+  skills: new Set(),
+  skillPoints: 0,
+  bestiary: {},          // type → { seen, slain }
+  feats: { parries: 0, flawless: 0 },
+  wardenPhase: 0,        // the Ashen Warden's phase (1-3)
+  combatEvent: null      // { type: 'parry' | 'stagger', t } for the 3D animation layer
 };
 
 // ─── v8.0 DIFFICULTY SYSTEM ───
@@ -1185,9 +1238,55 @@ const DIFFICULTY = {
 
 function getDifficulty() { return DIFFICULTY[STATE.difficulty] || DIFFICULTY.normal; }
 
+// ─── v18 SKILL TREE ───
+// One point per level gained (and one from the Ashen Warden): enough for every skill by the end.
+const SKILLS = {
+  keenEdge:    { tree: 'Sword',  tier: 1, icon: '⚔', name: 'Keen Edge',    desc: '+3 ATK' },
+  riposte:     { tree: 'Sword',  tier: 2, req: 'keenEdge',    icon: '↩', name: 'Riposte',      desc: 'Counter-strikes after a parry hit 50% harder' },
+  executioner: { tree: 'Sword',  tier: 3, req: 'riposte',     icon: '☠', name: 'Executioner',  desc: '+10% critical chance, and criticals deal 2.2× damage' },
+  bulwark:     { tree: 'Shield', tier: 1, icon: '🛡', name: 'Bulwark',      desc: '+3 DEF' },
+  parryMaster: { tree: 'Shield', tier: 2, req: 'bulwark',     icon: '✦', name: 'Parry Master', desc: '+25% chance to parry while defending' },
+  unbreakable: { tree: 'Shield', tier: 3, req: 'parryMaster', icon: '🏰', name: 'Unbreakable',  desc: 'Defending takes only 15% damage and restores 3 HP' },
+  vigor:       { tree: 'Faith',  tier: 1, icon: '❤', name: 'Vigor',        desc: '+15 max HP' },
+  grace:       { tree: 'Faith',  tier: 2, req: 'vigor',       icon: '✚', name: 'Grace',        desc: 'Relic abilities recharge one turn faster' },
+  zeal:        { tree: 'Faith',  tier: 3, req: 'grace',       icon: '☀', name: 'Zeal',         desc: 'Every victory restores 12 HP' }
+};
+function hasSkill(id) { return STATE.skills && STATE.skills.has(id); }
+function canLearn(id) {
+  const sk = SKILLS[id];
+  return !!sk && !hasSkill(id) && STATE.skillPoints > 0 && (!sk.req || hasSkill(sk.req));
+}
+function learnSkill(id) {
+  if (!canLearn(id)) return false;
+  const sk = SKILLS[id];
+  STATE.skills.add(id);
+  STATE.skillPoints--;
+  if (id === 'vigor') { STATE.maxHp += 15; STATE.hp += 15; updateHP(); }
+  addLog(`${sk.icon} SKILL LEARNED: ${sk.name} — ${sk.desc}`, 'level');
+  playSound('achieve');
+  updateStatsDisplay();
+  checkAchievements();
+  return true;
+}
+
+// ─── v18 BESTIARY ───
+const BESTIARY = {
+  peasant:     { icon: '🧟', lore: 'Farmers and servants of the fortress, raised in the first hour. Slow, but they never tire, and they come in numbers.', tip: 'Weak alone — strike first and keep striking.' },
+  risen:       { icon: '💀', lore: 'Templar brothers dragged from their tombs in their own armour. Their bodies remember the drill: guard, cut, guard.', tip: 'Defend against their heavy blows and parry for an opening.' },
+  wraith:      { icon: '👻', lore: 'The Necromancer\'s first servant, drowned when the seals broke. It drifts above the black water, trailing rain that falls upward.', tip: 'Holy water and steady blows; it cannot abide the clean flood.' },
+  cinder:      { icon: '🔥', lore: 'Knights of the forge-watch, burned at their posts when the vault fires were lit. The fire never went out of them.', tip: 'They hit hard and often — a parry turns their reckless swings against them.' },
+  warden:      { icon: '🜂', lore: 'The Ashen Warden kept the Ember Vaults for the Order. The Necromancer gave him back his oath and took his soul. He still guards the forge.', tip: 'Crack his molten plate with a parry, weather the inferno, and defend when he raises the greatsword.' },
+  necromancer: { icon: '☠', lore: 'Alaric the scholar, who bought forbidden books from Ezra and broke the crypt seals. He commands every dead thing in the fortress.', tip: 'Break the bone shields, find the true shadow, then finish him before his rage does.' }
+};
+function noteBestiary(type, slain) {
+  if (!STATE.bestiary[type]) STATE.bestiary[type] = { seen: 0, slain: 0 };
+  if (slain) STATE.bestiary[type].slain++; else STATE.bestiary[type].seen++;
+}
+
 // ─── v8.0 SAVE/LOAD SYSTEM ───
-function saveGame(slot) {
-  const saveData = {
+function saveKey(slot) { return slot === 'auto' ? 'kt_autosave' : 'kt_save_' + (slot || '1'); }
+function buildSaveData() {
+  return {
     version: '8.0',
     timestamp: Date.now(),
     state: {
@@ -1213,14 +1312,21 @@ function saveGame(slot) {
       comboCount: STATE.comboCount,
       bestCombo: STATE.bestCombo,
       totalDamageDealt: STATE.totalDamageDealt,
-      revealedRooms: STATE.revealedRooms
+      revealedRooms: STATE.revealedRooms,
+      skills: [...STATE.skills],
+      skillPoints: STATE.skillPoints,
+      bestiary: STATE.bestiary,
+      feats: STATE.feats
     },
     scrollPlacements: Object.fromEntries(
       Object.entries(scrollPlacements).map(([k,v]) => [k, v ? v.ref : null])
     )
   };
+}
+function saveGame(slot) {
+  const saveData = buildSaveData();
   try {
-    localStorage.setItem('kt_save_' + (slot || '1'), JSON.stringify(saveData));
+    localStorage.setItem(saveKey(slot), JSON.stringify(saveData));
     addLog('💾 Game saved successfully.', 'system');
     playSound('pickup');
     return true;
@@ -1230,13 +1336,23 @@ function saveGame(slot) {
   }
 }
 
+// Called before the page reloads itself (graphics toggle, settings): keep the run.
+window.ktSaveForReload = function () {
+  try {
+    localStorage.setItem('kt_autosave', JSON.stringify(buildSaveData()));
+    sessionStorage.setItem('kt_resume', '1');
+  } catch (e) {}
+};
+
 function loadGame(slot) {
   try {
-    const raw = localStorage.getItem('kt_save_' + (slot || '1'));
+    const raw = localStorage.getItem(saveKey(slot));
     if (!raw) { addLog('No save found in this slot.', 'system'); return false; }
     const data = JSON.parse(raw);
-    if (!data.version) { addLog('Incompatible save file.', 'system'); return false; }
+    if (!data.version || !data.state || !ROOMS[data.state.currentRoom]) { addLog('Incompatible save file.', 'system'); return false; }
 
+    // Start from the untouched world, then apply what the save records.
+    resetWorld();
     const s = data.state;
     STATE.currentRoom = s.currentRoom;
     STATE.hp = s.hp;
@@ -1261,6 +1377,12 @@ function loadGame(slot) {
     STATE.bestCombo = s.bestCombo || 0;
     STATE.totalDamageDealt = s.totalDamageDealt || 0;
     STATE.revealedRooms = s.revealedRooms || false;
+    STATE.skills = new Set(s.skills || []);
+    // Older saves predate skills: grant the points their level has earned.
+    STATE.skillPoints = s.skillPoints != null ? s.skillPoints : Math.max(0, (s.level || 1) - 1);
+    STATE.bestiary = s.bestiary || {};
+    STATE.feats = Object.assign({ parries: 0, flawless: 0 }, s.feats || {});
+    STATE.wardenPhase = 0;
     STATE.inCombat = false;
     STATE.abilityCooldowns = {};
     STATE.rosaryUsed = false;
@@ -1278,6 +1400,11 @@ function loadGame(slot) {
             scrollPlacements[roomKey] = scroll;
           }
         }
+      });
+    } else {
+      // Older autosaves don't record placements: keep this run's.
+      Object.entries(scrollPlacements).forEach(([roomKey, scroll]) => {
+        if (ROOMS[roomKey] && scroll && !STATE.scrollsFound.includes(scroll.ref)) ROOMS[roomKey].hasScroll = true;
       });
     }
 
@@ -1305,8 +1432,6 @@ function loadGame(slot) {
     document.getElementById('portraitOverlay').classList.remove('active');
     document.getElementById('deathScreen').classList.remove('active');
     document.getElementById('winScreen').classList.remove('active');
-    preloadAllSpecial();
-    preloadRoomImages(STATE.currentRoom);
     updateStatsDisplay();
     updateQuestLog();
 
@@ -1322,11 +1447,11 @@ function loadGame(slot) {
 }
 
 function hasSave(slot) {
-  return !!localStorage.getItem('kt_save_' + (slot || '1'));
+  return !!localStorage.getItem(saveKey(slot));
 }
 
 function deleteSave(slot) {
-  localStorage.removeItem('kt_save_' + (slot || '1'));
+  localStorage.removeItem(saveKey(slot));
   addLog('🗑 Save deleted.', 'system');
 }
 
@@ -1441,7 +1566,7 @@ const ROOMS = {
     name: 'Forgotten Catacombs',
     sub: 'Bones of the faithful line the walls...',
     lore: 'Thousands of skulls stare from alcoves carved into the stone. The catacombs stretch deeper than any map shows. Candles flicker in skull sconces — lit by no living hand. The dead here are restless.',
-    exits: { north: 'cryptEntrance', east: 'necromancerLair' },
+    exits: { north: 'cryptEntrance', east: 'necromancerLair', south: 'floodedStair' },
     relic: null, enemy: 'risen', hasScroll: false, npc: null,
     type: 'catacombs'
   },
@@ -1465,7 +1590,7 @@ const ROOMS = {
     name: 'Treasury',
     sub: 'Gold shelves and locked chests...',
     lore: 'A reinforced vault — gold-plated shelves hold coins, jeweled chalices, and locked iron chests. The Templar Seal sits atop a stone pedestal, glowing faintly. A blind man sits cross-legged before it, as if guarding something only he can see.',
-    exits: { north: 'grandHall', east: 'boneThrone' },
+    exits: { north: 'grandHall', east: 'boneThrone', south: 'emberStair' },
     relic: 'Rosary of Iron', enemy: null, hasScroll: false, npc: 'ezra',
     type: 'treasury'
   },
@@ -1500,8 +1625,64 @@ const ROOMS = {
     exits: { west: 'bellTower' },
     relic: null, enemy: 'peasant', hasScroll: false, npc: null,
     type: 'watchtower'
+  },
+  // v14: the Sunken Crypt — an optional wing beneath the catacombs
+  floodedStair: {
+    name: 'Flooded Stair',
+    sub: 'Black water swallows the steps...',
+    lore: 'A broad stair descends beneath the catacombs and vanishes into still, black water. Cold seeps through your boots. Candles float on the surface, burning without wax. A pale woman in a drowned habit stands upon the water, as if it were stone.',
+    exits: { north: 'catacombs', east: 'drownedOssuary' },
+    relic: null, enemy: null, hasScroll: false, npc: 'aveline',
+    type: 'flooded'
+  },
+  drownedOssuary: {
+    name: 'Drowned Ossuary',
+    sub: 'The bones here never rest...',
+    lore: 'A flooded charnel vault. Skulls crowd the alcoves above the waterline; below it, more stare up through the black. Something pale drifts between the pillars, trailing water that falls upward.',
+    exits: { west: 'floodedStair', south: 'sunkenSanctum' },
+    relic: null, enemy: 'wraith', hasScroll: false, npc: null,
+    type: 'ossuary'
+  },
+  sunkenSanctum: {
+    name: 'Sunken Sanctum',
+    sub: 'A chapel the sea forgot...',
+    lore: 'A drowned chapel, older than the fortress above. Moonlight falls through a broken oculus onto a marble tomb rising from the water. Its effigy is a woman with folded hands — Saint Aveline, who held the crypt seals until the night they broke.',
+    exits: { north: 'drownedOssuary' },
+    relic: null, enemy: null, hasScroll: false, npc: null,
+    type: 'sanctum'
+  },
+  // v18: the Ember Vaults — the Order's forge, beneath the treasury
+  emberStair: {
+    name: 'Ember Stair',
+    sub: 'The stone is warm underfoot...',
+    lore: 'A stair cut down through the bedrock beneath the treasury. The walls sweat in the heat and a red glow climbs from below. A broad-shouldered ghost in a leather apron stands at the landing, hammer in hand, as if waiting to be told the forge is lit.',
+    exits: { north: 'treasury', west: 'cinderForge' },
+    relic: null, enemy: null, hasScroll: false, npc: 'godfrey',
+    type: 'emberstair'
+  },
+  cinderForge: {
+    name: 'Cinder Forge',
+    sub: 'The fires were never banked...',
+    lore: 'The Order\'s great forge: anvils the size of altars, chains, bellows and a river of molten iron running in a stone channel across the floor. Half-finished blades glow in the coals. A knight in blackened armour stands among them, smoke pouring from the seams of his plate.',
+    exits: { east: 'emberStair', south: 'wardenVault' },
+    relic: null, enemy: 'cinder', hasScroll: false, npc: null,
+    type: 'forge'
+  },
+  wardenVault: {
+    name: "Warden's Vault",
+    sub: 'Where the Order kept its fire...',
+    lore: 'A round vault of black basalt over a lake of fire. A bridge of stone leads to a dais where the Order\'s war-blades once hung. Upon it waits a giant in molten plate, a greatsword of living flame across his knees. He rises as you enter.',
+    exits: { north: 'cinderForge' },
+    relic: null, enemy: 'warden', hasScroll: false, npc: null,
+    type: 'vault'
   }
 };
+// Pristine copy of the world, taken before play mutates it. loadGame restores rooms
+// from it before applying a save, so relics/foes/exits changed after the save come back.
+const ROOMS0 = JSON.parse(JSON.stringify(ROOMS));
+function resetWorld() {
+  Object.keys(ROOMS0).forEach(k => Object.assign(ROOMS[k], JSON.parse(JSON.stringify(ROOMS0[k]))));
+}
 
 // ─── v5.1 ROOM ATMOSPHERE DATA ───
 const ROOM_FX = {
@@ -1521,53 +1702,19 @@ const ROOM_FX = {
   boneThrone:{particles:'dust',tint:'rgba(139,0,0,0.05)'},
   portraitGallery:{particles:'dust',tint:'rgba(201,168,76,0.04)'},
   dungeonDepths:{particles:'dust',tint:'rgba(139,0,0,0.04)'},
-  watchtower:{particles:'dust',tint:'rgba(150,170,200,0.04)'}
+  watchtower:{particles:'dust',tint:'rgba(150,170,200,0.04)'},
+  floodedStair:{particles:'fog',tint:'rgba(80,160,200,0.05)'},
+  drownedOssuary:{particles:'fog',tint:'rgba(80,200,200,0.05)'},
+  sunkenSanctum:{particles:'dust',tint:'rgba(180,200,255,0.05)'},
+  emberStair:{particles:'ember',tint:'rgba(255,110,40,0.05)'},
+  cinderForge:{particles:'ember',tint:'rgba(255,90,30,0.07)'},
+  wardenVault:{particles:'ember',tint:'rgba(255,70,20,0.08)'}
 };
 
 // ─── v6.0 PHOTOREALISTIC IMAGE SYSTEM ───
-// Place .webp images in an 'img/' folder next to game.html
-// Any room without an image falls back to procedural SVG art
-const IMG_PATH = 'img/';
-const ROOM_IMAGES = {
-  chapel:'chapel.webp', cloister:'cloister.webp', armory:'armory.webp',
-  scriptorium:'scriptorium.webp', barracks:'barracks.webp', infirmary:'infirmary.webp',
-  bellTower:'bellTower.webp', courtyard:'courtyard.webp', cryptEntrance:'cryptEntrance.webp',
-  catacombs:'catacombs.webp', necromancerLair:'necromancerLair.webp', grandHall:'grandHall.webp',
-  treasury:'treasury.webp', boneThrone:'boneThrone.webp', portraitGallery:'portraitGallery.webp',
-  dungeonDepths:'dungeonDepths.webp', watchtower:'watchtower.webp'
-};
-const ENEMY_IMAGES = {
-  risen:'enemy_risen.webp', peasant:'enemy_peasant.webp', necromancer:'enemy_necromancer.webp'
-};
-const SCENE_IMAGES = {
-  golden:'scene_golden.webp', death:'scene_death.webp', victory:'scene_victory.webp'
-};
-// Track which images actually loaded successfully
+// The optional per-room .webp art was never shipped, so nothing is preloaded
+// (it only produced 404s). Every scene uses the procedural SVG / 3D renderer.
 const loadedImages = {};
-
-function preloadImage(key, filename) {
-  if (loadedImages[key] !== undefined) return; // already tried
-  const img = new Image();
-  img.onload = () => { loadedImages[key] = IMG_PATH + filename; };
-  img.onerror = () => { loadedImages[key] = false; };
-  img.src = IMG_PATH + filename;
-}
-
-function preloadRoomImages(roomId) {
-  // Preload current room
-  if (ROOM_IMAGES[roomId]) preloadImage(roomId, ROOM_IMAGES[roomId]);
-  // Preload adjacent rooms for smooth transitions
-  const exits = ROOMS[roomId]?.exits || {};
-  Object.values(exits).forEach(adjId => {
-    if (ROOM_IMAGES[adjId]) preloadImage(adjId, ROOM_IMAGES[adjId]);
-  });
-}
-
-// Preload all enemy + special scene images on game start
-function preloadAllSpecial() {
-  Object.entries(ENEMY_IMAGES).forEach(([k, f]) => preloadImage('enemy_' + k, f));
-  Object.entries(SCENE_IMAGES).forEach(([k, f]) => preloadImage('scene_' + k, f));
-}
 function spawnParticles(type) {
   const layer = document.getElementById('particleLayer');
   if (!layer) return;
@@ -1650,6 +1797,9 @@ function combatLogMsg(text) {
 }
 
 function renderEnemySVG(type) {
+  if (type === 'wraith') return renderEnemySVG('risen').replace('<svg ', '<svg style="opacity:0.75;filter:hue-rotate(150deg) saturate(0.6)" ');
+  if (type === 'cinder') return renderEnemySVG('risen').replace('<svg ', '<svg style="filter:hue-rotate(-170deg) saturate(2.2) brightness(1.1)" ');
+  if (type === 'warden') return renderEnemySVG('risen').replace('<svg ', '<svg style="filter:hue-rotate(-160deg) saturate(3) brightness(1.2) drop-shadow(0 0 8px #ff5a1a)" ');
   const w = 140, h = 160;
   let art = '';
   if (type === 'risen') {
@@ -1853,14 +2003,23 @@ const MAP_POS = {
   boneThrone:     { x: 3, y: 3 },
   treasury:       { x: 1, y: 4 },
   catacombs:      { x: 2, y: 4 },
-  necromancerLair:{ x: 3, y: 4 }
+  necromancerLair:{ x: 3, y: 4 },
+  floodedStair:   { x: 2, y: 5 },
+  drownedOssuary: { x: 3, y: 5 },
+  sunkenSanctum:  { x: 3, y: 6 },
+  emberStair:     { x: 1, y: 5 },
+  cinderForge:    { x: 0, y: 5 },
+  wardenVault:    { x: 0, y: 6 }
 };
 
 // ─── ENEMIES ───
 const ENEMIES = {
   risen: { name: 'Risen Knight', hp: 45, dmgMin: 6, dmgMax: 14, type: 'risen', xp: 25 },
   peasant: { name: 'Peasant Zombie', hp: 30, dmgMin: 4, dmgMax: 10, type: 'peasant', xp: 15 },
-  necromancer: { name: 'The Necromancer', hp: 180, dmgMin: 12, dmgMax: 25, type: 'necromancer', xp: 100 }
+  necromancer: { name: 'The Necromancer', hp: 180, dmgMin: 12, dmgMax: 25, type: 'necromancer', xp: 100 },
+  wraith: { name: 'Drowned Wraith', hp: 70, dmgMin: 8, dmgMax: 17, type: 'wraith', xp: 45 },
+  cinder: { name: 'Cinder Knight', hp: 85, dmgMin: 10, dmgMax: 19, type: 'cinder', xp: 55 },
+  warden: { name: 'The Ashen Warden', hp: 240, dmgMin: 13, dmgMax: 24, type: 'warden', xp: 120 }
 };
 
 // ─── v6.2 RELIC EQUIPMENT SYSTEM ───
@@ -1960,6 +2119,10 @@ function getPlayerStats() {
   // Quest buffs
   if (STATE.questFlags.blessedBladeBuff) atk += 5;
   if (STATE.questFlags.edmundAllyBuff) def += 3;
+  if (STATE.questFlags.saintBlessingBuff) { atk += 2; def += 2; }
+  if (STATE.questFlags.wardenbrandBuff) atk += 6;
+  if (hasSkill('keenEdge')) atk += 3;
+  if (hasSkill('bulwark')) def += 3;
   // Merchant whetstone bonus
   if (STATE.questFlags._merchantAtkBonus) atk += STATE.questFlags._merchantAtkBonus;
   // Temporary ghost buff
@@ -1978,6 +2141,8 @@ function gainXP(amount) {
     addLog(``, 'level');
     addLog(`⬆ LEVEL UP! You are now Level ${STATE.level}`, 'level');
     addLog(`+${LEVEL_HP_BONUS} Max HP, +${LEVEL_ATK_BONUS} ATK, +${LEVEL_DEF_BONUS} DEF`, 'level');
+    STATE.skillPoints++;
+    addLog('✦ +1 skill point — open the Codex (C) to learn a skill.', 'level');
     playSound('achieve');
     screenShake(false);
     updateHP();
@@ -1990,7 +2155,7 @@ function updateStatsDisplay() {
   const stats = getPlayerStats();
   const el = document.getElementById('statsDisplay');
   if (el) {
-    el.innerHTML = `<span class="stat-item">LVL ${STATE.level}</span><span class="stat-item stat-atk">ATK ${stats.atk}</span><span class="stat-item stat-def">DEF ${stats.def}</span><span class="stat-item stat-xp">XP ${STATE.xp}/${XP_TABLE[Math.min(STATE.level+1, XP_TABLE.length-1)]}</span>`;
+    el.innerHTML = `<span class="stat-item">LVL ${STATE.level}</span>${STATE.skillPoints > 0 ? `<span class="stat-item stat-sp" title="Unspent skill points — press C">✦ ${STATE.skillPoints}</span>` : ''}<span class="stat-item stat-atk">ATK ${stats.atk}</span><span class="stat-item stat-def">DEF ${stats.def}</span><span class="stat-item stat-xp">XP ${STATE.xp}/${XP_TABLE[Math.min(STATE.level+1, XP_TABLE.length-1)]}</span>`;
   }
 }
 
@@ -2000,6 +2165,8 @@ function tickCooldowns() {
   });
 }
 
+// Grace (skill): every relic ability recharges a turn sooner.
+function abilityCooldown(relic) { const cd = RELIC_STATS[relic].ability.cooldown; return hasSkill('grace') ? Math.max(1, cd - 1) : cd; }
 function useAbility(key) {
   if (!STATE.inCombat && key !== 'cartographerEye') return;
   if (STATE.abilityCooldowns[key] > 0) {
@@ -2015,15 +2182,19 @@ function useAbility(key) {
     let dmg = stats.atk + Math.floor(Math.random() * 15);
     dmg = Math.floor(dmg * 2.5);
     if (STATE.questFlags.necroWeaknessBuff && e.type === 'necromancer' && STATE.enemyHp <= STATE.enemyMaxHp / 2) dmg *= 2;
+    if (e.type === 'warden' && STATE.wardenPhase === 1 && !STATE.questFlags._wardenPlateCracked) dmg = Math.floor(dmg / 2);
     if (STATE.hasGoldenArmor) dmg = STATE.enemyMaxHp;
     STATE.enemyHp -= dmg;
+    STATE.totalDamageDealt += dmg; addCombo();
+    STATE.combatEvent = { type: 'stagger', t: Date.now() };
     addLog(`💥 POWER STRIKE! You smash the ${e.name} for ${dmg} damage!`, 'combat');
     combatLogMsg(`💥 ${dmg} POWER STRIKE!`);
     floatDamage(`-${dmg} POW!`, '#ffd700');
     playSound('sword');
     screenShake(true);
-    STATE.abilityCooldowns[key] = RELIC_STATS['Templar Longsword'].ability.cooldown;
+    STATE.abilityCooldowns[key] = abilityCooldown('Templar Longsword');
     if (STATE.enemyHp <= 0) { endCombat(true); return; }
+    checkWardenPhase();
     enemyCounterattack();
   }
   else if (key === 'ironWall') {
@@ -2031,7 +2202,7 @@ function useAbility(key) {
     addLog('🏰 IRON WALL! You brace behind your chainmail — all damage blocked this turn!', 'system');
     combatLogMsg('🏰 Iron Wall active!');
     playSound('defend');
-    STATE.abilityCooldowns[key] = RELIC_STATS['Chainmail Hauberk'].ability.cooldown;
+    STATE.abilityCooldowns[key] = abilityCooldown('Chainmail Hauberk');
     enemyCounterattack();
   }
   else if (key === 'divineHeal') {
@@ -2043,7 +2214,7 @@ function useAbility(key) {
     damageFlash('healed');
     playSound('heal');
     updateHP();
-    STATE.abilityCooldowns[key] = RELIC_STATS['Holy Water'].ability.cooldown;
+    STATE.abilityCooldowns[key] = abilityCooldown('Holy Water');
     enemyCounterattack();
   }
   else if (key === 'holyLight') {
@@ -2051,7 +2222,7 @@ function useAbility(key) {
     addLog('☀ HOLY LIGHT! The candles flare — the enemy\'s weakness is exposed! Your next attack will be a critical strike.', 'divine');
     combatLogMsg('☀ Next attack = CRITICAL!');
     playSound('scroll');
-    STATE.abilityCooldowns[key] = RELIC_STATS['Blessed Candles'].ability.cooldown;
+    STATE.abilityCooldowns[key] = abilityCooldown('Blessed Candles');
     // No enemy counterattack — it's a buff turn
   }
   else if (key === 'cartographerEye') {
@@ -2069,26 +2240,34 @@ function enemyCounterattack() {
   if (!STATE.inCombat) return;
   const e = STATE.currentEnemy;
   const stats = getPlayerStats();
+  const charging = e.type === 'warden' && STATE.questFlags._wardenCharging;
   let eDmg = e.dmgMin + Math.floor(Math.random() * (e.dmgMax - e.dmgMin + 1));
   // Apply DEF reduction
   eDmg = Math.max(1, eDmg - Math.floor(stats.def * 0.35));
-  if (STATE.defending) eDmg = Math.floor(eDmg * 0.28);
+  if (charging) eDmg *= 2;
+  if (e.type === 'warden' && STATE.wardenPhase >= 2) eDmg += 4;   // the inferno
+  // v18: parry — a defended blow may be turned aside, opening the foe to a riposte.
+  if (STATE.defending && !STATE.hasGoldenArmor && !STATE.questFlags._ironWallActive) {
+    const chance = charging ? 1 : 0.3 + (hasSkill('parryMaster') ? 0.25 : 0);
+    if (Math.random() < chance) { parryBlow(e, charging); return; }
+  }
+  if (STATE.defending) eDmg = Math.floor(eDmg * (hasSkill('unbreakable') ? 0.15 : 0.28));
   if (STATE.questFlags._ironWallActive) { eDmg = 0; STATE.questFlags._ironWallActive = false; }
   if (STATE.hasGoldenArmor) eDmg = 0;
   STATE.hp -= eDmg;
   if (eDmg > 0) {
-    addLog(`The ${e.name} strikes back for ${eDmg} damage.`, 'combat');
-    combatLogMsg(`☠ ${e.name}: ${eDmg}`);
+    addLog(`The ${e.name} ${charging ? 'brings the burning greatsword down' : 'strikes back'} for ${eDmg} damage${STATE.defending ? ' (blocked!)' : '.'}`, 'combat');
+    combatLogMsg(`☠ ${e.name}: ${eDmg}${STATE.defending ? ' (blocked)' : ''}`);
     screenShake(eDmg > 10); damageFlash('hit'); floatDamage('-' + eDmg, '#c44');
+    STATE.questFlags._hitThisFight = true;
+    resetCombo();
   } else {
-    addLog(`The ${e.name}'s attack is completely blocked!`, 'combat');
-    combatLogMsg('🛡 Blocked!');
+    addLog(STATE.hasGoldenArmor ? `The ${e.name}'s attack bounces harmlessly off your divine armor.` : `The ${e.name}'s attack is completely blocked!`, 'combat');
+    combatLogMsg(STATE.hasGoldenArmor ? '✦ Attack deflected by divine armor' : '🛡 Blocked!');
   }
+  if (STATE.defending && hasSkill('unbreakable') && STATE.hp > 0) { STATE.hp = Math.min(STATE.maxHp, STATE.hp + 3); }
   playSound('hit');
-  updateHP();
-  updateEnemyHP();
-  tickCooldowns();
-  updateCombatAbilities();
+  afterEnemyTurn(charging);
 
   if (STATE.hp <= 0) {
     // Rosary of Iron: cheat death once per combat
@@ -2118,6 +2297,78 @@ function enemyCounterattack() {
     document.getElementById('combatOverlay').classList.remove('active');
     playerDeath();
   }
+}
+
+// The enemy's turn is over: refresh the UI, tick cooldowns, and let the Warden wind up.
+function afterEnemyTurn(wasCharge) {
+  const e = STATE.currentEnemy;
+  updateHP();
+  updateEnemyHP();
+  tickCooldowns();
+  updateCombatAbilities();
+  if (e && e.type === 'warden') {
+    if (wasCharge) STATE.questFlags._wardenCharging = false;
+    else if (STATE.wardenPhase === 3 && Math.random() < 0.5) {
+      STATE.questFlags._wardenCharging = true;
+      addLog('🔥 The Warden raises his burning greatsword high above his head — DEFEND to turn it aside!', 'boss-lore');
+      combatLogMsg('⚠ Greatsword raised — DEFEND!');
+    }
+  }
+}
+
+function parryBlow(e, wasCharge) {
+  const stats = getPlayerStats();
+  let rip = Math.floor(stats.atk * 0.8 + Math.random() * 7);
+  if (hasSkill('riposte')) rip = Math.floor(rip * 1.5);
+  if (wasCharge) rip = Math.floor(rip * 1.6);
+  STATE.enemyHp -= rip;
+  STATE.totalDamageDealt += rip;
+  STATE.feats.parries = (STATE.feats.parries || 0) + 1;
+  STATE.combatEvent = { type: 'parry', t: Date.now(), dmg: rip };
+  addCombo();
+  addLog(`⚔ PARRY! You turn the ${e.name}'s blow aside and riposte for ${rip} damage!`, 'combat');
+  combatLogMsg(`⚔ PARRY — riposte ${rip}`);
+  floatDamage(`PARRY -${rip}`, '#9fd8ff');
+  playSound('defend'); setTimeout(() => playSound('sword'), 140);
+  if (e.type === 'warden' && STATE.wardenPhase === 1 && !STATE.questFlags._wardenPlateCracked) {
+    STATE.questFlags._wardenPlateCracked = true;
+    addLog('The riposte bites deep — the Warden\'s molten plate CRACKS! Your blows will land in full now.', 'quest-progress');
+    combatLogMsg('🜂 Molten plate cracked!');
+  }
+  checkAchievements();
+  afterEnemyTurn(wasCharge);
+  if (STATE.enemyHp <= 0) { endCombat(true); return; }
+  checkWardenPhase();
+}
+
+// ═══ v18 THE ASHEN WARDEN ═══
+function initWardenPhase(phase) {
+  STATE.wardenPhase = phase;
+  addLog('', 'divine');
+  if (phase === 1) {
+    addLog('═══ PHASE 1: MOLTEN PLATE ═══', 'boss-phase');
+    addLog('Liquid fire runs in the seams of his armour. Your steel skates off the glowing plate.', 'boss-lore');
+    addLog('Your blows deal half damage — DEFEND and parry his swing to crack the plate!', 'quest-progress');
+    combatLogMsg('🜂 Molten plate — parry to crack it');
+  } else if (phase === 2) {
+    addLog('═══ PHASE 2: INFERNO ═══', 'boss-phase');
+    addLog('The Warden drives his greatsword into the floor. The lake of fire rises and the vault becomes a furnace.', 'boss-lore');
+    addLog('The flames scorch you with every blow he lands (+4 damage).', 'quest-progress');
+    combatLogMsg('🔥 Inferno — every blow burns');
+  } else if (phase === 3) {
+    addLog('═══ PHASE 3: ASHFALL ═══', 'boss-phase');
+    addLog('His armour splits and ash pours out like snow. He lifts the greatsword with both hands, slow and terrible.', 'boss-lore');
+    addLog('Watch for the raised greatsword: DEFEND and you will turn it aside every time.', 'quest-progress');
+    combatLogMsg('🜂 Ashfall — watch the greatsword');
+  }
+  playSound(phase === 3 ? 'death' : 'encounter');
+  screenShake(true);
+}
+function checkWardenPhase() {
+  if (!STATE.inCombat || STATE.currentEnemy?.type !== 'warden') return;
+  const pct = STATE.enemyHp / STATE.enemyMaxHp;
+  if (STATE.wardenPhase === 1 && pct <= 0.6) initWardenPhase(2);
+  if (STATE.wardenPhase === 2 && pct <= 0.3) initWardenPhase(3);
 }
 
 function updateCombatAbilities() {
@@ -2476,6 +2727,26 @@ const NPCS = {
       redemption: 'I cannot undo what I have done. But I can tell you this — the Necromancer fears faith more than steel. The scrolls, the relics, the prayers of the righteous... these are your true weapons. Steel alone will not be enough.',
       blindness: 'I was not always blind. When Alaric returned and I saw what he had become, I gouged out my own eyes so I would never have to witness his work again. Some things... are worse than darkness.'
     }
+  },
+  godfrey: {
+    name: 'Godfrey the Smith',
+    greeting: 'Mind the heat, lad. I am Godfrey, forge-master of the Order — or I was, before the vault fires took me. The Warden still keeps them. I cannot rest while my forge burns for the enemy.',
+    topics: {
+      warden: 'Sir Baldwin, the Ashen Warden. He swore to keep the Order\'s fire until the Order called it home. Alaric called it instead, and Baldwin answered. His plate is molten now — your steel will slide off it. Catch his swing on your shield and strike back through the crack.',
+      forge: 'Through the west arch is the forge itself, and a cinder knight stands watch among my anvils. He was a good man once. Put him down quickly — he burns hotter every turn you give him.',
+      blade: 'Bring me word that Baldwin is ash, and I will put an edge on your sword that no dead thing can turn. Wardenbrand, we called it. The last blade the Order ever tempered.',
+      fire: 'Fire is not the enemy, lad. Fire forged every sword in this fortress. It is what a man feeds it that matters.'
+    }
+  },
+  aveline: {
+    name: 'Sister Aveline',
+    greeting: 'Do not be afraid of me, knight. I was Sister Aveline, keeper of the crypt seals. When the seals broke, the water took me — and something worse took my sanctuary. I cannot rest while it walks there.',
+    topics: {
+      wraith: 'Beyond this stair lies the ossuary, and in it a drowned thing that wears the shape of a man. It was the Necromancer\'s first servant — the one who broke my seals. Destroy it, and my sanctum will be free.',
+      seals: 'Three seals held the crypt: iron, salt and prayer. Alaric melted the iron and poisoned the salt. Only prayer is left, and prayer is a weapon in the right hands.',
+      sanctum: 'My tomb lies in the sanctum below the ossuary, in moonlight. If you reach it with the wraith destroyed, kneel there. What strength I have left, I will give to you.',
+      water: 'This water fell from the river above when the walls cracked. It is cold, but it is clean. The dead cannot abide clean water — that is why the wraith hates it so.'
+    }
   }
 };
 
@@ -2546,6 +2817,33 @@ const QUESTS = {
     ],
     reward: { type: 'achievement', key: 'questmaster', text: 'You have completed the Final Stand! The fortress is saved.' },
     complete: ''
+  },
+  drownedSaint: {
+    id: 'drownedSaint',
+    name: 'The Drowned Saint',
+    giver: 'aveline',
+    icon: '🌊',
+    desc: 'Sister Aveline, the drowned keeper of the crypt seals, cannot rest while the wraith that broke them haunts her ossuary. Destroy it, then kneel at her tomb in the Sunken Sanctum.',
+    objectives: [
+      { id: 'slayWraith', text: 'Destroy the Drowned Wraith in the Ossuary', check: () => STATE.enemiesDefeated.has('drownedOssuary') },
+      { id: 'kneel', text: 'Kneel at Saint Aveline\'s tomb in the Sunken Sanctum', check: () => STATE.currentRoom === 'sunkenSanctum' && STATE.enemiesDefeated.has('drownedOssuary') }
+    ],
+    reward: { type: 'buff', key: 'saintBlessing', text: 'Blessing of the Drowned Saint — +20 max HP, +2 ATK, +2 DEF, and fully healed!' },
+    complete: 'You kneel in the moonlight before the tomb. The water around you stills, then shines. A cold hand rests on your shoulder — and is gone. "Thank you, knight. Take what I kept for this night. Go up, and end him."'
+  },
+  ashenWarden: {
+    id: 'ashenWarden',
+    name: 'The Ashen Warden',
+    giver: 'godfrey',
+    icon: '🜂',
+    desc: 'Godfrey the Smith cannot rest while the Order\'s forge burns for the Necromancer. Put down the Cinder Knight in the forge, destroy the Ashen Warden in his vault, and return to Godfrey on the Ember Stair.',
+    objectives: [
+      { id: 'slayCinder', text: 'Defeat the Cinder Knight in the Cinder Forge', check: () => STATE.enemiesDefeated.has('cinderForge') },
+      { id: 'slayWarden', text: 'Destroy the Ashen Warden in his vault', check: () => STATE.enemiesDefeated.has('wardenVault') },
+      { id: 'returnGodfrey', text: 'Return to Godfrey on the Ember Stair', check: () => STATE.currentRoom === 'emberStair' && STATE.enemiesDefeated.has('wardenVault') }
+    ],
+    reward: { type: 'buff', key: 'wardenbrand', text: 'Wardenbrand — Godfrey tempers your blade in the last of the Order\'s fire: +6 ATK!' },
+    complete: 'Godfrey takes your sword without a word and lays it in the coals of the stair-brazier. The fire turns white. He works it for what feels like an hour and no time at all, then quenches it with a hiss like a dying breath. "Wardenbrand," he says. "Go and finish it."'
   }
 };
 
@@ -2596,6 +2894,13 @@ function completeQuest(questId) {
   if (q.reward.key === 'blessedBlade') STATE.questFlags.blessedBladeBuff = true;
   if (q.reward.key === 'edmundAlly') STATE.questFlags.edmundAllyBuff = true;
   if (q.reward.key === 'necroWeakness') STATE.questFlags.necroWeaknessBuff = true;
+  if (q.reward.key === 'wardenbrand') { STATE.questFlags.wardenbrandBuff = true; updateStatsDisplay(); }
+  if (q.reward.key === 'saintBlessing') {
+    STATE.questFlags.saintBlessingBuff = true;
+    STATE.maxHp += 20; STATE.hp = STATE.maxHp;
+    damageFlash('healed'); floatDamage('+BLESSED', '#9fd8ff');
+    updateHP();
+  }
   if (q.reward.key === 'secretPassage') {
     // Open shortcut: dungeonDepths <-> necromancerLair
     ROOMS.dungeonDepths.exits.south = 'necromancerLair';
@@ -2682,10 +2987,21 @@ const ACHIEVEMENTS = {
   necroSlain:  { icon: '☠', name: 'Necromancer Slain — Destroy the final boss' },
   enlightened: { icon: '✝', name: 'Enlightened — Read all 8 sacred scrolls' },
   blessed:     { icon: '🌟', name: 'Blessed by Saint Michael — Earn the golden armor' },
-  lorekeeper:  { icon: '🗣', name: 'Lorekeeper — Speak with all 4 NPCs' },
+  lorekeeper:  { icon: '🗣', name: 'Lorekeeper — Speak with every soul who remains' },
   historian:   { icon: '🖼', name: 'Historian — Examine all three portraits' },
-  questmaster: { icon: '📋', name: 'Questmaster — Complete all 5 quests' }
+  questmaster: { icon: '📋', name: 'Questmaster — Complete every quest' },
+  // v18
+  wardenSlain: { icon: '🜂', name: 'Ash to Ash — Destroy the Ashen Warden' },
+  unbroken:    { icon: '⚔', name: 'Unbroken Guard — Parry 10 attacks' },
+  untouched:   { icon: '✦', name: 'Untouched — Win a battle without taking damage' },
+  relentless:  { icon: '🔥', name: 'Relentless — Land a 10-hit combo' },
+  veteran:     { icon: '🌳', name: 'Veteran — Learn every skill' },
+  bestiarist:  { icon: '📖', name: 'Bestiarist — Slay one of every foe' }
 };
+
+// Totals derived from the data, so new rooms, quests and NPCs count automatically.
+function roomsTotal() { return Object.keys(ROOMS).length; }
+function roomsExplored() { let n = 0; STATE.visited.forEach(id => { if (ROOMS[id]) n++; }); return n; }
 
 // ─── COURTYARD EVENTS ───
 const COURTYARD_EVENTS = [
@@ -2734,6 +3050,15 @@ function initGame() {
   STATE.roomMoves = 0;
   STATE.merchantAvailable = false;
   STATE.merchantRoom = null;
+  STATE.skills = new Set();
+  STATE.skillPoints = 0;
+  STATE.bestiary = {};
+  STATE.feats = { parries: 0, flawless: 0 };
+  STATE.wardenPhase = 0;
+  STATE.combatEvent = null;
+  STATE.comboCount = 0;
+  STATE.bestCombo = 0;
+  STATE.totalDamageDealt = 0;
 
   // Reset room enemies
   Object.keys(ROOMS).forEach(k => {
@@ -2742,7 +3067,8 @@ function initGame() {
       k === 'courtyard' ? 'peasant' : k === 'cryptEntrance' ? 'risen' :
       k === 'catacombs' ? 'risen' : k === 'boneThrone' ? 'risen' :
       k === 'dungeonDepths' ? 'risen' : k === 'watchtower' ? 'peasant' :
-      k === 'necromancerLair' ? 'necromancer' : null;
+      k === 'necromancerLair' ? 'necromancer' : k === 'drownedOssuary' ? 'wraith' :
+      k === 'cinderForge' ? 'cinder' : k === 'wardenVault' ? 'warden' : null;
     ROOMS[k].enemy = orig;
   });
 
@@ -2755,7 +3081,7 @@ function initGame() {
   ROOMS.treasury.relic = 'Rosary of Iron';
 
   // Reset secret passage (quest reward)
-  delete ROOMS.dungeonDepths.exits.south;
+  ROOMS.dungeonDepths.exits.south = 'catacombs';   // the secret passage reward reroutes it; restore the original way
   delete ROOMS.necromancerLair.exits.north;
 
   // Randomize scroll placement (8 scrolls in random rooms, no map indicator)
@@ -2779,10 +3105,6 @@ function initGame() {
   document.getElementById('questLogPanel').classList.remove('open');
   updateQuestLog();
 
-  // v6.0: Preload special scene images + starting room
-  preloadAllSpecial();
-  preloadRoomImages('chapel');
-
   updateStatsDisplay();
   enterRoom('chapel');
 }
@@ -2796,23 +3118,8 @@ function enterRoom(roomId) {
 
   // v8.0: Auto-save every 5 rooms
   if (STATE.roomMoves > 1 && STATE.roomMoves % 5 === 0) {
-    try { localStorage.setItem('kt_autosave', JSON.stringify({
-      version:'8.0', timestamp:Date.now(),
-      state:{ currentRoom:STATE.currentRoom, hp:STATE.hp, maxHp:STATE.maxHp,
-        inventory:[...STATE.inventory], scrollsFound:[...STATE.scrollsFound],
-        visited:[...STATE.visited], enemiesDefeated:[...STATE.enemiesDefeated],
-        battlesWon:STATE.battlesWon, npcsSpoken:[...STATE.npcsSpoken],
-        portraitsExamined:[...STATE.portraitsExamined], hasGoldenArmor:STATE.hasGoldenArmor,
-        necromancerDead:STATE.necromancerDead, achievements:[...STATE.achievements],
-        activeQuests:[...STATE.activeQuests], completedQuests:[...STATE.completedQuests],
-        questFlags:{...STATE.questFlags}, xp:STATE.xp, level:STATE.level,
-        difficulty:STATE.difficulty, comboCount:0, bestCombo:STATE.bestCombo,
-        totalDamageDealt:STATE.totalDamageDealt, revealedRooms:STATE.revealedRooms }
-    })); } catch(e) {}
+    try { localStorage.setItem('kt_autosave', JSON.stringify(buildSaveData())); } catch(e) {}
   }
-
-  // v6.0: Preload this room's image + adjacent rooms
-  preloadRoomImages(roomId);
 
   // v5.1: Atmospheric effects
   roomTransition();
@@ -2934,6 +3241,13 @@ function startCombat(roomId, enemyType) {
   STATE.bossShields = 0;
   STATE.bossShadows = [];
   STATE.bossCorrectShadow = -1;
+  STATE.wardenPhase = 0;
+  STATE.questFlags._wardenCharging = false;
+  STATE.questFlags._wardenPlateCracked = false;
+  STATE.questFlags._staggered = false;
+  STATE.questFlags._hitThisFight = false;
+  STATE.combatEvent = null;
+  noteBestiary(enemyType, false);
 
   document.getElementById('combatOverlay').classList.add('active');
   document.getElementById('combatEnemyName').textContent = e.name;
@@ -2965,6 +3279,15 @@ function startCombat(roomId, enemyType) {
       setTimeout(() => initBossPhase(1), 1500);
     }, 800);
   }
+  if (enemyType === 'warden') {
+    addLog('', 'divine');
+    addLog('═══════════════════════════════════════', 'boss-phase');
+    addLog('🜂 THE ASHEN WARDEN 🜂', 'boss-phase');
+    addLog('═══════════════════════════════════════', 'boss-phase');
+    addLog('"I kept this fire for the Order for forty years," he says, and his voice is the roar of a furnace. "I keep it for him now."', 'boss-lore');
+    screenShake(true);
+    initWardenPhase(1);
+  }
 }
 
 function combatAction(action) {
@@ -2981,9 +3304,14 @@ function combatAction(action) {
     STATE.defending = false;
     const stats = getPlayerStats();
     let dmg = stats.atk + Math.floor(Math.random() * 15);
-    let crit = Math.random() < 0.2;
+    let crit = Math.random() < (hasSkill('executioner') ? 0.3 : 0.2);
     if (STATE.questFlags._guaranteedCrit) { crit = true; STATE.questFlags._guaranteedCrit = false; }
-    if (crit) dmg = Math.floor(dmg * 1.8);
+    if (crit) dmg = Math.floor(dmg * (hasSkill('executioner') ? 2.2 : 1.8));
+    // The Ashen Warden's molten plate turns half of every blow until a parry cracks it.
+    if (e.type === 'warden' && STATE.wardenPhase === 1 && !STATE.questFlags._wardenPlateCracked) {
+      dmg = Math.floor(dmg / 2);
+      if (!STATE.questFlags._plateHint) { STATE.questFlags._plateHint = true; addLog('Your blade skates off the molten plate! Defend, and parry his swing to crack it.', 'quest-progress'); }
+    }
     // Quest buff: Necromancer weakness (double damage below half HP)
     if (STATE.questFlags.necroWeaknessBuff && e.type === 'necromancer' && STATE.enemyHp <= STATE.enemyMaxHp / 2) {
       dmg = Math.floor(dmg * 2);
@@ -3019,6 +3347,10 @@ function combatAction(action) {
 
     if (STATE.hasGoldenArmor) dmg = STATE.enemyMaxHp;
     STATE.enemyHp -= dmg;
+    STATE.totalDamageDealt += dmg;
+    addCombo();
+    // A critical can stagger the foe: it loses its next strike.
+    if (crit) { STATE.combatEvent = { type: 'stagger', t: Date.now() }; if (Math.random() < 0.35 && e.type !== 'necromancer' && e.type !== 'warden') STATE.questFlags._staggered = true; }
     const msg = `You strike the ${e.name} for ${dmg} damage${crit ? ' — CRITICAL HIT!' : '.'}`;
     addLog(msg, 'combat');
     combatLogMsg(crit ? `⚔ ${dmg} CRITICAL!` : `⚔ ${dmg} damage`);
@@ -3032,6 +3364,7 @@ function combatAction(action) {
 
     // Check for boss phase transitions after damage
     if (e.type === 'necromancer') checkBossPhaseTransition();
+    checkWardenPhase();
   } else if (action === 'defend') {
     STATE.defending = true;
     addLog('You raise your shield and brace for impact.', 'system');
@@ -3040,6 +3373,7 @@ function combatAction(action) {
   } else if (action === 'flee') {
     STATE.defending = false;
     const fleeDmg = 5 + Math.floor(Math.random() * 8);
+    resetCombo();
     STATE.hp -= fleeDmg;
     addLog(`You turn and flee! The ${e.name} strikes you as you run. (-${fleeDmg} HP)`, 'combat');
     screenShake(false); damageFlash('hit'); floatDamage('-' + fleeDmg, '#c44');
@@ -3057,47 +3391,16 @@ function combatAction(action) {
     return;
   }
 
-  // Enemy counterattack
+  // Enemy counterattack (a staggered foe loses its turn)
   if (STATE.inCombat) {
-    const stats = getPlayerStats();
-    let eDmg = e.dmgMin + Math.floor(Math.random() * (e.dmgMax - e.dmgMin + 1));
-    // Apply DEF reduction
-    eDmg = Math.max(1, eDmg - Math.floor(stats.def * 0.35));
-    if (STATE.defending) eDmg = Math.floor(eDmg * 0.28);
-    if (STATE.questFlags._ironWallActive) { eDmg = 0; STATE.questFlags._ironWallActive = false; }
-    if (STATE.hasGoldenArmor) eDmg = 0;
-    STATE.hp -= eDmg;
-    if (eDmg > 0) {
-      addLog(`The ${e.name} strikes back for ${eDmg} damage${STATE.defending ? ' (blocked!)' : '.'}`, 'combat');
-      combatLogMsg(`☠ ${e.name}: ${eDmg}${STATE.defending ? ' (blocked)' : ''}`);
-      screenShake(eDmg > 10); damageFlash('hit'); floatDamage('-' + eDmg, '#c44');
-    } else {
-      addLog(`The ${e.name}'s attack bounces harmlessly off your divine armor.`, 'combat');
-      combatLogMsg('✦ Attack deflected by divine armor');
+    if (STATE.questFlags._staggered) {
+      STATE.questFlags._staggered = false;
+      addLog(`The ${e.name} reels from the blow and cannot strike back!`, 'combat');
+      combatLogMsg('💫 Staggered!');
+      afterEnemyTurn(false);
+      return;
     }
-    playSound('hit');
-    updateHP();
-    updateEnemyHP();
-    tickCooldowns();
-    updateCombatAbilities();
-
-    if (STATE.hp <= 0) {
-      // Rosary of Iron: cheat death once per combat
-      if (STATE.inventory.includes('Rosary of Iron') && !STATE.rosaryUsed) {
-        STATE.rosaryUsed = true;
-        STATE.hp = 1;
-        updateHP();
-        addLog(`✝ MARTYR'S RESOLVE! The Rosary of Iron flares — you refuse to fall! (1 HP)`, 'divine');
-        combatLogMsg('✝ Cheated death!');
-        floatDamage('SAVED!', '#ffd700');
-        playSound('divine');
-        screenShake(true);
-      } else {
-        STATE.inCombat = false;
-        document.getElementById('combatOverlay').classList.remove('active');
-        playerDeath();
-      }
-    }
+    enemyCounterattack();
   }
 }
 
@@ -3112,6 +3415,23 @@ function endCombat(victory) {
 
   // Grant XP
   gainXP(ENEMIES[e.type]?.xp || 20);
+  noteBestiary(e.type, true);
+  if (!STATE.questFlags._hitThisFight) {
+    STATE.feats.flawless = (STATE.feats.flawless || 0) + 1;
+    addLog('✦ Flawless — you took no damage in that fight.', 'achievement');
+  }
+  if (hasSkill('zeal') && e.type !== 'necromancer') {
+    STATE.hp = Math.min(STATE.maxHp, STATE.hp + 12);
+    addLog('☀ Zeal: victory restores 12 HP.', 'heal');
+    updateHP();
+  }
+  STATE.wardenPhase = 0;
+  if (e.type === 'warden') {
+    STATE.questFlags.wardenSlain = true;
+    STATE.skillPoints++;
+    addLog('The Warden falls to one knee. The fire drains from his plate like a tide going out, and for a moment you see an old knight\'s face, at peace. Then there is only ash.', 'victory');
+    addLog('✦ +1 skill point — the Warden\'s oath passes to you.', 'level');
+  }
 
   if (e.type === 'necromancer') {
     STATE.necromancerDead = true;
@@ -3121,7 +3441,7 @@ function endCombat(victory) {
     showSpecialScene('victory'); // v6.0: Show victory art if available
     checkAchievements();
     setTimeout(() => {
-      document.getElementById('winStats').innerHTML = 'Level: ' + STATE.level + '<br>XP: ' + STATE.xp + '<br>Battles Won: ' + STATE.battlesWon + '<br>Relics: ' + STATE.inventory.length + '/6<br>Scrolls: ' + STATE.scrollsFound.length + '/8<br>Rooms: ' + STATE.visited.size + '/17<br>Quests: ' + STATE.completedQuests.size + '/5<br>Achievements: ' + STATE.achievements.size + '/9';
+      document.getElementById('winStats').innerHTML = 'Level: ' + STATE.level + '<br>XP: ' + STATE.xp + '<br>Battles Won: ' + STATE.battlesWon + '<br>Relics: ' + STATE.inventory.length + '/6<br>Scrolls: ' + STATE.scrollsFound.length + '/8<br>Rooms: ' + roomsExplored() + '/' + roomsTotal() + '<br>Quests: ' + STATE.completedQuests.size + '/' + Object.keys(QUESTS).length + '<br>Achievements: ' + STATE.achievements.size + '/' + Object.keys(ACHIEVEMENTS).length;
       document.getElementById('winScreen').classList.add('active');
     }, 2000);
     return;
@@ -3221,7 +3541,7 @@ function talkNPC() {
   addLog(`You speak with ${npc.name}.`, 'npc');
 
   // Offer quest if NPC has one
-  const npcQuests = { aldric: 'blessedBlade', edmund: 'prisonersFaith', matthias: 'lostScriptures', ezra: 'merchantsGuilt' };
+  const npcQuests = { aldric: 'blessedBlade', edmund: 'prisonersFaith', matthias: 'lostScriptures', ezra: 'merchantsGuilt', aveline: 'drownedSaint', godfrey: 'ashenWarden' };
   if (npcQuests[room.npc]) {
     giveQuest(npcQuests[room.npc]);
   }
@@ -3283,6 +3603,18 @@ function checkQuestCompletions() {
       && STATE.inventory.length >= 3) {
     STATE.questFlags.ezraReady = true;
     completeQuest('merchantsGuilt');
+  }
+
+  // The Drowned Saint: kneel at the tomb once the wraith is destroyed
+  if (STATE.currentRoom === 'sunkenSanctum' && STATE.enemiesDefeated.has('drownedOssuary') && !STATE.completedQuests.has('drownedSaint')) {
+    if (!STATE.activeQuests.includes('drownedSaint')) giveQuest('drownedSaint');
+    completeQuest('drownedSaint');
+  }
+
+  // The Ashen Warden: return to Godfrey once the Warden is ash
+  if (STATE.currentRoom === 'emberStair' && STATE.enemiesDefeated.has('wardenVault') && !STATE.completedQuests.has('ashenWarden')) {
+    if (!STATE.activeQuests.includes('ashenWarden')) giveQuest('ashenWarden');
+    completeQuest('ashenWarden');
   }
 
   // Final Stand: auto-given when entering necromancer's lair area
@@ -3365,7 +3697,7 @@ function checkGoldenArmor() {
 
 // ═══ ACHIEVEMENTS ═══
 function checkAchievements() {
-  if (STATE.visited.size >= 17 && !STATE.achievements.has('explorer')) {
+  if (roomsExplored() >= roomsTotal() && !STATE.achievements.has('explorer')) {
     unlockAchieve('explorer');
   }
   if (STATE.inventory.length >= 6 && !STATE.achievements.has('relicHunter')) {
@@ -3383,15 +3715,22 @@ function checkAchievements() {
   if (STATE.hasGoldenArmor && !STATE.achievements.has('blessed')) {
     unlockAchieve('blessed');
   }
-  if (STATE.npcsSpoken.size >= 4 && !STATE.achievements.has('lorekeeper')) {
+  if (STATE.npcsSpoken.size >= Object.keys(NPCS).length && !STATE.achievements.has('lorekeeper')) {
     unlockAchieve('lorekeeper');
   }
   if (STATE.portraitsExamined.size >= 3 && !STATE.achievements.has('historian')) {
     unlockAchieve('historian');
   }
-  if (STATE.completedQuests.size >= 5 && !STATE.achievements.has('questmaster')) {
+  if (STATE.completedQuests.size >= Object.keys(QUESTS).length && !STATE.achievements.has('questmaster')) {
     unlockAchieve('questmaster');
   }
+  const ach = (id, ok) => { if (ok && !STATE.achievements.has(id)) unlockAchieve(id); };
+  ach('wardenSlain', !!STATE.questFlags.wardenSlain);
+  ach('unbroken', (STATE.feats.parries || 0) >= 10);
+  ach('untouched', (STATE.feats.flawless || 0) >= 1);
+  ach('relentless', STATE.bestCombo >= 10);
+  ach('veteran', STATE.skills.size >= Object.keys(SKILLS).length);
+  ach('bestiarist', Object.keys(ENEMIES).every(t => STATE.bestiary[t] && STATE.bestiary[t].slain > 0));
 }
 
 function unlockAchieve(id) {
@@ -3412,7 +3751,7 @@ function playerDeath() {
   playSound('death');
   showSpecialScene('death'); // v6.0: Show death art if available
   setTimeout(() => {
-    document.getElementById('deathStats').innerHTML = 'Level: ' + STATE.level + ' (XP: ' + STATE.xp + ')<br>Battles Won: ' + STATE.battlesWon + '<br>Relics: ' + STATE.inventory.length + '/6<br>Quests: ' + STATE.completedQuests.size + '/5<br>Rooms: ' + STATE.visited.size + '/17';
+    document.getElementById('deathStats').innerHTML = 'Level: ' + STATE.level + ' (XP: ' + STATE.xp + ')<br>Battles Won: ' + STATE.battlesWon + '<br>Relics: ' + STATE.inventory.length + '/6<br>Quests: ' + STATE.completedQuests.size + '/' + Object.keys(QUESTS).length + '<br>Rooms: ' + roomsExplored() + '/' + roomsTotal();
     document.getElementById('deathScreen').classList.add('active');
   }, 1500);
 }
@@ -3472,6 +3811,9 @@ function updateButtons() {
   document.getElementById('btnScroll').style.display = canScroll ? 'inline-block' : 'none';
   document.getElementById('btnTalk').style.display = canTalk ? 'inline-block' : 'none';
   document.getElementById('btnPortrait').style.display = canPortrait ? 'inline-block' : 'none';
+  
+  // Debug: log button state
+  console.log('updateButtons:', STATE.currentRoom, 'relic:', room.relic, 'scroll:', room.hasScroll, 'npc:', room.npc, 'combat:', STATE.inCombat);
 }
 
 function updateEnemyHP() {
@@ -3588,49 +3930,14 @@ function playSound(type) {
 }
 
 // ═══ GREGORIAN CHANT ENGINE ═══
-let chantNodes = [];
-function toggleAudio() {
-  if (STATE.audioPlaying) {
-    chantNodes.forEach(n => { try { n.stop(); } catch(e) {} });
-    chantNodes = [];
-    STATE.audioPlaying = false;
-    document.getElementById('btnAudio').textContent = '♪ Music';
-    return;
-  }
-
-  STATE.audioPlaying = true;
-  document.getElementById('btnAudio').textContent = '■ Stop';
-  const ctx = getAudioCtx();
-
-  // Dorian drone
-  const droneFreqs = [110, 146.83, 164.81, 220]; // A2, D3, E3, A3
-  droneFreqs.forEach(f => {
-    const osc = ctx.createOscillator(); osc.type = 'sine'; osc.frequency.value = f;
-    const g = ctx.createGain(); g.gain.value = 0.025;
-    osc.connect(g).connect(ctx.destination);
-    osc.start();
-    chantNodes.push(osc);
-  });
-
-  // Melodic chant voice
-  const dorianScale = [220, 246.94, 261.63, 293.66, 329.63, 349.23, 392, 440];
-  function chantNote() {
-    if (!STATE.audioPlaying) return;
-    const ctx2 = getAudioCtx();
-    const freq = dorianScale[Math.floor(Math.random() * dorianScale.length)];
-    const dur = 1.5 + Math.random() * 2;
-    const osc = ctx2.createOscillator(); osc.type = 'sine'; osc.frequency.value = freq;
-    const g = ctx2.createGain();
-    const now = ctx2.currentTime;
-    g.gain.setValueAtTime(0, now);
-    g.gain.linearRampToValueAtTime(0.04, now + 0.3);
-    g.gain.linearRampToValueAtTime(0.035, now + dur - 0.4);
-    g.gain.linearRampToValueAtTime(0, now + dur);
-    osc.connect(g).connect(ctx2.destination);
-    osc.start(now); osc.stop(now + dur);
-    setTimeout(chantNote, dur * 1000 + Math.random() * 800);
-  }
-  chantNote();
+// Sound on / off: the score (game3d/music.js), the room ambience and the combat
+// music (game3d/world.js) all follow this switch. The choice is remembered.
+function toggleAudio(forceOn) {
+  STATE.audioPlaying = forceOn === true ? true : !STATE.audioPlaying;
+  try { localStorage.setItem('kt_sound', STATE.audioPlaying ? 'on' : 'off'); } catch (e) {}
+  const btn = document.getElementById('btnAudio');
+  if (btn) { btn.textContent = STATE.audioPlaying ? '■ Stop' : '♪ Music'; btn.title = STATE.audioPlaying ? 'Turn music and sound off' : 'Turn music and sound on'; }
+  if (window.KTMusic) { if (STATE.audioPlaying) KTMusic.start(); else KTMusic.stop(); }
 }
 
 // ═══ FULLSCREEN ═══
@@ -3715,7 +4022,7 @@ function renderMap() {
   svg += `</svg>`;
   document.getElementById('mapContainer').innerHTML = svg;
   const rcEl = document.getElementById('mapRoomCount');
-  if (rcEl) rcEl.textContent = 'Explored: ' + STATE.visited.size + ' / 17';
+  if (rcEl) rcEl.textContent = 'Explored: ' + roomsExplored() + ' / ' + roomsTotal();
 }
 
 // ═══ SCENE RENDERER — Rich SVG Art ═══
@@ -4327,7 +4634,7 @@ function getSceneSVG(type, roomId) {
       `;
       break;
 
-    case 'crypt':
+    case 'crypt': case 'sanctum':
       scene = `
         <rect width="${w}" height="${h}" fill="#080706"/>
         <!-- Glowing runes on archway -->
@@ -4347,7 +4654,7 @@ function getSceneSVG(type, roomId) {
       `;
       break;
 
-    case 'catacombs':
+    case 'catacombs': case 'flooded': case 'ossuary':
       scene = `
         <rect width="${w}" height="${h}" fill="#060504"/>
         <rect width="${w}" height="${h}" fill="url(#stoneTex)"/>
@@ -4717,7 +5024,7 @@ function getSceneSVG(type, roomId) {
       `;
       break;
 
-    case 'dungeon':
+    case 'dungeon': case 'emberstair': case 'forge': case 'vault':
       scene = `
         <rect width="${w}" height="${h}" fill="#060505"/>
         <rect width="${w}" height="${h}" fill="url(#stoneTex)"/>
@@ -5081,6 +5388,7 @@ function renderPortraitSVG(key) {
 document.addEventListener('keydown', (e) => {
   // v8.0: Save/Load shortcuts
   if (e.key === 'F5') { e.preventDefault(); saveGame('1'); return; }
+  if ((e.key === 'c' || e.key === 'C') && !e.ctrlKey && !e.metaKey && window.KTCodex) { window.KTCodex.toggle(); return; }
   if (e.key === 'F9') { e.preventDefault(); loadGame('1'); return; }
 
   if (STATE.inCombat) {
@@ -5101,6 +5409,56 @@ document.addEventListener('keydown', (e) => {
 
 // ═══ START ═══
 initGame();
+
+// Resume: after the game reloads itself (graphics/settings) pick the run straight back up;
+// otherwise, if an autosave exists, offer to continue it.
+(function offerResume() {
+  let raw = null, resume = false;
+  try {
+    raw = localStorage.getItem('kt_autosave');
+    resume = sessionStorage.getItem('kt_resume') === '1';
+    sessionStorage.removeItem('kt_resume');
+  } catch (e) {}
+  if (!raw) return;
+  if (resume && loadGame('auto')) return;
+  let st = null;
+  try { st = JSON.parse(raw).state; } catch (e) {}
+  if (!st || !ROOMS[st.currentRoom]) return;
+  const box = document.getElementById('resumeScreen');
+  document.getElementById('resumeStats').textContent =
+    ROOMS[st.currentRoom].name + ' · Level ' + (st.level || 1) + ' · Relics ' + (st.inventory || []).length + '/6 · Scrolls ' + (st.scrollsFound || []).length + '/8';
+  const close = () => box.classList.remove('active');
+  document.getElementById('btnResume').addEventListener('click', () => { close(); loadGame('auto'); });
+  document.getElementById('btnNewGame').addEventListener('click', close);
+  box.classList.add('active');
+  document.getElementById('btnResume').focus();
+})();
 </script>
+<!-- v10: real-time 3D scenes (falls back to the SVG art if WebGL is unavailable) -->
+<script src="/vendor/three/three.min.js"></script>
+<script src="/vendor/three/CopyShader.js"></script>
+<script src="/vendor/three/LuminosityHighPassShader.js"></script>
+<script src="/vendor/three/EffectComposer.js"></script>
+<script src="/vendor/three/RenderPass.js"></script>
+<script src="/vendor/three/ShaderPass.js"></script>
+<script src="/vendor/three/UnrealBloomPass.js"></script>
+<script src="/game3d/texgen.js"></script>
+<script src="/game3d/core.js"></script>
+<script src="/game3d/props.js"></script>
+<script src="/game3d/rooms.js"></script>
+<script src="/game3d/fx.js"></script>
+<script src="/game3d/cloth.js"></script>
+<script src="/game3d/nav.js"></script>
+<script src="/game3d/engine.js"></script>
+<script src="/game3d/ember.js"></script>
+<script src="/game3d/world.js"></script>
+<script src="/game3d/boss.js"></script>
+<script src="/game3d/juice.js"></script>
+<script src="/game3d/cinema.js"></script>
+<script src="/game3d/life.js"></script>
+<script src="/game3d/elements.js"></script>
+<script src="/game3d/music.js"></script>
+<script src="/game3d/settings.js"></script>
+<script src="/game3d/codex.js"></script>
 </body>
 </html>
