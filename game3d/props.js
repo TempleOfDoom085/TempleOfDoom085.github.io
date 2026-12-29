@@ -313,11 +313,14 @@
     g.add(mesh(new THREE.LatheGeometry(pts, 16), G3D.woodMat(false, [3, 1])));
     [0.15, 0.75].forEach(y => { const h = mesh(new THREE.TorusGeometry(0.36, 0.015, 6, 20), iron()); h.rotation.x = Math.PI / 2; h.position.y = y; g.add(h); });
     const lid = mesh(new THREE.CircleGeometry(0.32, 16), G3D.woodMat(true)); lid.rotation.x = -Math.PI / 2; lid.position.y = 0.9; g.add(lid);
+    g.userData.phys = 'barrel';   // game3d/physics.js gives it weight
     return g;
   };
   P.crate = function (s) {
     s = s || 0.7;
-    return mesh(new THREE.BoxGeometry(s, s, s), G3D.woodMat(false));
+    const m = mesh(new THREE.BoxGeometry(s, s, s), G3D.woodMat(false));
+    if (s === 0.7) m.userData.phys = 'crate';
+    return m;
   };
 
   P.sword = function (metal, len) {

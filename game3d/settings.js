@@ -12,7 +12,7 @@
   function init() {
   const KEY = 'kt_settings';
   const DEFAULTS = {
-    resScale: 1, vol: true, ssr: true, ao: true, dof: true, lens: true, grain: true, taa: true, pom: true, pcss: true, hires: true,
+    resScale: 1, vol: true, ssr: true, ao: true, dof: true, lens: true, grain: true, taa: true, pom: true, pcss: true, hires: true, physics: true,
     master: 1, music: 0.8, ambience: 1,
     shake: true, impact: true, motion: 'system', strikes: 'timed', text: 'normal', touch: 'auto',
   };
@@ -97,6 +97,7 @@
     ${row('Parallax stone', 'Mortar and flagstones with real depth', check('pom'), !ultra)}
     ${row('Soft shadows', 'Sharp at the foot, soft far away', check('pcss'), !ultra)}
     ${row('High-resolution textures', 'Rebuilt in the background after loading', check('hires'), !ultra)}
+    ${row('Physics & destruction', 'Breakable props, ragdolls and Greek fire', check('physics'), !E)}
     ${row('Lens flares, streaks, dirt & heat shimmer', '', check('lens'), !E)}
     ${row('Film grain', '', check('grain'), !E)}
     <h3>Audio</h3>
@@ -114,6 +115,7 @@
     <div class="kt-keys">
       <kbd>W A S D / ←↑→↓</kbd><span>Walk (hold Shift to run) · tap the floor to walk there</span>
       <kbd>E</kbd><span>Use what's in reach: relics, scrolls, people</span>
+      <kbd>F</kbd><span>Swing your sword at barrels, crates, urns and fire-pots (or click them)</span>
       <kbd>A · D · F</kbd><span>In combat: attack · defend · flee (1 · 2 · 3). Defending can parry a blow and riposte</span>
       <kbd>Space</kbd><span>Land a timed strike on the gold ring</span>
       <kbd>G · R · T · X</kbd><span>Take relic · read scroll · talk · examine portrait</span>
@@ -121,7 +123,7 @@
       <kbd>F5 · F9</kbd><span>Quick save · quick load</span>
       <kbd>C</kbd><span>Codex: skills, bestiary and achievements</span>
       <kbd>F10</kbd><span>Settings</span>
-      <kbd>Gamepad</kbd><span>Stick moves · A acts / attacks · X defends · B flees</span>
+      <kbd>Gamepad</kbd><span>Stick moves · A acts / attacks · X swings / defends · B flees</span>
     </div>
     <div class="kt-note" aria-live="polite"></div>
     <div class="kt-actions"><button type="button" data-a="reset">Reset</button><button type="button" class="primary" data-a="close">Done</button></div>
@@ -134,7 +136,7 @@
     if (k === 'tier') { try { localStorage.setItem('kt3d', el.value === 'ultra' ? 'on' : el.value); } catch (_) {} needsReload = el.value !== tier; }
     else {
       S[k] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? parseFloat(el.value) : el.value;
-      if (k === 'motion' || k === 'pom' || k === 'pcss' || k === 'hires') needsReload = true;
+      if (k === 'motion' || k === 'pom' || k === 'pcss' || k === 'hires' || k === 'physics') needsReload = true;
       save(); apply();
     }
     note.textContent = needsReload ? 'Some changes apply when the page reloads — it will reload when you press Done.' : '';

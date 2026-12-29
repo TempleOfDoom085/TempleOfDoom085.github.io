@@ -67,7 +67,8 @@
     const mtx = new THREE.Matrix4(), im = new THREE.Matrix4();
     root.traverse(o => {
       if (!o.isMesh || o.userData.noCollide) return;
-      for (let p = o; p; p = p.parent) if (p.visible === false) return;
+      const movable = G3D.physics && G3D.physics.on;   // barrels and the like aren't walls once they can be pushed
+      for (let p = o; p; p = p.parent) if (p.visible === false || p.userData.noCollide || (movable && p.userData.phys)) return;
       const m = Array.isArray(o.material) ? o.material[0] : o.material;
       if (!m || m.transparent || m.isShaderMaterial || m.blending === THREE.AdditiveBlending || m.visible === false) return;
       const g = o.geometry, pos = g && g.attributes.position;
