@@ -606,7 +606,7 @@
   // (game3d/nav.js keeps him on the floor). Walking into a glowing ring takes an
   // exit; E (or gamepad A) uses whatever is close. Foes appear and watch, and the
   // fight starts when you get close — or try to slip past.
-  const roam = { keys: new Set(), run: false, vel: V(), target: null, grid: null, gridSpec: null, zones: [], entered: 0, lurk: null, near: null, wasCombat: false, pad: {} };
+  const roam = { keys: new Set(), run: false, vel: V(), target: null, path: [], smash: null, grid: null, gridSpec: null, zones: [], entered: 0, lurk: null, near: null, wasCombat: false, pad: {} };
   const MOVE_KEYS = { w: 'f', arrowup: 'f', s: 'b', arrowdown: 'b', a: 'l', arrowleft: 'l', d: 'r', arrowright: 'r' };
   const promptEl = document.createElement('div'); promptEl.className = 'g3d-prompt';
   const ringMat = G3D.markShared(new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffcf6a').multiplyScalar(1.4), toneMapped: false, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }));
@@ -620,6 +620,8 @@
       try { roam.grid = G3D.nav.build(sp.group, sp.knight.pos, { maxZ: sp.cam.pos[2] - 1.0 }); } catch (e) { roam.grid = null; }
       if (roam.grid && roam.grid.cells < 40) roam.grid = null;   // no usable floor: stay on rails
       buildZones();
+      if (G3D.physics && G3D.physics.on) G3D.physics.setRoom(sp, roam.grid);
+      if (G3D.crowd) G3D.crowd.setRoom(sp, roam.grid);
     }
     return roam.grid;
   }
@@ -664,7 +666,30 @@
     if (!(t > 0) || t > 40) return;
     const p = ray.ray.origin.clone().addScaledVector(ray.ray.direction, t);
     const q = roam.grid.walkable(p.x, p.z) ? p : roam.grid.nearest(p.x, p.z, 1.2);
-    if (q) { roam.target = q; marker(q); }
+    // A barrel, crate or pot under the pointer: walk up to it and strike.
+    const thing = G3D.physics && G3D.physics.on ? G3D.physics.pick(ray.ray) : null;
+    if (thing) { walkTowards(thing.pos); roam.smash = thing; return; }
+    if (q) { walkTowards(q); marker(q); }
+  }
+  // Head for a point, round whatever is in the way when the navmesh is up (game3d/crowd.js).
+  function walkTowards(p) {
+    roam.smash = null;
+    const pts = G3D.crowd ? G3D.crowd.path(C.knight.home, p) : null;
+    roam.path = pts || []; roam.target = pts && pts.length ? roam.path.shift() : V(p.x, 0, p.z);
+  }
+  // Foes that come after you, and how fast. The bosses hold their ground.
+  const STALK = { risen: 0.85, peasant: 0.65, wraith: 0.8, cinder: 1.0 };
+  function stalk(L, dt) {
+    const e = C.enemy, k = C.knight, CW = G3D.crowd, sp = STALK[e.type];
+    if (!sp || !CW || !CW.ready || C.reducedMotion || e.emerge != null || L.t < 3) return false;
+    if (!CW.live(L.agent)) { L.agent = CW.add(e.home, { radius: 0.38, separationWeight: 0 }); if (!L.agent) return false; }
+    CW.go(L.agent, k.home, sp);
+    const p = L.agent.a.position(), mx = p.x - e.home.x, mz = p.z - e.home.z, moved = Math.hypot(mx, mz);
+    e.home.x = p.x; e.home.z = p.z; e.home.y += (roam.grid ? roam.grid.floorY(p.x, p.z) - e.home.y : 0) * Math.min(1, dt * 10);
+    if (!e.loco) e.loco = { amt: 0, phase: 0, lastStep: 0 };
+    e.loco.phase += moved * 4.8; e.loco.amt += (clamp(moved / Math.max(dt, 1e-3) / 1.4, 0, 1) - e.loco.amt) * Math.min(1, dt * 8);
+    if (moved > 0.002 && Math.hypot(k.home.x - e.home.x, k.home.z - e.home.z) > 2.6) e.facing = Math.atan2(mx, mz);
+    return true;
   }
   // A brief ripple where you tapped.
   const tapRing = new THREE.Mesh(new THREE.RingGeometry(0.16, 0.22, 32), ringMat.clone()); tapRing.rotation.x = -Math.PI / 2; tapRing.visible = false; C.scene.add(tapRing);
@@ -681,7 +706,9 @@
   function showLurk() { const L = roam.lurk; if (L && !L.shown && C.roomId === L.roomId) { L.shown = true; L.t = 0; E.lurk(L.type); } }
   function engage() {
     const L = roam.lurk; if (!L) return;
-    roam.lurk = null; roam.target = null; roam.vel.set(0, 0, 0);
+    if (L.agent && G3D.crowd) G3D.crowd.remove(L.agent);
+    if (C.enemy && C.enemy.loco) C.enemy.loco.amt = 0;
+    roam.lurk = null; roam.target = null; roam.smash = null; roam.vel.set(0, 0, 0);
     if (STATE.currentRoom === L.roomId && !STATE.inCombat) origStart(L.roomId, L.type);
   }
   ['grabRelic', 'readScroll', 'talkNPC', 'examinePortrait'].forEach(fn => {
@@ -723,6 +750,7 @@
       if (edge('x')) window.combatAction('defend');
       if (edge('b')) window.combatAction('flee');
     } else if (edge('a')) { if (roam.lurk) engage(); else interact(); }
+    else if (edge('x') && G3D.physics) G3D.physics.swing();
     let x = gp.axes[0] || 0, y = gp.axes[1] || 0;
     if (Math.hypot(x, y) < 0.22) { x = 0; y = 0; }
     if (btn(14)) x = -1; if (btn(15)) x = 1; if (btn(12)) y = -1; if (btn(13)) y = 1;
@@ -741,8 +769,14 @@
       const rest = V(...C.room.knight.pos);
       const d = Math.hypot(rest.x - k.home.x, rest.z - k.home.z);
       if (E.roam && d > 0.35 && !C.reducedMotion && !k.dead) {
-        const ep = C.enemy ? C.enemy.home : V(...C.room.enemy.pos);
+        const ep = V(...C.room.enemy.pos);
         k.walkTo(rest, clamp(d / 3.2, 0.35, 1.1), Math.atan2(ep.x - rest.x, ep.z - rest.z));
+      }
+      // A foe that had left his mark to hunt you falls back to it, so the duel is framed as designed.
+      const e = C.enemy, mark = V(...C.room.enemy.pos);
+      if (e && e.emerge == null && e.home.distanceTo(mark) > 0.2) {
+        const md = e.home.distanceTo(mark);
+        e.walkTo(mark, clamp(md / 3.2, 0.35, 1.2), Math.atan2(rest.x - mark.x, rest.z - mark.z));
       }
     }
     roam.wasCombat = !!STATE.inCombat;
@@ -754,9 +788,12 @@
         L.t += dt;
         const d = Math.hypot(C.enemy.home.x - k.home.x, C.enemy.home.z - k.home.z);
         C.enemy.facing = Math.atan2(k.home.x - C.enemy.home.x, k.home.z - C.enemy.home.z);
+        const hunting = !k.walk && !C.pending && !E.cinema && !photo.on && stalk(L, dt);
         // Rooms are framed for a duel, so "close" means closer than where you came in.
         const sp = C.room, duel = Math.hypot(sp.knight.pos[0] - sp.enemy.pos[0], sp.knight.pos[2] - sp.enemy.pos[2]);
-        if ((d < Math.min(3.3, duel - 0.6) || L.t > 6.5) && !k.walk && !C.pending) engage();
+        // A hunter has to reach you: time to run, hide behind the pews, or strike a fire-pot at him.
+        const close = hunting || L.agent ? 1.5 : Math.min(3.3, duel - 0.6), patience = L.agent ? 40 : 6.5;
+        if ((d < close || L.t > patience) && !k.walk && !C.pending) engage();
       }
     }
     // Input → desired velocity, relative to the camera.
@@ -769,17 +806,22 @@
       if (pad) { ix += pad.x; iz -= pad.y; }
       if (stick.on) { ix += stick.x; iz -= stick.y; }
       if (ix || iz) {
-        roam.target = null;
+        roam.target = null; roam.path.length = 0; roam.smash = null;
         C.camera.getWorldDirection(fwd); fwd.y = 0; fwd.normalize();
         rgt.set(-fwd.z, 0, fwd.x);
         want.copy(fwd).multiplyScalar(iz).addScaledVector(rgt, ix);
         if (want.length() > 1) want.normalize();
       } else if (roam.target) {
         want.set(roam.target.x - k.home.x, 0, roam.target.z - k.home.z);
-        const d = want.length();
-        if (d < 0.12) { roam.target = null; want.set(0, 0, 0); } else want.multiplyScalar(Math.min(1, d / 0.5) / d);
+        const d = want.length(), more = roam.path.length > 0;
+        if (roam.smash && Math.hypot(roam.smash.pos.x - k.home.x, roam.smash.pos.z - k.home.z) < 1.25) {
+          roam.target = null; roam.path.length = 0; roam.smash = null; want.set(0, 0, 0); G3D.physics.swing();
+        } else if (d < (more ? 0.25 : 0.12)) { roam.target = more ? roam.path.shift() : null; if (!roam.target) { roam.smash = null; want.set(0, 0, 0); } else want.normalize(); }
+        else want.multiplyScalar((more ? 1 : Math.min(1, d / 0.5)) / d);
       }
-    } else roam.target = null;
+    } else { roam.target = null; roam.path.length = 0; roam.smash = null; }
+    if (k.anim && k.anim.name === 'attack') want.multiplyScalar(0.15);   // planted while the blade is moving
+    else if (want.lengthSq() > 1e-4 && G3D.physics && G3D.physics.on) { const wl = want.length(); want.multiplyScalar(G3D.physics.drag(k.home.x, k.home.z, want.x / wl, want.z / wl)); }
     const speed = (roam.run || (pad && pad.run) || (stick.on && Math.hypot(stick.x, stick.y) > 0.92)) ? 4.2 : 2.5;
     roam.vel.lerp(want.multiplyScalar(speed), Math.min(1, dt * (want.lengthSq() ? 9 : 12)));
     if (!active) roam.vel.set(0, 0, 0);
@@ -822,7 +864,7 @@
     } else promptEl.classList.remove('on');
   }
   function roamRoom() {
-    roam.entered = 0; roam.target = null; roam.vel.set(0, 0, 0); roam.near = null;
+    roam.entered = 0; roam.target = null; roam.path = []; roam.smash = null; roam.vel.set(0, 0, 0); roam.near = null;
     roam.gridSpec = null; roam.grid = null; roam.zones = [];
     if (roam.lurk && roam.lurk.roomId !== C.roomId) roam.lurk = null;
     // Build the floor map once the room has settled in.
@@ -831,6 +873,10 @@
   promptEl.addEventListener('click', () => interact());
   // One-time hint
   try {
+    if (!localStorage.getItem('kt_smash_hint')) {
+      localStorage.setItem('kt_smash_hint', '1');
+      setTimeout(() => { if (typeof addLog === 'function' && G3D.physics && G3D.physics.on) addLog('⚔ New: press F (or click a barrel, crate or urn) to swing your sword. Strike a glowing fire-pot toward a waiting foe to burn him before the fight begins.', 'system'); }, 6000);
+    }
     if (!localStorage.getItem('kt_roam_hint')) {
       localStorage.setItem('kt_roam_hint', '1');
       setTimeout(() => {
@@ -845,7 +891,7 @@
   const stick = { on: false, x: 0, y: 0, id: null, cx: 0, cy: 0 };
   let touchMode = 'auto';
   const touchUI = document.createElement('div'); touchUI.className = 'g3d-touch';
-  touchUI.innerHTML = '<div class="g3d-stick" aria-hidden="true"><div class="g3d-knob"></div></div><button type="button" class="g3d-act" aria-label="Use (E)">✋</button><button type="button" class="g3d-photo-btn" aria-label="Photo mode">📷</button>';
+  touchUI.innerHTML = '<div class="g3d-stick" aria-hidden="true"><div class="g3d-knob"></div></div><button type="button" class="g3d-act" aria-label="Use (E)">✋</button><button type="button" class="g3d-swing" aria-label="Swing sword (F)">⚔</button><button type="button" class="g3d-photo-btn" aria-label="Photo mode">📷</button>';
   const stickEl = touchUI.querySelector('.g3d-stick'), knob = touchUI.querySelector('.g3d-knob');
   const tstyle = document.createElement('style');
   tstyle.textContent = `
@@ -858,6 +904,9 @@
     .g3d-act, .g3d-photo-btn { position:absolute; right:20px; bottom:26px; width:64px; height:64px; border-radius:50%; pointer-events:auto; touch-action:manipulation;
       background:rgba(8,8,10,0.55); border:1px solid rgba(201,168,76,0.55); color:#f0d58a; font-size:1.5rem; }
     .g3d-photo-btn { bottom:104px; width:46px; height:46px; right:28px; font-size:1.1rem; }
+    .g3d-swing { position:absolute; right:96px; bottom:20px; width:56px; height:56px; border-radius:50%; pointer-events:auto; touch-action:manipulation;
+      background:rgba(8,8,10,0.55); border:1px solid rgba(201,168,76,0.55); color:#f0d58a; font-size:1.3rem; display:none; }
+    .g3d-swing.on { display:block; }
     .g3d-act.ready { box-shadow:0 0 18px rgba(240,213,138,0.6); border-color:#f0d58a; }
   `;
   document.head.appendChild(tstyle);
@@ -874,6 +923,7 @@
   stickEl.addEventListener('pointerup', release); stickEl.addEventListener('pointercancel', release);
   touchUI.querySelector('.g3d-act').addEventListener('click', () => { if (roam.lurk) engage(); else interact(); });
   touchUI.querySelector('.g3d-photo-btn').addEventListener('click', () => setPhoto(!photo.on));
+  touchUI.querySelector('.g3d-swing').addEventListener('click', () => { if (G3D.physics) G3D.physics.swing(); });
   const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
   function updateTouch() {
     const want = (touchMode === 'on' || (touchMode === 'auto' && coarse)) && roamOn() && !E.cinema && !STATE.inCombat;
@@ -881,6 +931,7 @@
     if (want && touchUI.parentElement !== host) host.appendChild(touchUI);
     touchUI.classList.toggle('on', want);
     touchUI.querySelector('.g3d-act').classList.toggle('ready', !!(roam.near || roam.lurk));
+    touchUI.querySelector('.g3d-swing').classList.toggle('on', !!(G3D.physics && G3D.physics.on));
     if (!want && stick.on) { stick.on = false; stick.x = stick.y = 0; knob.style.transform = ''; }
   }
 
@@ -888,6 +939,6 @@
   E.onRoom = function (id, spec) { if (photo.on) setPhoto(false); buildExits(id, spec); roamRoom(); amb.profile = null; hovered = null; };
   E.onFrame = function (dt) { updatePhoto(); updateTouch(); updateRoam(dt); updateSigils(dt); updateHover(); updateStrike(); updateAudio(dt); };
   if (C.room && C.roomId) { buildExits(C.roomId, C.room); roamRoom(); }
-  G3D.world = { group: exitGroup, exits: () => exits.map(e => ({ dir: e.dir, to: e.to, pos: e.sigil.position.toArray() })), get strike() { return strike; }, get walking() { return walking; }, get hovered() { return hovered; }, amb, music, photo, setPhoto, roam, navGrid, engage, stick, setTouch: m => { touchMode = m || 'auto'; } };
+  G3D.world = { group: exitGroup, exits: () => exits.map(e => ({ dir: e.dir, to: e.to, pos: e.sigil.position.toArray() })), get strike() { return strike; }, get walking() { return walking; }, get hovered() { return hovered; }, amb, music, photo, setPhoto, roam, navGrid, engage, canRoam, regrid() { roam.gridSpec = null; if (E.active && C.room) navGrid(); }, stick, setTouch: m => { touchMode = m || 'auto'; } };
   }
 })();

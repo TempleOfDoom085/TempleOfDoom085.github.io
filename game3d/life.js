@@ -46,7 +46,7 @@
     const t = r.type;
     life.nextBats = C.time + (t === 'tower' ? 1.2 : rnd(8, 20));
     life.nextGhost = C.time + rnd(6, 14);
-    if (RATS[t]) setTimeout(() => { if (life.type === t) for (let i = 0; i < RATS[t]; i++) spawnRat(); }, 400);
+    if (RATS[t]) setTimeout(() => { if (life.type === t) { const pack = G3D.crowd && G3D.crowd.ready ? 3 : 1; for (let i = 0; i < RATS[t] * pack; i++) spawnRat(); } }, 400);
     (PERCH[t] || []).forEach(p => {
       if (STATE.necromancerDead && Math.random() < 0.5) return;
       const obj = G3D.makeRaven(); obj.scale.setScalar(1.8); obj.position.set(...p); obj.rotation.y = rnd(-0.6, 0.6) + Math.PI * 0.1;
@@ -88,6 +88,21 @@
       const dx = r.target.x - o.position.x, dz = r.target.z - o.position.z, d = Math.hypot(dx, dz);
       const speed = r.flee > 0 ? 3.4 : 0.55;
       if (d < 0.08) { r.target = null; r.pause = rnd(0.6, 3); return; }
+      // With the navmesh up the pack steers round walls, the knight and one another.
+      const CW = G3D.crowd;
+      if (CW && CW.ready) {
+        if (!CW.live(r.agent)) r.agent = CW.add(o.position, { radius: 0.12, height: 0.2, separationWeight: 2.5, collisionQueryRange: 1.2 });
+        if (r.agent) {
+          CW.go(r.agent, r.target, speed);
+          const p = r.agent.a.position(), v = r.agent.a.velocity(), sp = Math.hypot(v.x, v.z);
+          if (d < 0.3 && sp < 0.15) { r.target = null; r.pause = rnd(0.6, 3); }
+          r.stuck = sp < 0.05 ? (r.stuck || 0) + dt : 0; if (r.stuck > 1.5) { r.target = null; r.stuck = 0; }
+          o.position.set(p.x, (g ? g.floorY(p.x, p.z) : 0) + Math.abs(Math.sin(C.time * 30)) * 0.008 * (speed > 1 ? 1 : 0.3), p.z);
+          if (sp > 0.05) o.rotation.y = Math.atan2(v.x, v.z);
+          o.userData.tail.rotation.z = Math.sin(C.time * 18) * 0.4;
+          return;
+        }
+      }
       const step = Math.min(d, speed * dt), nx = o.position.x + dx / d * step, nz = o.position.z + dz / d * step;
       if (g && !g.walkable(nx, nz)) { r.target = null; r.pause = 0.3; return; }
       o.position.set(nx, (g ? g.floorY(nx, nz) : 0) + Math.abs(Math.sin(C.time * 30)) * 0.008 * (speed > 1 ? 1 : 0.3), nz);
